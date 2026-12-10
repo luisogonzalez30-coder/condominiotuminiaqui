@@ -5,3 +5,6 @@ dist
 *.log
 .firebase
 serviceAccountKey.json
+
+# Config local de compilación (puede llevar la configuración real del proyecto)
+.env.*.local

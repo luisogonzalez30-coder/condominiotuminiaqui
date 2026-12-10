@@ -12,7 +12,8 @@
     "demo": "node scripts/crear-demo.mjs",
     "probar:reglas": "firebase emulators:exec --only firestore --project demo-condominio \"node --test --test-reporter=spec pruebas/reglas.test.mjs\"",
     "alta": "node scripts/crear-condominio.mjs",
-    "lint": "eslint src --ext js,jsx"
+    "lint": "eslint src --ext js,jsx",
+    "reglas": "node scripts/publicar-reglas.mjs"
   },
   "dependencies": {
     "browser-image-compression": "^2.0.2",

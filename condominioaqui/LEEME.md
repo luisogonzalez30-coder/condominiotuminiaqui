@@ -41,6 +41,7 @@ npm run dev
 | `npm run demo` | **Simula** la creación del condominio de demostración, sin escribir |
 | `npm run demo -- --aplicar` | Lo crea de verdad (necesita `serviceAccountKey.json`) |
 | `npm run alta -- --id ... --nombre ... --torres ... --admin-correo ... --admin-nombre ...` | **Da de alta un condominio real** con su primer Administrador (simula; con `--aplicar` escribe; entrega un enlace para que el administrador elija su clave). Detalle en el encabezado del script |
+| `npm run reglas` | Publica reglas e índices **por API** con `serviceAccountKey.json` (la CLI falla con esa cuenta: no tiene permiso `serviceusage`). Solo escribe en `condominioaqui-7be45` |
 | `npm run lint` | ESLint (`no-undef`): atrapa referencias perdidas que `vite build` no ve |
 | `npm run probar:reglas` | 25 pruebas de `firestore.rules` contra el emulador |
 | `npm run demo -- --emulador` | Demo + usuarios de prueba (`admin@/comite@/conserje@demo.cl`, clave `demo1234`) en emuladores locales |
