@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Users, Download, Search, LogOut, ListChecks, BarChart3, FileDown, Loader2, ShieldCheck } from 'lucide-react'
+import { Users, Download, Search, LogOut, ListChecks, BarChart3, FileDown, Loader2, ShieldCheck, Wallet } from 'lucide-react'
 import { suscribirSolicitudes } from '../services/solicitudesService'
 import { suscribirUsuarios } from '../services/usuariosService'
 import { useCondominio } from '../hooks/useCondominio'
@@ -195,6 +195,12 @@ export default function PanelAdministracionPage() {
                )}
               </Link>
               <Link
+                to="/panel/gastos-comunes"
+                className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
+              >
+                <Wallet size={16} /> Gastos comunes
+              </Link>
+              <Link
                 to="/panel/usuarios"
                 className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
               >
@@ -209,6 +215,9 @@ export default function PanelAdministracionPage() {
                 {obligacionesSinRespaldo > 0 && (
                   <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
                )}
+              </Link>
+              <Link to="/panel/gastos-comunes" className="toque rounded-xl text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:hidden" aria-label="Gastos comunes">
+                <Wallet size={19} />
               </Link>
               <Link to="/panel/usuarios" className="toque rounded-xl text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:hidden" aria-label="Usuarios">
                 <Users size={19} />
@@ -403,6 +412,7 @@ export default function PanelAdministracionPage() {
           </p>
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <Link to="/panel/cumplimiento" className="hover:text-primary hover:underline">Cumplimiento Ley 21.442</Link>
+            <Link to="/panel/gastos-comunes" className="hover:text-primary hover:underline">Gastos comunes</Link>
             <Link to={`/${condominio.id}`} className="hover:text-primary hover:underline">Ver como residente</Link>
           </div>
         </div>

@@ -74,6 +74,8 @@ export const COLECCIONES = {
   TICKETS: 'tickets_condominio',
   PERSONAL: 'personal',
   DISPOSITIVOS: 'dispositivos_condominio', // marca de tiempo por dispositivo, para el límite anti-spam
+  UNIDADES: 'cuentas_unidad', // una por unidad; su id ES el código de acceso al estado de cuenta
+  COBROS: 'gastos_comunes', // un cobro por unidad y mes: {codigo}_{periodo}
 }
 
 export default app

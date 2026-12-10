@@ -112,6 +112,14 @@ npx firebase login          # una sola vez
 npm run desplegar:reglas
 ```
 
+> **Las reglas se republican cada vez que cambian, y no se despliegan solas** al
+> hacer merge. Si el sitio ya estaba publicado y se agrega una función con
+> colecciones nuevas (gastos comunes: `cuentas_unidad` y `gastos_comunes`), hay
+> que volver a publicar `firestore.rules` y `firestore.indexes.json`: hasta
+> entonces la pantalla nueva abre, pero Firestore rechaza todo lo que lea o
+> escriba. Hazlo **antes** de dar la función por lista; no rompe lo existente,
+> solo agrega.
+
 Comprueba antes que estás apuntando al proyecto correcto:
 
 ```bash

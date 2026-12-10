@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Users, Download, Search } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { Users, Download, Search, Wallet } from 'lucide-react'
 import { suscribirSolicitudes } from '../services/solicitudesService'
 import { useCondominio } from '../hooks/useCondominio'
 import { ORDEN_GRAVEDAD } from '../utils/gravedad'
@@ -89,6 +90,9 @@ export default function PanelComitePage() {
             >
               <Users size={16} /> Mi equipo
             </button>
+            <Link to="/panel/gastos-comunes" className="flex items-center gap-1 text-primary hover:underline">
+              <Wallet size={16} /> Gastos comunes
+            </Link>
             <span>{perfil.nombre} ({perfil.rol})</span>
             <button onClick={cerrarSesion} className="text-primary hover:underline">Cerrar sesión</button>
           </div>

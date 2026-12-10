@@ -121,11 +121,11 @@ antes — tiempo real para cotizar, aprobar en comité y agendar al proveedor.
 
 Tres roles, y la diferencia entre dos de ellos es el corazón del producto:
 
-| Rol | Quién es | Solicitudes | Cumplimiento 21.442 |
-|---|---|---|---|
-| `ADMINISTRADOR` | El administrador | Todo | Lee y **registra** |
-| `COMITE` | El Comité de Administración | Su área | **Solo lee** |
-| `CONSERJERIA` | Conserjes y maestro | Lo asignado | — |
+| Rol | Quién es | Solicitudes | Cumplimiento 21.442 | Gastos comunes |
+|---|---|---|---|---|
+| `ADMINISTRADOR` | El administrador | Todo | Lee y **registra** | Genera cobros, registra pagos, emite códigos |
+| `COMITE` | El Comité de Administración | Su área | **Solo lee** | **Solo lee** los cobros; no ve los códigos |
+| `CONSERJERIA` | Conserjes y maestro | Lo asignado | — | — |
 
 El comité no registra a propósito. Su rol bajo la Ley 21.442 es fiscalizar al
 administrador —puede reclamar contra él, y esa reclamación prescribe en dos
@@ -164,7 +164,8 @@ El residente **no tiene cuenta**. Reporta y consulta con su número de ticket.
 
 9. Libro de novedades digital de conserjería (turnos, entrega de turno,
    encomiendas).
-10. Portal del copropietario: ver el estado de lo suyo y las actas, sin cuenta.
+10. Portal del copropietario: ver el estado de lo suyo y las actas, sin cuenta. **El
+    estado de cuenta de gastos comunes ya está hecho (§11); faltan las actas.**
 11. Votaciones y asambleas.
 12. Landing comercial.
 
@@ -219,6 +220,19 @@ Los cinco que están ahora salen de leer las consultas reales de `src/services/`
 | `tickets_condominio` | `condominio_id` + `estado` + `fecha_creacion ↓` | Tickets activos |
 | `tickets_condominio` | `condominio_id` + `estado` + `categoria` + `fecha_creacion ↓` | Detección de duplicados |
 
+Y uno más, de gastos comunes (§11):
+
+| Colección | Campos | Para qué |
+|---|---|---|
+| `gastos_comunes` | `condominio_id` + `estado` | "Pendientes de meses anteriores": cobros sin pagar de cualquier mes |
+
+**Este índice probablemente no haga falta, y no se pudo comprobar.** Esa consulta es
+una igualdad más un `in` sin `orderBy`, que Firestore sirve combinando índices de
+campo único. Pero el emulador **no valida índices**, así que no hay forma de
+verlo funcionar sin producción, y el costo de equivocarse es exactamente el de
+arriba: un panel que falla al abrirse. Un índice de más cuesta nada; uno que
+falta, una pantalla rota. Si se confirma que sobra, se puede quitar.
+
 Las consultas de solo igualdades (`personal` por `condominio_id` + `area`,
 `usuarios_condominio` por `condominio_id`) **no llevan índice compuesto**:
 Firestore las resuelve con los índices automáticos de campo único. Es el mismo
@@ -240,3 +254,136 @@ base de datos real ni una sola vez.
 
 Lo que falta para conectarla está en `DESPLEGAR.md`, y necesita credenciales que
 solo tiene el usuario.
+
+## 11. Gastos comunes
+
+`/panel/gastos-comunes` (administración y comité) y `/:condominioSlug/cuenta`
+(residente). Plan de las tres funciones nuevas en `PLAN-FUNCIONES.md`.
+
+### El problema: dinero de un hogar, y el residente no tiene cuenta
+
+Quién debe cuánto es información sensible de una familia. Las reglas de Firestore
+normalmente se apoyan en la identidad de quien pide, y aquí no hay identidad. Lo
+que separa la deuda de una unidad de la del vecino **no puede ser el número de
+departamento**: "1204" lo adivina cualquiera, y con él se leería el estado de
+cuenta de cualquier unidad.
+
+### La solución: una capacidad en la ruta
+
+Cada unidad tiene un **código aleatorio de 12 símbolos** (alfabeto de 31, sin
+0/O/1/I/L: ~59 bits) y ese código es parte de la ruta del documento:
+
+```
+cuentas_unidad/{codigo}               la unidad
+gastos_comunes/{codigo}_{periodo}     un cobro (K7M2XQ9P4R3T_2026-11)
+```
+
+Una regla no puede mirar el filtro de una consulta ni recibir un secreto. Lo que
+sí distingue es **leer un documento por su ruta** (`get`) de **recorrer una
+colección** (`list`):
+
+| Operación | Quién |
+|---|---|
+| `get` de la unidad o de un cobro | Quien conozca la ruta entera. Conocer el código **es** la llave |
+| `list` de cualquiera de las dos | Solo el personal del mismo condominio. **Un residente jamás puede enumerar** |
+
+Esa asimetría es todo el modelo. Si el residente pudiera listar, no necesitaría
+adivinar nada. Por eso hay pruebas que intentan listar de todas las formas
+imaginables —sin filtro, filtrando por su propio código, por `activa`, por
+condominio— y exigen que todas fallen.
+
+El residente consulta pidiendo los últimos 12 meses por id, uno por uno (13
+lecturas). Una consulta no se puede: ver arriba.
+
+### Lo que el residente puede escribir
+
+Una sola cosa: **adjuntar un comprobante a un cobro pendiente de su unidad.**
+Tres campos (`estado`, `comprobante_url`, `comprobante_fecha`), una vez, con la
+fecha puesta por el servidor y la URL obligatoriamente de Cloudinary. No puede
+cambiar el monto, marcarse pagado, ni pisar un comprobante que ya está en revisión.
+Si la administración lo rechaza, el cobro vuelve a Pendiente (con el motivo a la
+vista) y puede subir otro.
+
+### Estados
+
+Se guardan tres: `Pendiente`, `Comprobante enviado`, `Pagado`. **"Vencido" no se
+guarda, se calcula** al mostrar (vencimiento anterior a hoy y no pagado): sin
+Cloud Functions, nadie actualizaría un estado guardado al pasar el día, y se
+quedaría mintiendo. Las reglas fijan las invariantes sobre el documento
+**resultante**, sea quien sea el que escribe:
+
+- Pendiente → sin comprobante
+- Comprobante enviado → con comprobante de Cloudinary y su fecha
+- Pagado → con la fecha en que se pagó
+
+### Quién ve y quién escribe
+
+| | Cobros | Unidades y códigos |
+|---|---|---|
+| `ADMINISTRADOR` | Lee y escribe | Lee, crea y activa/desactiva |
+| `COMITE` | Solo lee (control cruzado) | **Nada**: los códigos son credenciales |
+| `CONSERJERIA` | Nada | Nada |
+
+Todo cambio del personal lleva `actualizado_por` y `actualizado_en`; las reglas lo
+exigen. Un cobro **pagado no se borra**, y su monto no se corrige sin reabrirlo
+antes (queda firmado). Una unidad **no se borra, se desactiva**: borrarla dejaría
+cobros huérfanos y sin forma de revocar el acceso.
+
+### Revocar un código
+
+`activa: false` en la unidad corta de inmediato el acceso a la unidad y a todos
+sus cobros. Generar los códigos faltantes después emite uno nuevo para esa unidad.
+
+### Cargas masivas y el límite de 20 lecturas
+
+Cada escritura de un lote hace lecturas de reglas, y Firestore corta un lote en
+20. Medido contra el emulador: **18 cobros por lote** pasan y 19 no. El servicio
+usa **15** (`TAMANO_LOTE_COBROS`) y las pruebas fijan el borde exacto: si las
+reglas ganan una lectura, el aviso salta en `npm run probar:reglas` y no en
+producción con un "permission denied" misterioso al generar los 144 cobros del
+mes. Generar 144 cobros son 10 lotes; cada uno es atómico, la carga completa no,
+y reintentar es seguro porque los ya creados se saltan.
+
+### Límites aceptados
+
+Escritos aquí para que nadie los descubra después:
+
+- **Un código filtrado abre esa cuenta** hasta que se desactive. Es una
+  contraseña: la pantalla de unidades lo dice, y el enlace sale de la barra de
+  direcciones apenas se lee.
+- **Cambiar un código no traslada la deuda.** Los cobros viejos quedan bajo el
+  código anterior; la administración los sigue viendo, el residente con código
+  nuevo no. Falta una acción "migrar pendientes".
+- **Adivinar códigos no tiene límite de intentos**: Firestore no limita lecturas
+  por cliente. 59 bits lo hacen impracticable, pero la defensa de fondo es
+  Firebase App Check, que no está configurado (el mismo límite de §28 en TuMuniAquí).
+- **Los comprobantes son públicos por URL.** El preset de Cloudinary es
+  "unsigned", igual que las fotos. La URL no contiene el código de la unidad (la
+  carpeta lleva condominio y mes), pero un comprobante puede mostrar datos
+  bancarios. Cerrarlo del todo exige subidas firmadas, es decir, un backend.
+- **Un cobro por unidad y mes.** Multas, intereses por mora y gastos
+  extraordinarios no son cobros separados todavía.
+- **El estado de cuenta del residente conoce los últimos 12 meses** y "ver meses
+  anteriores" retrocede de a 12. Mientras no haya cargado todo, dice "al día en los
+  últimos 12 meses" y no "al día". La administración ve toda la morosidad.
+- **No hay conciliación bancaria ni avisos.** Los pagos los confirma una persona y
+  nadie recibe un WhatsApp o un correo.
+
+### Cómo se verificó
+
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Lógica pura (períodos, montos, código, planilla) | `npm run probar:logica` | 31 pruebas |
+| Reglas | `npm run probar:reglas` contra el emulador | 98 pruebas |
+| Que las pruebas de reglas muerdan | **Mutación**: se rompió una defensa a la vez, 27 veces | Las 27 detectadas |
+| Flujo completo | Navegador real contra los emuladores: residente en celular, administrador, comité, conserjería | 17 de 17 pasos, sin errores de consola |
+
+La prueba de mutación importa más de lo que parece: las pruebas de reglas
+"negativas" (no puede X) pasan también con unas reglas que no dejan hacer
+nada, así que cada una tiene su gemela positiva, y la mutación comprueba que ninguna
+defensa quedó sin una prueba que falle cuando se la quita.
+
+**No se verificó:** nada contra el proyecto de Firebase real (las reglas y el
+índice nuevo hay que publicarlos), ni la subida a Cloudinary (en la prueba de
+navegador esa llamada se interceptó, porque desde ahí no hay red externa), ni el
+preset de Cloudinary con PDF.

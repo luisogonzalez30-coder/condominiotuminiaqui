@@ -20,6 +20,9 @@ const PanelComitePage = lazy(() => import('./pages/PanelComitePage'))
 const GestionUsuariosPage = lazy(() => import('./pages/GestionUsuariosPage'))
 // El diferenciador del producto: el calendario de obligaciones de la Ley 21.442.
 const CumplimientoPage = lazy(() => import('./pages/CumplimientoPage'))
+// Gastos comunes: cobros mensuales por unidad. El residente consulta con el código de su unidad.
+const GastosComunesPage = lazy(() => import('./pages/GastosComunesPage'))
+const CuentaResidentePage = lazy(() => import('./pages/CuentaResidentePage'))
 // Textos legales: el residente los abre una vez, no en cada reporte. Que no pesen
 // en el bundle del formulario, que es el que se descarga siempre.
 const PrivacidadPage = lazy(() => import('./pages/PrivacidadPage'))
@@ -98,6 +101,17 @@ function App() {
               </RutaProtegida>
             }
           />
+          {/* Gastos comunes. Misma lógica que Cumplimiento: la administración
+              escribe, el Comité solo mira (control cruzado). La distinción real
+              está en firestore.rules. */}
+          <Route
+            path="/panel/gastos-comunes"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE']}>
+                {conSuspenso(<GastosComunesPage />)}
+              </RutaProtegida>
+            }
+          />
           <Route
             path="/panel/usuarios"
             element={
@@ -138,6 +152,10 @@ function App() {
               pestañas del mismo tenant. "/estado" se mantiene tal cual para los
               links y QR ya repartidos. */}
           <Route path="/:condominioSlug/estado" element={<ConsultaTicketPage />} />
+
+          {/* Estado de cuenta de gastos comunes. Sin login: la llave es el código
+              de la unidad, que va en el enlace o se escribe acá. */}
+          <Route path="/:condominioSlug/cuenta" element={conSuspenso(<CuentaResidentePage />)} />
 
           {/* Formulario de reporte propiamente tal — antes vivía directo en
               "/:condominioSlug"; se corrió acá para que esa ruta pueda mostrar
