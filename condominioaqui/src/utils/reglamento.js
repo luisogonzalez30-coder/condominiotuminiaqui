@@ -72,7 +72,11 @@ function leerOrdinal(texto) {
 // (".-", ":", "°", fin de línea…) después del número para no confundir un
 // "Artículo 12 establece que…" que cayó al comienzo de una línea con un encabezado.
 export function leerEncabezado(linea) {
-  const m = /^\s*(?:art[ií]culo|art)\b\.?\s*(.+)$/i.exec(linea)
+  // Mayúscula inicial OBLIGATORIA ("Artículo", "ARTÍCULO", "Art."). Los textos de la BCN
+  // vienen cortados a ~60 columnas, y una referencia como "…conforme al\nartículo 44"
+  // deja una línea que empieza con "artículo 44" y termina ahí: sin esta exigencia se
+  // tomaba por un encabezado nuevo y partía el artículo (pasó con la Ley 21.442).
+  const m = /^\s*(?:Art[ií]culo|ART[ÍI]CULO|Art\.|ART\.)\s*(.+)$/.exec(linea)
   if (!m) return null
   const resto = m[1]
   const inicioResto = linea.length - resto.length
@@ -115,6 +119,22 @@ const RE_TRANSITORIAS = /^\s*(art[ií]culos?\s+transitori[oa]s?|disposiciones\s+
 function claveDe(enc, enTransitorias) {
   const base = `${enc.valor}${enc.sufijo ? ` ${enc.sufijo}` : ''}`
   return enc.transitorio || enTransitorias ? `${base} transitorio` : base
+}
+
+// Las páginas de la BCN pueden traer imágenes incrustadas (fórmulas, cuadros) como
+// base64 dentro del texto: líneas larguísimas sin un solo espacio. No son texto, no se
+// pueden citar y inflaban un artículo a 328 mil caracteres. Se quitan y se cuenta cuántas.
+export function quitarImagenesIncrustadas(texto) {
+  let quitadas = 0
+  const limpio = String(texto ?? '')
+    .split('\n')
+    .filter((l) => {
+      const esImagen = /^[A-Za-z0-9+/=\s]{0,4}[A-Za-z0-9+/=]{60,}\s*$/.test(l) && !/\s/.test(l.trim())
+      if (esImagen) quitadas += 1
+      return !esImagen
+    })
+    .join('\n')
+  return { texto: limpio, quitadas }
 }
 
 // Parte un texto en artículos. Devuelve { articulos, advertencias }.

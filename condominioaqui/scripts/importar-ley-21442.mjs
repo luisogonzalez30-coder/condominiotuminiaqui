@@ -20,10 +20,13 @@ import { createHash } from 'node:crypto'
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { partirArticulos, verificarArticulos } from '../src/utils/reglamento.js'
+import { partirArticulos, quitarImagenesIncrustadas, verificarArticulos } from '../src/utils/reglamento.js'
 
 export const ID_NORMA_POR_DEFECTO = '1174663'
 export const MINIMO_ARTICULOS = 20
+// Un artículo de ley real no pasa de unas pocas decenas de miles de caracteres; más que eso
+// casi seguro es basura pegada (una imagen, un encabezado no reconocido que absorbió todo).
+export const MAXIMO_CARACTERES_ARTICULO = 40_000
 const URLS = (id) => [
   `https://www.bcn.cl/leychile/consulta/obtxml?opt=7&idNorma=${id}`,
   `https://www.leychile.cl/Consulta/obtxml?opt=7&idNorma=${id}`,
@@ -59,9 +62,16 @@ export function bcnATexto(contenido) {
   return trozos.join('\n')
 }
 
-export function construirLey(texto, { idNorma, fecha }) {
+export function construirLey(textoCrudo, { idNorma, fecha }) {
+  const { texto, quitadas } = quitarImagenesIncrustadas(textoCrudo)
   const { articulos, advertencias } = partirArticulos(texto)
   const problemas = []
+  if (quitadas > 0) advertencias.unshift(`Se omitieron ${quitadas} líneas de imagen incrustada (no son texto citable). Revisa en la BCN el artículo que la contenía.`)
+
+  const enormes = articulos.filter((a) => a.texto.length > MAXIMO_CARACTERES_ARTICULO)
+  if (enormes.length) {
+    problemas.push(`${enormes.length} artículo(s) son sospechosamente largos (más de ${MAXIMO_CARACTERES_ARTICULO} caracteres): ${enormes.map((a) => a.etiqueta).join(', ')}.`)
+  }
 
   if (articulos.length < MINIMO_ARTICULOS) {
     problemas.push(`Solo se reconocieron ${articulos.length} artículos (mínimo esperado: ${MINIMO_ARTICULOS}). El formato del texto no es el que se esperaba.`)
