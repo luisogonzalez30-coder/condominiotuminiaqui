@@ -1,7 +1,7 @@
 # Dónde quedamos — 14 de septiembre de 2026
 
 Resumen corto para retomar en una conversación nueva sin arrastrar historial.
-El detalle técnico completo está en `ESTADO_PROYECTO.md` (50 secciones).
+El detalle técnico completo está en `ESTADO_PROYECTO.md` (51 secciones).
 
 ---
 
@@ -26,6 +26,15 @@ gratuito excedido, o algo administrativo de la cuenta.
 **Qué hay que hacer, y solo lo puedes hacer tú**: entrar al panel de Render y ver por qué está
 suspendido. Desde una sesión de Claude no se alcanza ese dominio (ver el muro de red en
 `CLAUDE.md`) y tampoco hay acceso a la cuenta.
+
+**Cuando lo reactives, en este orden:**
+
+1. Reanudar el servicio y regularizar el pago.
+2. Comprobar que `https://proyectomuni.onrender.com/salud` devuelva **200**.
+3. **En Meta, confirmar que el webhook sigue suscrito al campo `messages`.** Meta desuscribe
+   los webhooks que fallan de forma sostenida, y tres meses es sostenido: si no se revisa, el
+   bot arranca pero nadie le habla.
+4. El issue #17 se cierra solo cuando la siguiente revisión salga limpia.
 
 Esto es exactamente el riesgo que estaba anotado más abajo como pendiente desde el 11-ago —
 "el bot corre en plan Free sin SLA y ahora hay un municipio dependiendo de él"— materializado.
