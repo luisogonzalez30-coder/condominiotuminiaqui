@@ -84,9 +84,12 @@ lo mire.
 | `src/components/residente/` | El flujo del residente: dónde → qué → foto y contacto |
 | `src/components/panel/` | Los paneles de administración y del comité |
 | `src/components/cumplimiento/` | El panel de Ley 21.442 |
+| `src/utils/reglamento.js` | Asistente de reglamento: parte en artículos, busca (BM25 + sinónimos) y verifica que cada cita sea textual. Sin IA generativa. Sin imports |
+| `src/data/` | Reglamento ficticio y datos de la demo "Ver por dentro" (todo en memoria, cero Firebase) |
 | `src/components/gastos/` | El panel de gastos comunes: cobros, códigos de acceso, generación del mes |
 | `src/components/conserjeria/` | La vista de quien ejecuta |
 | `scripts/crear-demo.mjs` | Siembra el condominio de demostración |
+| `scripts/importar-ley-21442.mjs` | Importa la Ley 21.442 desde la BCN a `public/ley-21442.json` (también como workflow de GitHub) |
 | `pruebas/` | Pruebas: lógica pura (`npm run probar:logica`) y reglas de Firestore contra el emulador (`npm run probar:reglas`) |
 | `docs/` | Estudio de mercado, arquitectura y el plan de las funciones nuevas (`PLAN-FUNCIONES.md`) |
 

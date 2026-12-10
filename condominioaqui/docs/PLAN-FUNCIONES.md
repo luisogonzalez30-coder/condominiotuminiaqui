@@ -1,7 +1,7 @@
 # Plan de tres funciones nuevas — gastos comunes, asistente de reglamento, demo
 
 **Fecha:** 10 de diciembre de 2026
-**Estado:** Etapa 1 implementada y verificada. Etapas 2 y 3 diseñadas, sin código.
+**Estado:** las tres etapas implementadas y verificadas (1 y 2 contra emuladores, 3 en navegador). Detalle en `ARQUITECTURA.md` §11–§13.
 
 Las tres funciones comparten una restricción que condiciona todo el diseño y que
 conviene tener presente antes de leerlas: **el residente no tiene cuenta.**
@@ -13,8 +13,8 @@ cuál de las dos es y por qué.
 | Etapa | Qué | Colecciones nuevas | Quién escribe | Estado |
 |---|---|---|---|---|
 | 1 | Gastos comunes | `cuentas_unidad`, `gastos_comunes` | Administrador (y el residente solo adjunta comprobante) | **Hecha** |
-| 2 | Asistente de reglamento y Ley 21.442 | `condominios/{id}/documentos/reglamento` | Administrador | Diseñada |
-| 3 | "Ver demo por dentro" | Ninguna en producción; proyecto de Firebase aparte | — | Diseñada, falta una decisión |
+| 2 | Asistente de reglamento y Ley 21.442 | `condominios/{id}/documentos/reglamento` | Administrador | **Hecha** |
+| 3 | "Ver demo por dentro" | Ninguna: todo en memoria del navegador | — | **Hecha** (cambió el diseño, ver abajo) |
 
 ---
 
@@ -39,7 +39,12 @@ el emulador, y 27 mutaciones de las reglas, todas detectadas.
 
 ---
 
-## Etapa 2 — Asistente de reglamento y Ley 21.442 (diseñada)
+## Etapa 2 — Asistente de reglamento y Ley 21.442 (hecha; ver ARQUITECTURA §12)
+
+> Cambios respecto del diseño: no se registran las preguntas (ni siquiera el tema), y
+> `reglamento_publico` no vive en `condominios/{id}` (que no es escribible) sino como campo
+> `publico` del propio documento del reglamento. La Ley 21.442 viaja como archivo estático y se
+> importa con un workflow de GitHub porque las sesiones de Claude no alcanzan la BCN.
 
 ### El riesgo que define el diseño
 
@@ -113,7 +118,11 @@ palabra por palabra** con el texto cargado.
 
 ---
 
-## Etapa 3 — "Ver demo por dentro" (diseñada, falta una decisión)
+## Etapa 3 — "Ver demo por dentro" (hecha; ver ARQUITECTURA §13)
+
+> **Decisión tomada:** en vez de un proyecto de Firebase aparte, el recorrido corre
+> íntegramente en memoria del navegador. Lo que sigue es el diseño original, conservado
+> porque explica el problema de la cuota compartida.
 
 ### La alternativa obvia, y por qué no
 

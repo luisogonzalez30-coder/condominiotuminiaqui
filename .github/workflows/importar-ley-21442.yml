@@ -1,0 +1,56 @@
+# Importa la Ley 21.442 desde la Biblioteca del Congreso Nacional (LeyChile) y
+# deja el resultado en una rama para revisarlo. Se corre a mano:
+# Actions → "Importar Ley 21.442" → Run workflow.
+#
+# Existe porque las sesiones de Claude no alcanzan los dominios de la BCN, y
+# porque el texto de la ley no debe escribirse de memoria: el asistente de
+# reglamento lo cita como textual. Acá lo baja un runner de GitHub, que sí sale
+# a internet, y deja el diff para que una persona lo lea antes de fusionar.
+name: Importar Ley 21.442
+
+on:
+  workflow_dispatch:
+    inputs:
+      id_norma:
+        description: 'idNorma de LeyChile (1174663 = Ley 21.442)'
+        default: '1174663'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  importar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: condominioaqui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Descargar y validar
+        run: node scripts/importar-ley-21442.mjs --id "${{ inputs.id_norma }}"
+
+      - name: Guardar en una rama para revisar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B importar/ley-21442
+          git add public/ley-21442.json
+          if git diff --cached --quiet; then
+            echo "Sin cambios respecto de lo que ya está en el repositorio."
+            exit 0
+          fi
+          git commit -m "Ley 21.442: texto importado desde la BCN (idNorma ${{ inputs.id_norma }})"
+          git push --force origin importar/ley-21442
+          {
+            echo "### Ley 21.442 importada"
+            echo ""
+            echo "Quedó en la rama \`importar/ley-21442\`. **Revisa el diff antes de fusionar**:"
+            echo "compara algunos artículos con https://www.bcn.cl/leychile/navegar?idNorma=${{ inputs.id_norma }}"
+            echo "y lee las advertencias del archivo (numeración que se salta o retrocede)."
+          } >> "$GITHUB_STEP_SUMMARY"
