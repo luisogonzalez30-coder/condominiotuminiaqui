@@ -100,7 +100,7 @@ export default function FichaTrabajador({
        ) : (
           <>
             <Contacto persona={jefeEquipo} etiqueta="Jefe de equipo" />
-            <Contacto persona={jefeArea} etiqueta="Jefe de area" />
+            <Contacto persona={jefeArea} etiqueta="Comité" />
           </>
        )}
       </div>

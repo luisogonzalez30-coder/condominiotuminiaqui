@@ -60,7 +60,7 @@ export default function PortadaCondominioPage() {
       to: '/login',
       icono: LogIn,
       titulo: 'Acceso usuarios',
-      descripcion: 'Dashboard del condominio — Administrador, Jefes de Area y Terreno.',
+      descripcion: 'Dashboard del condominio — Administrador, Comité y Conserjería.',
     },
   ]
 

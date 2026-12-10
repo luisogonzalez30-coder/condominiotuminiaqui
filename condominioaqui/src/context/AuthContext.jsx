@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import {
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
@@ -61,11 +62,29 @@ export function AuthProvider({ children }) {
     }
   }
 
+  // Respuesta deliberadamente igual exista o no la cuenta: decir "ese correo no
+  // está registrado" le permitiría a cualquiera averiguar quién administra un
+  // condominio. Solo se informa un error cuando el problema no depende de la
+  // cuenta (formato inválido, demasiados intentos, sin red).
+  async function recuperarContrasena(email) {
+    try {
+      await sendPasswordResetEmail(auth, email)
+    } catch (err) {
+      if (err.code === 'auth/user-not-found') return
+      const mensajes = {
+        'auth/invalid-email': 'El formato del correo no es válido.',
+        'auth/too-many-requests': 'Demasiados intentos. Intenta más tarde.',
+        'auth/network-request-failed': 'Sin conexión. Revisa tu internet e intenta de nuevo.',
+      }
+      throw new Error(mensajes[err.code] || 'No se pudo enviar el correo. Intenta nuevamente.')
+    }
+  }
+
   async function cerrarSesion() {
     await signOut(auth)
   }
 
-  const value = { usuario, perfil, cargando, error, iniciarSesion, cerrarSesion }
+  const value = { usuario, perfil, cargando, error, iniciarSesion, recuperarContrasena, cerrarSesion }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

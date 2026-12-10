@@ -16,11 +16,11 @@ const MENSAJES_ERROR = {
 
 const ETIQUETA_ROL = {
   ADMINISTRADOR: 'Administrador',
-  COMITE: 'Jefe de Area',
-  CONSERJERIA: 'Terreno',
+  COMITE: 'Comité',
+  CONSERJERIA: 'Conserjería',
 }
 
-const FORMULARIO_VACIO = { nombre: '', correo: '', contrasena: '', telefono: '', rol: 'COMITE', area: AREAS[0] }
+const FORMULARIO_VACIO = { nombre: '', correo: '', contrasena: '', telefono: '', rol: 'COMITE', area: '' }
 
 // Solo ADMINISTRADOR — ver ruta en App.jsx. Reemplaza la creación manual de
 // usuarios vía consola de Firebase (documentado como pendiente en
@@ -94,7 +94,7 @@ export default function GestionUsuariosPage() {
 
       <h1 className="text-xl font-bold text-gray-900">Gestión de usuarios</h1>
       <p className="mt-1 text-sm text-gray-500">
-        Crea cuentas para Jefes de Area y Terreno de tu condominio. Para crear otro Administrador, contacta soporte.
+        Crea cuentas para el Comité y el personal de terreno de tu condominio. Para crear otro Administrador, contacta soporte.
       </p>
 
       <form onSubmit={manejarSubmit} className="mt-6 rounded-2xl border border-gray-200 p-5">
@@ -153,18 +153,19 @@ export default function GestionUsuariosPage() {
           onChange={(e) => setForm((f) => ({ ...f, rol: e.target.value }))}
           className="mb-4 w-full rounded-lg border border-gray-300 p-2.5"
         >
-          <option value="COMITE">Jefe de Area</option>
-          <option value="CONSERJERIA">Terreno</option>
+          <option value="COMITE">Comité</option>
+          <option value="CONSERJERIA">Conserjería</option>
         </select>
 
         {form.rol === 'COMITE' && (
           <>
-            <label className="mb-1 block text-sm font-medium text-gray-700">Area</label>
+            <label className="mb-1 block text-sm font-medium text-gray-700">Alcance</label>
             <select
               value={form.area}
               onChange={(e) => setForm((f) => ({ ...f, area: e.target.value }))}
               className="mb-4 w-full rounded-lg border border-gray-300 p-2.5"
             >
+              <option value="">Todo el condominio (solo fiscaliza)</option>
               {AREAS.map((dep) => (
                 <option key={dep} value={dep}>{dep}</option>
              ))}

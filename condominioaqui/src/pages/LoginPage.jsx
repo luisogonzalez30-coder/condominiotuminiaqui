@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { LogIn, AlertTriangle } from 'lucide-react'
+import { LogIn, AlertTriangle, CheckCircle2 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Boton from '../components/common/Boton'
 
@@ -9,7 +9,8 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
   const [cargando, setCargando] = useState(false)
-  const { perfil, iniciarSesion } = useAuth()
+  const [aviso, setAviso] = useState(null)
+  const { perfil, iniciarSesion, recuperarContrasena } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -26,6 +27,21 @@ export default function LoginPage() {
       navigate(destino, { replace: true })
     }
   }, [perfil, navigate, location.state])
+
+  async function manejarRecuperar() {
+    setError(null)
+    setAviso(null)
+    if (!email.trim()) {
+      setError('Escribe tu correo arriba y vuelve a tocar "Olvidé mi contraseña".')
+      return
+    }
+    try {
+      await recuperarContrasena(email.trim())
+      setAviso('Si ese correo tiene cuenta, te enviamos un enlace para elegir una contraseña nueva. Revisa también la carpeta de spam.')
+    } catch (err) {
+      setError(err.message)
+    }
+  }
 
   async function manejarSubmit(e) {
     e.preventDefault()
@@ -71,10 +87,25 @@ export default function LoginPage() {
           </div>
        )}
 
+        {aviso && (
+          <div className="mb-4 flex items-start gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800">
+            <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+            <span>{aviso}</span>
+          </div>
+       )}
+
         <Boton type="submit" className="w-full" cargando={cargando}>
           <LogIn size={18} />
           Ingresar
         </Boton>
+
+        <button
+          type="button"
+          onClick={manejarRecuperar}
+          className="mt-4 w-full text-center text-sm font-medium text-primary hover:underline"
+        >
+          Olvidé mi contraseña
+        </button>
       </form>
     </div>
  )

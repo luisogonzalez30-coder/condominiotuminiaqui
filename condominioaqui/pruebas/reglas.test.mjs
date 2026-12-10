@@ -26,6 +26,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  limit,
   query,
   serverTimestamp,
   setDoc,
@@ -160,8 +161,26 @@ describe('El residente (sin cuenta)', () => {
     await assertSucceeds(updateDoc(doc(comoResidente(), 'tickets_condominio/T-1'), { upvotes: 2 }))
   })
 
-  test('no puede listar los tickets de otros condominios', { todo: 'HUECO DE PRIVACIDAD: tickets_condominio tiene `allow list: if true`. Cualquiera sin cuenta lista los tickets de TODOS los condominios, con su referencia de texto libre y sus fotos. Las reglas no pueden acotar una consulta pública por condominio: el arreglo real es o quitar el listado público o darle cuenta al residente (padrón cerrado).' }, async () => {
-    const consulta = query(collection(comoResidente(), 'tickets_condominio'), where('condominio_id', '==', 'otro'))
+  test('no puede descargar el historial de tickets (consulta sin filtrar por estado activo)', async () => {
+    const consulta = query(collection(comoResidente(), 'tickets_condominio'), where('condominio_id', '==', 'demo'))
+    await assertFails(getDocs(consulta))
+  })
+
+  test('sí puede hacer la búsqueda de duplicados: activos, con tope', async () => {
+    const consulta = query(
+      collection(comoResidente(), 'tickets_condominio'),
+      where('condominio_id', '==', 'demo'),
+      where('estado', 'in', ['Pendiente', 'En Proceso']),
+      limit(15),
+    )
+    await assertSucceeds(getDocs(consulta))
+  })
+
+  test('no puede pedir tickets activos sin tope de resultados', async () => {
+    const consulta = query(
+      collection(comoResidente(), 'tickets_condominio'),
+      where('estado', 'in', ['Pendiente', 'En Proceso']),
+    )
     await assertFails(getDocs(consulta))
   })
 })
@@ -212,7 +231,7 @@ describe('Roles', () => {
     await assertFails(updateDoc(doc(como('comiteMant'), 'solicitudes/s-seg'), { estado: 'En Proceso' }))
   })
 
-  test('el administrador puede dar de alta al personal de conserjería', { todo: 'HUECO FUNCIONAL: `personal` solo lo escribe un COMITE de esa misma área (heredado de "Jefe de Departamento"). El administrador, que es quien gestiona al personal de un condominio, no puede.' }, async () => {
+  test('el administrador puede dar de alta al personal de conserjería', async () => {
     await assertSucceeds(setDoc(doc(como('admin'), 'personal/p2'), { condominio_id: 'demo', area: 'Conserjería', nombre: 'Conserje 2' }))
   })
 
@@ -227,7 +246,14 @@ describe('Roles', () => {
     await assertFails(setDoc(doc(comoResidente(), 'usuarios_condominio/x'), { rol: 'ADMINISTRADOR', condominio_id: 'demo' }))
   })
 
-  test('el conserje no puede reescribir una solicitud ajena a su trabajo (condominio_id, categoría)', { todo: 'HUECO DE ENDURECIMIENTO: `allow update` solo mira el documento ANTES del cambio. Cualquier usuario con rol distinto de COMITE puede reescribir `condominio_id`, `categoria` o `ubicacion` de cualquier solicitud, y mover datos a otro condominio. La restricción por equipo vive solo en la interfaz.' }, async () => {
-    await assertFails(updateDoc(doc(como('conserje'), 'solicitudes/s-mant'), { condominio_id: 'otro' }))
+  test('el conserje no puede reescribir condominio_id, categoría ni ubicación', async () => {
+    const ref = doc(como('conserje'), 'solicitudes/s-mant')
+    await assertFails(updateDoc(ref, { condominio_id: 'otro' }))
+    await assertFails(updateDoc(ref, { categoria: 'Otra' }))
+    await assertFails(updateDoc(ref, { ubicacion: { tipo: 'espacio_comun', espacio_comun: 'Hall de acceso' } }))
+  })
+
+  test('el conserje sí puede seguir cambiando el estado de una solicitud', async () => {
+    await assertSucceeds(updateDoc(doc(como('conserje'), 'solicitudes/s-mant'), { estado: 'En Proceso' }))
   })
 })

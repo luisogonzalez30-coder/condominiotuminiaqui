@@ -62,7 +62,7 @@ async function crearUsuariosDePrueba() {
     const cuenta = await admin.auth().createUser({ email: u.correo, password: CONTRASENA_DE_PRUEBA })
     await db.collection('usuarios_condominio').doc(cuenta.uid).set({
       nombre: u.nombre,
-      email: u.correo,
+      correo: u.correo,
       rol: u.rol,
       ...(u.area ? { area: u.area } : {}),
       telefono: '',
@@ -284,7 +284,7 @@ async function main() {
   }
 
   console.log(`\nListo. Abre: ${EMULADOR ? "http://localhost:5173" : "https://condominioaqui-7be45.web.app"}/${ID}`)
-  console.log('Falta crear a mano el usuario ADMINISTRADOR de este condominio (ver LEEME.md).')
+  if (!EMULADOR) console.log('Falta el ADMINISTRADOR del demo: créalo con `npm run alta` o a mano en la consola de Firebase.')
 }
 
 main().catch((e) => {

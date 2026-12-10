@@ -92,7 +92,7 @@ export default function DetalleReporte({ ticket, onCerrar }) {
             <div className="flex items-start gap-2.5">
               <MapPin size={17} className="mt-0.5 shrink-0 text-gray-400" />
               <div className="min-w-0">
-                <EtiquetaUbicacion ubicacion={ticket.ubicacion} referencia={ticket.direccion_texto} />
+                <EtiquetaUbicacion ubicacion={ticket.ubicacion} />
               </div>
             </div>
 

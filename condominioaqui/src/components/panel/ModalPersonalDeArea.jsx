@@ -36,7 +36,7 @@ function ContactoArea({ jefe }) {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-xl bg-gray-50 px-3 py-2">
       <div className="mr-auto">
-        <p className="text-[11px] text-gray-500">Jefe de area</p>
+        <p className="text-[11px] text-gray-500">Comité</p>
         <p className="text-sm font-medium leading-tight text-gray-900">{jefe.nombre}</p>
       </div>
       {jefe.correo && (

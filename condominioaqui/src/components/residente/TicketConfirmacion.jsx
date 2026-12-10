@@ -50,8 +50,8 @@ export default function TicketConfirmacion({ numeroTicket, pendienteSincronizar,
         <div className="flex items-start gap-2 rounded-2xl bg-gray-50 p-3 text-left text-sm text-gray-600">
           <MessageCircle size={18} className="mt-0.5 shrink-0 text-primary" />
           <span>
-            También te lo mandamos por WhatsApp. Si se te pierde, escríbenos <strong>"mis reportes"</strong> por
-            ahí mismo y te lo reenviamos.
+            <strong>Guarda este número.</strong> Con él puedes consultar el estado de tu reporte cuando quieras,
+            sin crear una cuenta.
           </span>
         </div>
      )}

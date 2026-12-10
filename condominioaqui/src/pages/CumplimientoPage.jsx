@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, ShieldCheck } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useCondominio } from '../hooks/useCondominio'
 import { registrarMantencion, suscribirMantenciones } from '../services/mantencionesService'

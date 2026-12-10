@@ -36,6 +36,17 @@ service cloud.firestore {
           perfilUsuario().area == solicitudData.area);
     }
 
+    // Campos que NINGÚN usuario del personal puede cambiar después de creada la
+    // solicitud: a qué condominio pertenece, qué es y dónde ocurre. Sin esto,
+    // `puedeGestionarSolicitud` solo mira el documento ANTES del cambio y un
+    // conserje podía reescribir esos campos o mover el reporte a otro condominio.
+    function noTocaCamposInmutables(antes, despues) {
+      return !despues.diff(antes).affectedKeys().hasAny([
+        'condominio_id', 'ubicacion', 'categoria', 'fecha_creacion',
+        'dispositivo_id', 'numero_ticket'
+      ]);
+    }
+
     // --- Control de gasto real (FormularioCierreGasto.jsx) ---
     // Mismo umbral que UMBRAL_DESVIACION en utils/costeo.js: si cambias uno,
     // cambia el otro. Se repite acá porque las reglas no pueden importar JS.
@@ -74,15 +85,14 @@ service cloud.firestore {
         gastoRealValido(solicitudAntes, datosNuevos.gasto_real);
     }
 
-    // Roster de personal (Órdenes de Trabajo y Costeo, ver ESTADO_PROYECTO.md):
-    // a diferencia de solicitudes, acá SOLO el Jefe de Area de ESE
-    // area puede escribir (ni el Administrador ni otro Jefe) — es su propia
-    // planilla de asistencia. El Administrador igual puede leer (ver la tarjeta de
-    // cualquier area desde el Dashboard General).
+    // Roster de personal (Órdenes de Trabajo y Costeo): lo gestiona el
+    // ADMINISTRADOR del condominio (quien contrata y administra al personal) y,
+    // además, un COMITE solo sobre el personal de SU área. Otro rol no escribe.
     function puedeGestionarTrabajador(trabajadorData) {
       return esDelMismoCondominio(trabajadorData.condominio_id) &&
-        perfilUsuario().rol == 'COMITE' &&
-        perfilUsuario().area == trabajadorData.area;
+        (perfilUsuario().rol == 'ADMINISTRADOR' ||
+          (perfilUsuario().rol == 'COMITE' &&
+            perfilUsuario().area == trabajadorData.area));
     }
 
     // Voto residente ("+1", sin login): el update SOLO puede tocar upvotes y
@@ -282,6 +292,7 @@ service cloud.firestore {
                       respetaEnfriamiento(request.resource.data.dispositivo_id);
 
       allow update: if (puedeGestionarSolicitud(resource.data) &&
+                          noTocaCamposInmutables(resource.data, request.resource.data) &&
                           noTocaGastoRealOEsValido(resource.data, request.resource.data)) ||
                       esVotoValidoSolicitud(resource.data, request.resource.data) ||
                       esCalificacionValida(resource.data, request.resource.data) ||
@@ -327,10 +338,21 @@ service cloud.firestore {
     // ticketsPublicosService.js, que regenera el número y reintenta cuando pasa esto).
     match /tickets_condominio/{ticketId} {
       allow get: if true;
-      // Antes era "if false" (evitar escanear todos los tickets) — ahora se
-      // necesita listar para pintar el mapa residente, y ya no hay nada sensible
-      // que proteger en este documento.
-      allow list: if true;
+      // El personal del condominio lista libremente SU condominio. Un
+      // residente sin login solo puede hacer lo que necesita el formulario: la
+      // búsqueda de duplicados, que pide tickets ACTIVOS y con tope de
+      // resultados. Así nadie descarga el historial completo (resueltos,
+      // fotos antiguas) de un condominio.
+      //
+      // Límite conocido: las reglas no pueden atar una consulta pública a "su"
+      // condominio (el residente no tiene cuenta), de modo que quien conozca el
+      // id de otro condominio puede listar sus pocos tickets activos. Por eso el
+      // ticket público NO lleva texto libre ni la unidad (ver
+      // datosTicketPublico). Cerrarlo del todo exige padrón cerrado.
+      allow list: if esDelMismoCondominio(resource.data.condominio_id) ||
+                    (request.auth == null &&
+                      resource.data.estado in ['Pendiente', 'En Proceso'] &&
+                      request.query.limit <= 20);
 
       allow create: if request.resource.data.keys().hasAll(
                         ['solicitud_id', 'condominio_id', 'categoria', 'estado', 'fecha_creacion']
@@ -355,7 +377,9 @@ service cloud.firestore {
       // solicitudes/{id} (solo una vez, mismo criterio que esCalificacionValida),
       // o agregar la URL de su foto cuando termina de subir (misma función que en
       // solicitudes — así el pin del mapa residente también la muestra).
-      allow update: if esDelMismoCondominio(resource.data.condominio_id) ||
+      allow update: if (esDelMismoCondominio(resource.data.condominio_id) &&
+                        !request.resource.data.diff(resource.data).affectedKeys().hasAny(
+                          ['condominio_id', 'solicitud_id', 'categoria', 'fecha_creacion'])) ||
                       esFotoResidenteValida(resource.data, request.resource.data) ||
                       (request.auth == null &&
                         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['upvotes']) &&
@@ -398,8 +422,9 @@ service cloud.firestore {
 
       allow create: if esUsuarioAutenticado()
                       && request.resource.data.condominio_id == perfilUsuario().condominio_id
-                      && perfilUsuario().rol == 'COMITE'
-                      && perfilUsuario().area == request.resource.data.area;
+                      && (perfilUsuario().rol == 'ADMINISTRADOR' ||
+                          (perfilUsuario().rol == 'COMITE' &&
+                            perfilUsuario().area == request.resource.data.area));
 
       allow update, delete: if puedeGestionarTrabajador(resource.data);
     }
