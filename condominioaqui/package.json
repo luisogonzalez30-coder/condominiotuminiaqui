@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "desplegar": "npm install && npm run build && firebase deploy --only hosting",
     "desplegar:reglas": "firebase deploy --only firestore:rules,firestore:indexes",
-    "demo": "node scripts/crear-demo.mjs"
+    "demo": "node scripts/crear-demo.mjs",
+    "probar:reglas": "firebase emulators:exec --only firestore --project demo-condominio \"node --test --test-reporter=spec pruebas/reglas.test.mjs\""
   },
   "dependencies": {
     "browser-image-compression": "^2.0.2",
@@ -23,8 +24,11 @@
     "recharts": "^3.10.1"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^3.0.4",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.19",
+    "eslint": "^8.57.1",
+    "eslint-plugin-react": "^7.37.5",
     "firebase-admin": "^12.3.0",
     "firebase-tools": "^15.24.0",
     "postcss": "^8.4.38",

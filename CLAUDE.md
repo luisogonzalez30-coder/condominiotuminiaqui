@@ -81,15 +81,20 @@ externo. `serviceAccountKey.json` y `backups/` viven fuera del repositorio y ah�
 
 ## Un muro que estuvo puesto: la red de las sesiones
 
-> **Volvió a estar puesto — comprobado el 14-sep-2026.** El 30-ago se había levantado, pero
-> en las sesiones de hoy `curl` a `app-incidencias-urbanas.web.app`, `tumuniaqui.web.app` y
-> `proyectomuni.onrender.com` devuelve código `000` con `connect_rejected` del proxy. O sea
-> que **el bloqueo se define por entorno y va y viene**: no hay que dar por buena ninguna de
-> las dos versiones sin comprobarla en la sesión que se está usando.
+> **Volvió a estar puesto el 14-sep-2026.** Los tres dominios del proyecto dan `000` con
+> `connect_rejected` del proxy, y `npm run revisar` solo alcanza a comprobar los certificados.
+> Se define **por entorno y por sesión**: comprobarlo cada vez con un `curl`, no confiar en
+> esta línea. Cuando esté puesto, la fuente real del estado de producción es `vigilar.yml` en
+> GitHub Actions, que corre fuera de esta red.
 >
-> Lo que sí funciona desde acá: GitHub (va por otro proxy) y npm. Para saber el estado real
-> de producción, mirar la última corrida de `vigilar.yml` en GitHub Actions, que sí alcanza
-> los sitios.
+> Lo que sí funciona desde acá: GitHub (va por otro proxy, y por eso se puede leer el
+> repositorio pero no el sitio que publica) y npm.
+>
+> **Lo que decía hasta el 30-ago-2026, cuando estuvo levantado:** comprobado corriendo el código, no leyendo esto:
+> producción, la landing, el bot, Nominatim y `api.mercadopublico.cl` responden todos, y el
+> proxy reporta `"selective": false` (sin lista blanca). **`npm run revisar` y los scripts de
+> `mp:*` funcionan desde acá.** Lo que sigue es el diagnóstico de cuando estaba puesto, que
+> se conserva porque el bloqueo se define por entorno y puede volver en una sesión nueva.
 >
 > Antes de dar por caído un servicio, comprobar cuál de los dos mundos es: `curl` a un
 > dominio del proyecto. Código `000` o 403 del proxy = la red de la sesión. Cualquier otra
@@ -142,9 +147,14 @@ con la que arrancaron.
 
 ## Vigilancia automática
 
-- `.github/workflows/vigilar.yml` — cada 30 minutos, avisa de una caída inmediata.
+- `.github/workflows/vigilar.yml` — programado cada 30 minutos, pero GitHub retrasa los
+  `schedule`: los huecos reales medidos llegan a **6 h 47**. No es detección inmediata.
+  Abre un issue con la etiqueta `servicio-caido`. Ojo: ese aviso **no está llegando al
+  usuario** —la caída de §50 estuvo tres días con el issue abierto y sin mirar—, así que al
+  empezar una sesión conviene revisar los issues abiertos antes que fiarse del correo.
 - `.github/workflows/revision-diaria.yml` — 9:00 AM, revisa el conjunto y abre un issue con
   la etiqueta `revision-diaria` si algo está mal. Se cierra solo cuando el día siguiente sale
   limpio.
 
-Si hay un issue abierto con esa etiqueta, atenderlo antes que lo que venga.
+Si hay un issue abierto con la etiqueta `revision-diaria` o `servicio-caido`, atenderlo antes
+que lo que venga.

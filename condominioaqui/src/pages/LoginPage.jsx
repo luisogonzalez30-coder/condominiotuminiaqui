@@ -22,7 +22,7 @@ export default function LoginPage() {
   // esta vez sí encontrara el perfil ya cargado.
   useEffect(() => {
     if (perfil) {
-      const destino = location.state?.desde || '/dashboard'
+      const destino = location.state?.desde || '/panel'
       navigate(destino, { replace: true })
     }
   }, [perfil, navigate, location.state])
