@@ -96,6 +96,20 @@ describe('partirArticulos: formas de encabezado', () => {
     assert.match(adv[0], /No se reconoció ningún artículo/)
   })
 
+  it('una referencia que quedó al inicio de una línea por el corte a ~60 columnas NO parte el artículo (caso real de la Ley 21.442)', () => {
+    const t = [
+      'Artículo 16.- La asamblea podrá ocurrir al juez conforme a lo previsto en el',
+      'artículo 44',
+      'de esta ley, y a lo dispuesto por el',
+      'artículo 136.',
+      'Artículo 17.- Siguiente.',
+    ].join('\n')
+    const { articulos: a, advertencias: adv } = partirArticulos(t)
+    assert.deepEqual(a.map((x) => x.clave), ['16', '17'])
+    assert.deepEqual(adv, [])
+    assert.match(a[0].texto, /artículo 44\nde esta ley/)
+  })
+
   it('maneja CRLF y espacios raros', () => {
     const { articulos: a } = partirArticulos('Artículo 1°.-  Uno   dos\r\n\r\nArtículo 2°.- Tres cuatro')
     assert.equal(a.length, 2)
@@ -200,7 +214,7 @@ describe('resaltar', () => {
 // la BCN (elementos <Texto> en orden de lectura). No es la ley. Prueba el
 // mecanismo; que el formato real coincida solo lo confirma la primera
 // importación real, y por eso el script se niega a escribir si no cuadra.
-import { bcnATexto, construirLey, MINIMO_ARTICULOS } from '../scripts/importar-ley-21442.mjs'
+import { bcnATexto, construirLey, MINIMO_ARTICULOS, MAXIMO_CARACTERES_ARTICULO } from '../scripts/importar-ley-21442.mjs'
 
 const articulosSinteticos = Array.from({ length: 25 }, (_, i) => `<EstructuraFuncional tipoParte="Artículo"><Texto>Artículo ${i + 1}°.- Texto de prueba número ${i + 1} sobre copropiedad inmobiliaria &amp; ley 21.442.</Texto></EstructuraFuncional>`).join('\n')
 const XML_SINTETICO = `<?xml version="1.0"?><Norma><Metadatos><Texto>ignorar esto</Texto></Metadatos><EstructuraFuncional tipoParte="Título"><Texto>TÍTULO I
@@ -235,5 +249,32 @@ describe('importador de la ley', () => {
     const otra = Array.from({ length: 25 }, (_, i) => `Artículo ${i + 1}.- Algo sobre otra cosa`).join('\n')
     const { problemas } = construirLey(otra, { idNorma: '1', fecha: '2026-12-10' })
     assert.ok(problemas.some((p) => /probablemente no es la ley/.test(p)))
+  })
+})
+
+describe('importador: imágenes incrustadas y artículos sospechosos', () => {
+  const base64 = 'kdQDtbHrg+lSqY8fLtwPSvIbf4P3lh8RdZ8TQizF/qui2mmnU0llWa0lhjnQuiHIcHzI8ZII2nOawNa+CfiO/0SfT7SS'
+  const relleno = Array.from({ length: 25 }, (_, i) => `Artículo ${i + 1}°.- Texto sobre copropiedad inmobiliaria, ley 21.442, número ${i + 1}.`)
+
+  it('quita las líneas base64, las cuenta y avisa; el artículo queda limpio y verificable', () => {
+    const conImagen = [...relleno.slice(0, 14), base64, base64, ...relleno.slice(14)].join('\n')
+    const { ley, problemas } = construirLey(conImagen, { idNorma: '1', fecha: '2026-12-10' })
+    assert.deepEqual(problemas, [])
+    assert.match(ley.advertencias[0], /Se omitieron 2 líneas de imagen/)
+    assert.ok(!ley.articulos.some((a) => a.texto.includes('kdQDtbHrg')))
+    assert.ok(ley.articulos.every((a) => a.texto.length < 200))
+  })
+
+  it('una línea normal larga con espacios no se confunde con una imagen', () => {
+    const larga = 'palabra '.repeat(40)
+    const { ley } = construirLey([...relleno, larga].join('\n'), { idNorma: '1', fecha: '2026-12-10' })
+    assert.ok(ley.articulos.at(-1).texto.includes('palabra palabra'))
+  })
+
+  it('se niega si un artículo supera el máximo razonable', () => {
+    const enorme = `Artículo 1°.- ley 21.442 copropiedad inmobiliaria ${'texto '.repeat(MAXIMO_CARACTERES_ARTICULO / 6 + 10)}\n${relleno.slice(1).join('\n')}`
+    const { ley, problemas } = construirLey(enorme, { idNorma: '1', fecha: '2026-12-10' })
+    assert.equal(ley.cargada, false)
+    assert.match(problemas.join(' '), /sospechosamente largos/)
   })
 })

@@ -473,8 +473,16 @@ La mutación encontró un hueco en las **pruebas**: los intentos de comité/cons
 administrador llevaban una firma falsa, así que fallaban por la firma y no por el permiso.
 Corregido: cada intento negativo es perfecto salvo por el rol.
 
-**No se verificó:** el formato real del XML de la BCN (el importador se probó con un XML
-**sintético**; por eso se niega a escribir si no cuadra), la calidad del buscador con un
+**Primera importación real (10-dic-2026).** El workflow bajó la ley de la BCN (el formato XML se
+parseó bien) y la revisión humana atrapó dos defectos antes de fusionar: (1) el texto viene cortado
+a ~60 columnas y una referencia ("…conforme al\nartículo 44") quedaba al inicio de una línea y se
+tomaba por un encabezado, partiendo artículos y rompiendo la numeración; (2) el Artículo 15 trae una
+imagen incrustada en base64 que inflaba el artículo a 328 mil caracteres. Corregido: el encabezado
+exige mayúscula inicial, las líneas base64 se quitan (con advertencia) y el importador se niega si un
+artículo pasa de 40.000 caracteres. Con los datos reales reconstruidos salen los artículos 1 a 102 en
+orden (más el 43 bis) y ninguno pasa de 7.000 caracteres.
+
+**No se verificó:** la calidad del texto importado artículo por artículo (hay que compararlo con la BCN), la calidad del buscador con un
 reglamento real largo, ni nada contra el proyecto de Firebase de producción.
 
 **Límites conocidos:** el buscador no entiende negaciones ni contexto ("¿puedo NO pagar…?"
