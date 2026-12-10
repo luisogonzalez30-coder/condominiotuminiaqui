@@ -131,6 +131,42 @@ todo esto, con sus paneles).
 
 ---
 
+## 🏢 10-dic-2026: CondominioAquí — gastos comunes hechos, y el plan de las otras dos funciones
+
+El usuario pidió tres funciones para CondominioAquí. **La primera está hecha y verificada;
+las otras dos están diseñadas, sin código.** Todo en `condominioaqui/docs/PLAN-FUNCIONES.md`.
+
+**Gastos comunes (hecho).** El administrador genera los cobros del mes para todas las unidades
+(con carga de montos desde Excel), registra pagos y aprueba o rechaza comprobantes; el residente
+consulta su estado de cuenta y sube su comprobante, **sin cuenta**, con un código de su unidad.
+Lo que condiciona todo: el residente no tiene identidad, así que la deuda de un hogar solo se
+protege con un **código aleatorio de 12 símbolos en la ruta del documento** — nunca el número
+de departamento. Detalle y límites aceptados en `condominioaqui/docs/ARQUITECTURA.md` §11.
+Verificado con 98 pruebas de reglas contra el emulador, 27 mutaciones de las reglas (todas
+detectadas) y un recorrido completo en navegador real (residente, administrador, comité,
+conserjería: 17 de 17 pasos).
+
+**Lo que te toca a ti, antes de dar la función por lista** (no se puede hacer desde una sesión):
+
+1. **Publicar `condominioaqui/firestore.rules` y `firestore.indexes.json`.** El merge publica
+   el sitio pero **no** las reglas: hasta que las publiques, la pantalla nueva abre y Firestore
+   rechaza todo. No rompe nada existente, solo agrega. (`npm run reglas`, o pegar el archivo en
+   la consola de Firebase.)
+2. **Habilitar PDF en el preset de Cloudinary** si quieres que los comprobantes puedan ser PDF
+   (las fotos funcionan sin tocar nada).
+3. En el panel: **Gastos comunes → Unidades y códigos → Crear códigos**, y entregar a cada
+   propietario su enlace (hay botón de WhatsApp). Los códigos son contraseñas.
+
+**Decisión pendiente para la etapa 3 (demo guiado):** ¿crear un proyecto de Firebase aparte para
+el demo? Se recomienda: el plan gratuito da 50.000 lecturas al día **compartidas por todo el
+proyecto**, y un demo público las gastaría en minutos y dejaría sin servicio a un condominio real.
+
+**Dos cosas viejas que aparecieron de paso y no se tocaron:** la barra del residente enlaza
+`/transparencia`, que no tiene ruta (pestaña muerta); y el panel del Comité no tenía ningún
+enlace hacia Cumplimiento (se le agregó uno a Gastos comunes, no a Cumplimiento).
+
+---
+
 ## 🎉 El Alcalde de Licantén aceptó el proyecto (11-ago-2026)
 
 **Licantén es cliente.** Esto cambia el orden de todo lo que sigue: lo que era "pendiente para vender" ahora es **pendiente para operar**, y tiene un municipio real esperando del otro lado.

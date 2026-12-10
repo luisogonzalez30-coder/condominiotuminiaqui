@@ -170,11 +170,139 @@ const { CATEGORIAS, AREA_POR_CATEGORIA, GRAVEDAD_POR_CATEGORIA } =
 
 const COLOR_POR_GRAVEDAD = { Alta: '#d03b3b', Media: '#fab219', Baja: '#0ca30c' }
 
+// Gastos comunes. Lógica pura sin imports, así que Node la carga directo (a
+// diferencia de unidades.js, que importa sin extensión y por eso no se puede
+// traer acá: la numeración de las unidades se replica en unidadesDelDemo()).
+const { generarCodigo } = await import('../src/utils/codigoUnidad.js')
+const { periodoDe, sumarMeses, vencimientoPorDefecto, idCobro } = await import('../src/utils/gastosComunes.js')
+
+// Las unidades de cada torre, con la misma numeración que utils/unidades.js:
+// piso 1 → 101, 102, 103, 104.
+function unidadesDelDemo() {
+  const lista = []
+  for (const torre of CONFIGURACION.torres) {
+    for (let piso = 1; piso <= torre.pisos; piso++) {
+      for (let n = 1; n <= torre.unidades_por_piso; n++) {
+        lista.push({ torre: torre.nombre, unidad: `${piso}${String(n).padStart(2, '0')}`, piso, n })
+      }
+    }
+  }
+  return lista
+}
+
+// Aleatorio con semilla: cada corrida del demo da la MISMA morosidad. Un demo
+// que cambia de números entre reuniones no se puede ensayar.
+function aleatorioConSemilla(semilla) {
+  let a = semilla >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const BASE_POR_TORRE = { 'Torre A': 42000, 'Torre B': 46500, 'Torre C': 51000 }
+
 function numeroTicket(fecha, indice) {
   const y = fecha.getFullYear()
   const m = String(fecha.getMonth() + 1).padStart(2, '0')
   const d = String(fecha.getDate()).padStart(2, '0')
   return `INC-${y}${m}${d}-D${String(indice).padStart(3, '0')}`
+}
+
+// Códigos de acceso para las 144 unidades y tres meses de cobros: dos ya cerrados
+// y el actual a medio cobrar. A propósito con morosidad, comprobantes por revisar
+// y vencidos de verdad: un demo donde todo está pagado no muestra para qué sirve.
+async function sembrarGastosComunes() {
+  const existentes = await db.collection('cuentas_unidad').where('condominio_id', '==', ID).limit(1).get()
+  if (!existentes.empty) {
+    console.log('= gastos comunes: el demo ya tiene unidades con código, no se vuelven a crear')
+    return null
+  }
+
+  const aleatorio = aleatorioConSemilla(20261)
+  const ahora = admin.firestore.Timestamp.now()
+  const periodoActual = periodoDe()
+  const periodos = [sumarMeses(periodoActual, -2), sumarMeses(periodoActual, -1), periodoActual]
+  const unidades = unidadesDelDemo().map((u) => ({
+    ...u,
+    codigo: generarCodigo(),
+    etiqueta: `${u.torre} · ${u.unidad}`,
+    // Cada unidad paga según su alícuota: la base de su torre más un ajuste por ubicación.
+    monto: BASE_POR_TORRE[u.torre] + (u.n - 1) * 2500 + Math.floor(u.piso / 4) * 500,
+  }))
+
+  for (let i = 0; i < unidades.length; i += 400) {
+    const lote = db.batch()
+    for (const u of unidades.slice(i, i + 400)) {
+      lote.set(db.collection('cuentas_unidad').doc(u.codigo), {
+        condominio_id: ID,
+        torre: u.torre,
+        unidad: u.unidad,
+        etiqueta: u.etiqueta,
+        activa: true,
+        creada_en: ahora,
+        creada_por: 'seed-demo',
+      })
+    }
+    await lote.commit()
+  }
+  console.log(`✓ ${unidades.length} unidades con código de acceso`)
+
+  const cobros = []
+  for (const u of unidades) {
+    // Unos pocos hogares morosos de verdad (no pagan nunca) y otros que se atrasan.
+    const moroso = aleatorio() < 0.07
+    for (const periodo of periodos) {
+      const actual = periodo === periodoActual
+      const vencimiento = vencimientoPorDefecto(periodo)
+      const sorteo = aleatorio()
+      const base = {
+        condominio_id: ID,
+        codigo_unidad: u.codigo,
+        periodo,
+        unidad_etiqueta: u.etiqueta,
+        concepto: 'Gasto común',
+        monto: u.monto,
+        vencimiento,
+        link_pago: 'https://example.com/pagar',
+        instrucciones_pago:
+          'Transferencia a Condominio Parque Los Almendros (demostración)\nCuenta de ejemplo 0000-0000-00\nIndica tu unidad en el comentario.',
+        fecha_creacion: ahora,
+        creado_por: 'seed-demo',
+      }
+
+      let estado
+      if (moroso) estado = actual && sorteo < 0.3 ? 'Comprobante enviado' : 'Pendiente'
+      else if (!actual) estado = sorteo < 0.9 ? 'Pagado' : 'Pendiente'
+      else estado = sorteo < 0.5 ? 'Pagado' : sorteo < 0.62 ? 'Comprobante enviado' : 'Pendiente'
+
+      const cobro = { ...base, estado }
+      if (estado === 'Pagado') cobro.pagado_el = `${periodo}-${String(3 + Math.floor(aleatorio() * 7)).padStart(2, '0')}`
+      if (estado === 'Comprobante enviado') {
+        // sample.jpg es la imagen pública de la cuenta "demo" de Cloudinary: es una
+        // foto real que carga, así que el panel muestra algo en el comprobante.
+        cobro.comprobante_url = 'https://res.cloudinary.com/demo/image/upload/sample.jpg'
+        cobro.comprobante_fecha = ahora
+      }
+      cobros.push({ id: idCobro(u.codigo, periodo), datos: cobro })
+    }
+  }
+
+  for (let i = 0; i < cobros.length; i += 400) {
+    const lote = db.batch()
+    for (const c of cobros.slice(i, i + 400)) lote.set(db.collection('gastos_comunes').doc(c.id), c.datos)
+    await lote.commit()
+  }
+
+  const por = (estado) => cobros.filter((c) => c.datos.estado === estado && c.datos.periodo === periodoActual).length
+  console.log(`✓ ${cobros.length} cobros (${periodos.join(', ')}); este mes: ${por('Pagado')} pagados, ${por('Comprobante enviado')} en revisión, ${por('Pendiente')} pendientes`)
+
+  // Tres códigos de muestra para abrir la cuenta del residente. Se imprimen una
+  // vez: después solo están en la pantalla de Unidades del administrador.
+  return { ejemplos: [unidades[0], unidades[60], unidades[143]] }
 }
 
 async function main() {
@@ -191,6 +319,7 @@ async function main() {
   }
 
   console.log(`${REPORTES.length} reportes a sembrar, ${Object.keys(MANTENCIONES).length} mantenciones con registro`)
+  console.log(`${totalUnidades} unidades con código de acceso y ${totalUnidades * 3} cobros de gastos comunes (3 meses)`)
 
   if (!APLICAR) {
     console.log('\nNada escrito. Repite con --aplicar.')
@@ -278,6 +407,13 @@ async function main() {
   }
 
   console.log(`✓ ${REPORTES.length} reportes sembrados`)
+
+  const gastos = await sembrarGastosComunes()
+  if (gastos) {
+    const origen = EMULADOR ? 'http://localhost:5173' : 'https://condominioaqui-7be45.web.app'
+    console.log('\nCuentas de muestra (el código solo se muestra ahora; después, en Gastos comunes → Unidades):')
+    for (const u of gastos.ejemplos) console.log(`  ${u.etiqueta.padEnd(16)} ${origen}/${ID}/cuenta?c=${u.codigo}`)
+  }
   if (EMULADOR) {
     console.log('\nUsuarios de prueba (solo existen en el emulador):')
     await crearUsuariosDePrueba()

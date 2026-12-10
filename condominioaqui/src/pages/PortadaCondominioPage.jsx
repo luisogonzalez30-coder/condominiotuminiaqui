@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom'
-import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff } from 'lucide-react'
+import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff, Wallet } from 'lucide-react'
 import { useCondominio } from '../hooks/useCondominio'
 import Spinner from '../components/common/Spinner'
 
@@ -55,6 +55,12 @@ export default function PortadaCondominioPage() {
       icono: Search,
       titulo: '¿Ya reportaste? Consulta tu ticket',
       descripcion: 'Revisa el estado de un reporte con el número que recibiste.',
+    },
+    {
+      to: `/${condominioSlug}/cuenta`,
+      icono: Wallet,
+      titulo: 'Mi estado de cuenta',
+      descripcion: 'Revisa tus gastos comunes, paga y sube tu comprobante con el código de tu unidad.',
     },
     {
       to: '/login',

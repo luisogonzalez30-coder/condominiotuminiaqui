@@ -80,12 +80,15 @@ lo mire.
 | `src/utils/categorias.js` | **El catálogo**: 84 categorías en 9 grupos, cada una con su gravedad y su área responsable. Es la fuente de verdad del dominio |
 | `src/utils/mantenciones.js` | Las 14 obligaciones de la Ley 21.442, con periodicidad, evidencia exigida y estado |
 | `src/utils/unidades.js` | Torres, unidades y espacios comunes: cómo se ubica una solicitud |
+| `src/utils/gastosComunes.js` · `codigoUnidad.js` | Gastos comunes: períodos, montos, estados y el código de acceso de cada unidad. Sin imports, probados con Node |
 | `src/components/residente/` | El flujo del residente: dónde → qué → foto y contacto |
 | `src/components/panel/` | Los paneles de administración y del comité |
 | `src/components/cumplimiento/` | El panel de Ley 21.442 |
+| `src/components/gastos/` | El panel de gastos comunes: cobros, códigos de acceso, generación del mes |
 | `src/components/conserjeria/` | La vista de quien ejecuta |
 | `scripts/crear-demo.mjs` | Siembra el condominio de demostración |
-| `docs/` | Estudio de mercado y arquitectura |
+| `pruebas/` | Pruebas: lógica pura (`npm run probar:logica`) y reglas de Firestore contra el emulador (`npm run probar:reglas`) |
+| `docs/` | Estudio de mercado, arquitectura y el plan de las funciones nuevas (`PLAN-FUNCIONES.md`) |
 
 ## Las tres decisiones que conviene no revertir sin leer primero
 
@@ -110,12 +113,12 @@ que hoy tiene para fiscalizar. Está en `firestore.rules`, no solo en la pantall
 
 | Rol interno | Quién es | Qué hace |
 |---|---|---|
-| `ADMINISTRADOR` | El administrador del condominio | Todo: solicitudes, costos, usuarios, cumplimiento |
-| `COMITE` | El Comité de Administración | Sin área: fiscaliza todo el condominio, solo lectura. Con un área asignada: gestiona las solicitudes de esa área. Lee el cumplimiento sin poder registrarlo |
+| `ADMINISTRADOR` | El administrador del condominio | Todo: solicitudes, costos, usuarios, cumplimiento, gastos comunes |
+| `COMITE` | El Comité de Administración | Sin área: fiscaliza todo el condominio, solo lectura. Con un área asignada: gestiona las solicitudes de esa área. Lee el cumplimiento y los gastos comunes sin poder registrar nada |
 | `CONSERJERIA` | Conserjes y maestro de mantención | Ve y cierra lo que tiene asignado |
 
-El residente **no tiene cuenta**: reporta y consulta con el número de ticket,
-sin instalar ni registrarse. Es deliberado — pedirle a 144 hogares que instalen
+El residente **no tiene cuenta**: reporta y consulta con el número de ticket, y
+ve su estado de cuenta con el código de su unidad, sin instalar ni registrarse. Es deliberado — pedirle a 144 hogares que instalen
 una app que usarán dos veces al año es cómo se pierde la adopción.
 
 ## Lo que falta

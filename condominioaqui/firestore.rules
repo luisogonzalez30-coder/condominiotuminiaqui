@@ -429,5 +429,209 @@ service cloud.firestore {
       allow update, delete: if puedeGestionarTrabajador(resource.data);
     }
 
+
+    // =====================================================================
+    // GASTOS COMUNES (cuentas_unidad + gastos_comunes)
+    // =====================================================================
+    //
+    // El problema de seguridad: el residente NO tiene cuenta, y esto es dinero
+    // —quién debe cuánto— de un hogar. Lo que separa la deuda de una unidad de
+    // la del vecino no puede ser el número de departamento (lo adivina cualquiera).
+    //
+    // La solución es una capacidad: cada unidad tiene un CÓDIGO ALEATORIO de 12
+    // símbolos (~59 bits, ver utils/codigoUnidad.js) y ese código va en la RUTA:
+    //
+    //   cuentas_unidad/{codigo}                 → la unidad
+    //   gastos_comunes/{codigo}_{periodo}       → un cobro (p. ej. K7M2XQ9P4R3T_2026-11)
+    //
+    // Una regla no puede mirar el filtro de una consulta ni recibir un secreto.
+    // Lo que SÍ puede es distinguir entre leer UN documento por su ruta (get) y
+    // recorrer una colección (list). Entonces:
+    //
+    //   - get  → abierto a quien conozca la ruta entera. Conocer el código ES la llave.
+    //   - list → solo el personal del mismo condominio. Un residente jamás puede
+    //            enumerar: si pudiera, no necesitaría adivinar nada.
+    //
+    // Revocar un código filtrado = poner `activa: false` en la unidad: get de la
+    // unidad y de todos sus cobros se cierra al instante.
+    //
+    // Quién ve y quién escribe — mismo criterio que mantenciones (Ley 21.442):
+    //   ADMINISTRADOR  lee y escribe: es quien cobra y responde de las cuentas.
+    //   COMITE         solo lee: fiscaliza a la administración; si pudiera marcar
+    //                  pagos dejaría de servir como control cruzado.
+    //   CONSERJERIA    nada: la morosidad no es asunto de portería.
+
+    function esPersonalDeCuentas() {
+      return esUsuarioAutenticado() && perfilUsuario().rol in ['ADMINISTRADOR', 'COMITE'];
+    }
+
+    function unidadActiva(codigo) {
+      return get(/databases/$(database)/documents/cuentas_unidad/$(codigo)).data.activa == true;
+    }
+
+    function esFechaISO(valor) {
+      return valor is string &&
+        valor.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])');
+    }
+
+    // Mismo criterio que esFotoResidenteValida: solo Cloudinary, por https. Lo
+    // que se cierra es apuntar el comprobante a un pixel de rastreo o a un
+    // dominio ajeno; la URL de Cloudinary en sí es "unsigned" y pública por diseño.
+    function esUrlCloudinary(valor) {
+      return valor is string && valor.size() <= 500 &&
+        valor.matches('https://res[.]cloudinary[.]com/[^ ]+');
+    }
+
+    function esLinkDePago(valor) {
+      return valor is string && valor.size() <= 500 &&
+        (valor == '' || valor.matches('https://[^ ]+'));
+    }
+
+    // Forma completa de un cobro. Se aplica al documento RESULTANTE, sea quien sea
+    // el que escribe (administrador o residente): así las invariantes del estado
+    // no dependen de que cada camino de escritura se acuerde de revisarlas.
+    //
+    //   Pendiente            → sin comprobante
+    //   Comprobante enviado  → con comprobante de Cloudinary y su fecha
+    //   Pagado               → con la fecha en que se pagó
+    function cobroValido(d, cobroId) {
+      return d.keys().hasOnly([
+          'condominio_id', 'codigo_unidad', 'periodo', 'unidad_etiqueta', 'concepto', 'monto',
+          'vencimiento', 'estado', 'link_pago', 'instrucciones_pago', 'comprobante_url',
+          'comprobante_fecha', 'motivo_rechazo', 'pagado_el', 'fecha_creacion', 'creado_por',
+          'actualizado_en', 'actualizado_por'
+        ]) &&
+        d.keys().hasAll([
+          'condominio_id', 'codigo_unidad', 'periodo', 'unidad_etiqueta', 'concepto', 'monto',
+          'vencimiento', 'estado', 'fecha_creacion', 'creado_por'
+        ]) &&
+        cobroId.matches('[2-9A-HJKMNP-Z]{12}_[0-9]{4}-(0[1-9]|1[0-2])') &&
+        d.codigo_unidad == cobroId[0:12] &&
+        d.periodo == cobroId[13:20] &&
+        d.unidad_etiqueta is string && d.unidad_etiqueta.size() > 0 && d.unidad_etiqueta.size() <= 80 &&
+        d.concepto is string && d.concepto.size() > 0 && d.concepto.size() <= 80 &&
+        d.monto is int && d.monto > 0 && d.monto <= 100000000 &&
+        esFechaISO(d.vencimiento) &&
+        d.estado in ['Pendiente', 'Comprobante enviado', 'Pagado'] &&
+        esLinkDePago(d.get('link_pago', '')) &&
+        d.get('instrucciones_pago', '') is string && d.get('instrucciones_pago', '').size() <= 600 &&
+        d.get('motivo_rechazo', '') is string && d.get('motivo_rechazo', '').size() <= 300 &&
+        (d.estado != 'Pendiente' || d.get('comprobante_url', null) == null) &&
+        (d.estado != 'Comprobante enviado' ||
+          (esUrlCloudinary(d.get('comprobante_url', null)) && d.get('comprobante_fecha', null) is timestamp)) &&
+        (d.estado != 'Pagado' || esFechaISO(d.get('pagado_el', null)));
+    }
+
+    // A qué unidad, condominio y período pertenece un cobro, y quién lo creó, no
+    // se corrige: se borra (si está pendiente) y se vuelve a cargar.
+    function noCambiaIdentidadDelCobro(antes, despues) {
+      return !despues.diff(antes).affectedKeys().hasAny([
+        'condominio_id', 'codigo_unidad', 'periodo', 'unidad_etiqueta', 'fecha_creacion', 'creado_por'
+      ]);
+    }
+
+    // Un cobro pagado es registro contable: para corregir su monto hay que
+    // reabrirlo primero (volverlo a Pendiente), y eso queda firmado.
+    function noCambiaMontosSiEstaPagado(antes, despues) {
+      return antes.estado != 'Pagado' ||
+        !despues.diff(antes).affectedKeys().hasAny(['monto', 'vencimiento', 'concepto']);
+    }
+
+    // Rechazar un comprobante exige decir por qué: el residente lo va a leer.
+    function rechazoConMotivo(antes, despues) {
+      return !(antes.estado == 'Comprobante enviado' && despues.estado == 'Pendiente') ||
+        (despues.get('motivo_rechazo', '') is string && despues.get('motivo_rechazo', '').size() > 0);
+    }
+
+    // Lo ÚNICO que el residente puede escribir: adjuntar el comprobante a un
+    // cobro pendiente de SU unidad. Tres campos, una sola vez, y la fecha la
+    // pone el servidor (no se puede fechar hacia atrás). Si la administración
+    // lo rechaza, vuelve a Pendiente y se puede adjuntar otro.
+    function esComprobanteResidenteValido(cobroId, antes, despues) {
+      return unidadActiva(cobroId[0:12]) &&
+        despues.diff(antes).affectedKeys().hasOnly(['estado', 'comprobante_url', 'comprobante_fecha']) &&
+        antes.estado == 'Pendiente' &&
+        antes.get('comprobante_url', null) == null &&
+        despues.estado == 'Comprobante enviado' &&
+        despues.comprobante_fecha == request.time &&
+        cobroValido(despues, cobroId);
+    }
+
+    // --- Unidades y sus códigos ---
+    // Se desactivan, nunca se borran: borrar la unidad dejaría sus cobros
+    // huérfanos y sin forma de revocar el acceso.
+    match /cuentas_unidad/{codigo} {
+      // Los códigos son credenciales: solo el administrador, que los emite, los
+      // ve. El comité fiscaliza mirando los cobros, no necesita la llave de cada hogar.
+      allow get: if resource.data.activa == true ||
+                   (esAdministrador() && esDelMismoCondominio(resource.data.condominio_id));
+
+      allow list: if esAdministrador() && esDelMismoCondominio(resource.data.condominio_id);
+
+      allow create: if esAdministrador() &&
+                      codigo.matches('[2-9A-HJKMNP-Z]{12}') &&
+                      request.resource.data.keys().hasOnly([
+                        'condominio_id', 'torre', 'unidad', 'etiqueta', 'activa', 'creada_en', 'creada_por'
+                      ]) &&
+                      request.resource.data.keys().hasAll([
+                        'condominio_id', 'torre', 'unidad', 'etiqueta', 'activa', 'creada_en', 'creada_por'
+                      ]) &&
+                      request.resource.data.condominio_id == perfilUsuario().condominio_id &&
+                      request.resource.data.torre is string &&
+                      request.resource.data.torre.size() > 0 && request.resource.data.torre.size() <= 60 &&
+                      request.resource.data.unidad is string &&
+                      request.resource.data.unidad.size() > 0 && request.resource.data.unidad.size() <= 30 &&
+                      request.resource.data.etiqueta == request.resource.data.torre + ' · ' + request.resource.data.unidad &&
+                      request.resource.data.activa == true &&
+                      request.resource.data.creada_en == request.time &&
+                      request.resource.data.creada_por == request.auth.uid;
+
+      // Solo `activa`. Es también lo que impide que un choque casual de códigos
+      // sobrescriba a otra unidad: setDoc sobre un documento existente se evalúa
+      // como update, y reescribir torre o unidad no pasa por acá.
+      allow update: if esAdministrador() && esDelMismoCondominio(resource.data.condominio_id) &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activa']) &&
+                      request.resource.data.activa is bool;
+
+      allow delete: if false;
+    }
+
+    // --- Cobros ---
+    match /gastos_comunes/{cobroId} {
+      allow get: if unidadActiva(cobroId[0:12]) ||
+                   (esPersonalDeCuentas() && esDelMismoCondominio(resource.data.condominio_id));
+
+      // Cerrado a todo residente, también con un filtro por su propio código: una
+      // regla no puede comprobar que quien consulta conoce ese código.
+      allow list: if esPersonalDeCuentas() && esDelMismoCondominio(resource.data.condominio_id);
+
+      // La unidad tiene que existir y ser del MISMO condominio que el cobro: sin
+      // esto, quien conociera un código ajeno podría cargarle cobros a otra
+      // comunidad. Un cobro nace Pendiente, firmado y fechado por el servidor.
+      allow create: if esAdministrador() &&
+                      request.resource.data.condominio_id == perfilUsuario().condominio_id &&
+                      get(/databases/$(database)/documents/cuentas_unidad/$(cobroId[0:12])).data.condominio_id ==
+                        request.resource.data.condominio_id &&
+                      cobroValido(request.resource.data, cobroId) &&
+                      request.resource.data.estado == 'Pendiente' &&
+                      request.resource.data.fecha_creacion == request.time &&
+                      request.resource.data.creado_por == request.auth.uid;
+
+      allow update: if (esAdministrador() && esDelMismoCondominio(resource.data.condominio_id) &&
+                          cobroValido(request.resource.data, cobroId) &&
+                          noCambiaIdentidadDelCobro(resource.data, request.resource.data) &&
+                          noCambiaMontosSiEstaPagado(resource.data, request.resource.data) &&
+                          rechazoConMotivo(resource.data, request.resource.data) &&
+                          request.resource.data.get('actualizado_por', null) == request.auth.uid &&
+                          request.resource.data.get('actualizado_en', null) == request.time) ||
+                      esComprobanteResidenteValido(cobroId, resource.data, request.resource.data);
+
+      // Solo una carga equivocada: pendiente y sin comprobante. Lo pagado o en
+      // revisión es registro contable y no se borra.
+      allow delete: if esAdministrador() && esDelMismoCondominio(resource.data.condominio_id) &&
+                      resource.data.estado == 'Pendiente' &&
+                      resource.data.get('comprobante_url', null) == null;
+    }
+
   }
 }
