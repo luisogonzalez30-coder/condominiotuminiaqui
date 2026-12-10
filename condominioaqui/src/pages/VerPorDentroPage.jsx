@@ -22,7 +22,10 @@ import DetalleCobroDemo from '../components/demo/DetalleCobroDemo'
 // Por eso los datos no salen de crear-demo.mjs (que siembra una base real) sino
 // de data/demoDatos.js, y los cambios de estado son los de un useState.
 
-const CONTACTO = import.meta.env.VITE_DEMO_CONTACTO_URL // opcional: enlace de WhatsApp o correo
+// Opcional: enlace de WhatsApp o correo. Solo se acepta https: o mailto:, para que una
+// variable mal escrita no deje un botón que apunte a otra cosa.
+const CONTACTO_CRUDO = import.meta.env.VITE_DEMO_CONTACTO_URL
+const CONTACTO = /^(https:\/\/|mailto:)/.test(CONTACTO_CRUDO ?? '') ? CONTACTO_CRUDO : null
 
 const VISTAS = [
   { id: 'residente', texto: 'Residente', icono: User },

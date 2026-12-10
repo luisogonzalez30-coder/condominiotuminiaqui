@@ -190,6 +190,10 @@ jobs:
           VITE_CLOUDINARY_CLOUD_NAME: ${{ secrets.VITE_CLOUDINARY_CLOUD_NAME_CONDOMINIO }}
           VITE_CLOUDINARY_UPLOAD_PRESET: ${{ secrets.VITE_CLOUDINARY_UPLOAD_PRESET_CONDOMINIO }}
           VITE_USE_FIREBASE_EMULATORS: 'false'
+          # Botón "Quiero esto en mi condominio" al final de /ver-por-dentro. Es una
+          # VARIABLE, no un secreto: la URL queda en el JavaScript público del sitio.
+          # Si no existe, llega vacía y el botón simplemente no aparece.
+          VITE_DEMO_CONTACTO_URL: ${{ vars.VITE_DEMO_CONTACTO_URL }}
         run: npm run build
 
       - name: Comprobar que el build no salió vacío
