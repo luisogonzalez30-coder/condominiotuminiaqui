@@ -207,7 +207,19 @@ vuelve a correr el workflow.
 
 ## 12. Botón de contacto de la demo (opcional)
 
-El recorrido `/ver-por-dentro` termina con "Quiero esto en mi condominio" solo si defines
-`VITE_DEMO_CONTACTO_URL` (por ejemplo un enlace `https://wa.me/56…` o un `mailto:`) al compilar.
-Sin esa variable el botón no aparece.
+El recorrido `/ver-por-dentro` termina con "Quiero esto en mi condominio" solo si el sitio se compila
+con `VITE_DEMO_CONTACTO_URL`. El workflow la lee de una **variable** de GitHub (no un secreto: la
+URL queda en el JavaScript público).
 
+1. GitHub → Settings → Secrets and variables → Actions → pestaña **Variables** → *New repository variable*.
+2. Nombre: `VITE_DEMO_CONTACTO_URL`. Valor, con tu número en formato internacional **sin** `+`
+   ni espacios (Chile: `569` y los 8 dígitos):
+
+```
+https://wa.me/569XXXXXXXX?text=Hola%2C%20prob%C3%A9%20la%20demo%20de%20CondominioAqu%C3%AD%20y%20quiero%20m%C3%A1s%20informaci%C3%B3n
+```
+
+3. Se aplica en el próximo despliegue (re-ejecuta el último workflow o haz un push a `main`).
+
+El texto va con codificación de URL (`%20` = espacio, `%C3%A9` = é). Sin variable, o si no empieza con
+`https://` o `mailto:`, el botón no aparece.
