@@ -9,7 +9,8 @@
 // Un millón de combinaciones alcanza de sobra: no se exige que sea imposible
 // de repetir, sino que las repeticiones sean raras. Cuando ocurre una, el
 // propio Firestore rechaza la escritura (el número es el ID del documento en
-// tickets_publicos) y crearSolicitud genera otro y reintentaconst DIGITOS = 6
+// tickets_publicos) y crearSolicitud genera otro y reintenta.
+const DIGITOS = 6
 
 export function generarNumeroTicket() {
   const maximo = 10 ** DIGITOS

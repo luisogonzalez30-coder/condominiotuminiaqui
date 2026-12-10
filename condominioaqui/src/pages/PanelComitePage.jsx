@@ -52,7 +52,10 @@ export default function PanelComitePage() {
    )
   }
 
-  const solicitudesDelArea = solicitudes.filter((inc) => inc.area === perfil.area)
+  // Un Comité de administración no tiene área propia: ve todo el condominio
+  // (las reglas de Firestore ya le impiden modificar fuera de su alcance).
+  const ve_todo = !perfil.area || perfil.area === 'todos'
+  const solicitudesDelArea = ve_todo ? solicitudes : solicitudes.filter((inc) => inc.area === perfil.area)
 
   const solicitudesFiltradas = solicitudesDelArea
     .filter((inc) => filtroGravedad === 'Todas' || inc.nivel_gravedad === filtroGravedad)
@@ -76,7 +79,7 @@ export default function PanelComitePage() {
       <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-4 py-3 backdrop-blur">
         <div>
           <EncabezadoCondominio condominio={condominio} tituloDefecto="Dashboard Area" />
-          <p className="text-sm text-gray-500">{perfil.area}</p>
+          <p className="text-sm text-gray-500">{ve_todo ? 'Todo el condominio' : perfil.area}</p>
         </div>
         {perfil && (
           <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">

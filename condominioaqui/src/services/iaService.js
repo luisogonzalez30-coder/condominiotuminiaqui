@@ -7,7 +7,10 @@
 // cada función devuelve null y el residente sigue reportando exactamente como
 // antes. Por eso ninguna lanza y todas tienen su propio tope de espera.
 
-const URL_BOT = import.meta.env.VITE_URL_BOT || 'https://proyectomuni.onrender.com'
+// Sin valor por defecto a propósito: el bot que existe hoy es el de TuMuniAquí
+// (categorías municipales) y mandarle fotos de un edificio privado sería una
+// fuga. Sin VITE_URL_BOT la IA queda apagada y la app funciona igual.
+const URL_BOT = import.meta.env.VITE_URL_BOT || ''
 
 // El residente está mirando la pantalla. Pasado este tiempo se sigue sin
 // sugerencia — es preferible a dejarlo esperando por algo que es opcional.
@@ -26,6 +29,7 @@ function haySenal() {
 }
 
 async function pedir(ruta, cuerpo, timeoutMs = TIMEOUT_MS) {
+  if (!URL_BOT) return null
   const abortador = new AbortController()
   const reloj = setTimeout(() => abortador.abort(), timeoutMs)
 
@@ -109,6 +113,7 @@ export async function redactarResumenCuentaPublica(datos) {
 // Si la IA está encendida en el servidor. Se usa para no mostrar controles que
 // no van a hacer nada (ej. el botón de resumen en el panel del Administrador).
 export async function iaEstaActiva() {
+  if (!URL_BOT) return false
   try {
     const abortador = new AbortController()
     const reloj = setTimeout(() => abortador.abort(), 5000)

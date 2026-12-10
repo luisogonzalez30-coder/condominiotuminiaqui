@@ -1874,18 +1874,35 @@ postular al Convenio Marco, que es justamente la mejor oportunidad detectada.
 
 ---
 
-## 50. El corte del 11-sep y las dos cosas que dejó (14-sep-2026)
+## 50. El corte del 11-sep: Render suspendió el bot, y lo que dejó a la vista (14-sep-2026)
 
-Render **suspendió** el servicio del bot el 11-sep y estuvo tres días sin correr. El issue
-[#17](https://github.com/luisogonzalez30-coder/luis1/issues/17) se abrió esa misma mañana y
-`vigilar.yml` falló en cada corrida desde entonces, pero nadie lo miró: el aviso decía "El
-servicio no está respondiendo bien", que es lo mismo que habría dicho si el proceso se
-hubiera caído, si Meta hubiera rechazado las plantillas o si se hubiera agotado Firestore.
+**Empezó el 11-sep a las 06:15 UTC; se detectó el 14-sep a las 15:52 UTC.**
+`proyectomuni.onrender.com/salud` devuelve HTTP 503 con la página de suspensión de Render
+(`This service has been suspended`), no un error del bot: el servicio está apagado por Render,
+no caído por código. El issue [#17](https://github.com/luisogonzalez30-coder/luis1/issues/17)
+se abrió esa misma mañana y `vigilar.yml` falló en cada corrida desde entonces, pero nadie lo
+miró: el aviso decía "El servicio no está respondiendo bien", que es lo mismo que habría dicho
+si el proceso se hubiera caído, si Meta hubiera rechazado las plantillas o si se hubiera
+agotado Firestore.
 
-**La suspensión se arregla en la facturación de Render y en ningún otro lado.** Eso no se
-puede hacer desde una sesión de Claude —no hay credenciales ni salida de red hacia Render— y
-tampoco hay nada que cambiar en el código. Lo que sí se hizo son las dos cosas que el corte
-dejó a la vista.
+**No es el plan Free durmiendo.** Render está en plan **Starter pagado** desde el 26-ago
+(`docs/PLATAFORMAS.md`), así que una suspensión apunta a un cobro rechazado, no a horas
+agotadas. Un servicio dormido responde lento; uno suspendido responde esa página. Distinguirlo
+importa porque manda a lugares distintos: la facturación, no los registros.
+
+**Qué dejó de funcionar durante la caída:**
+
+- El aviso de WhatsApp al vecino que reporta.
+- El bot conversacional: el webhook de Meta apunta a ese servicio, así que quien escribe no
+  recibe respuesta.
+- Las cinco funciones de IA (§48), que corren en el mismo proceso.
+
+La app web, el portal de consulta y la landing siguieron funcionando: los reportes se siguen
+registrando y el funcionario los sigue viendo.
+
+**La suspensión se arregla en la facturación de Render y en ningún otro lado.** Eso no se puede
+hacer desde una sesión de Claude —no hay credenciales ni salida de red hacia Render— y tampoco
+hay nada que cambiar en el código. Lo que sí se hizo son las cosas que el corte dejó a la vista.
 
 ### 50.1 El diagnóstico: quién está respondiendo, el bot o Render
 
@@ -1946,10 +1963,171 @@ Ahora esos casos usan `registrarEnvioOmitido()`: saca el aviso de la cola de pen
 está esperando) pero **no toca** `ultimoEnvioOk`. `/salud` suma `totalOmitidos` y el motivo del
 último, para que un número que baja se pueda explicar sin abrir los logs.
 
-### 50.4 Lo que sigue en manos del usuario
+### 50.4 Qué se pierde y qué no al reactivar
+
+El listener de `escucharNuevosTickets()` (`whatsapp-api-oficial/server.js`) consulta por
+`notificado_whatsapp_creacion == false` y procesa los `added`, que incluyen los documentos
+pendientes de antes cuando el proceso se reconecta. Es el reintento gratis que se diseñó para
+los deploys: **no hay nada que reenviar a mano**, y ningún aviso se pierde por haber estado
+caído. Lo que cambia es cuáles *salen*:
+
+| Aviso | Al reactivar |
+|---|---|
+| Creación ("recibimos tu reporte") | Se omiten los de más de 24 h (§50.2) |
+| Resuelto ("tu reporte fue resuelto") | **Salen todos los acumulados, sin tope de antigüedad** |
+
+El segundo caso es una decisión consciente que con un corte de días era razonable y con uno de
+meses no lo es: tras 90 días de caída, cada vecino cuyo reporte se resolvió en ese tiempo
+recibiría de golpe un "resuelto" de hace semanas, y Meta cobra cada plantilla. Pendiente de
+decidir si se le pone tope.
+
+**Riesgo al reactivar: el webhook de Meta.** Meta puede desuscribir un webhook que falla de
+forma sostenida. Hay que confirmar la suscripción al campo `messages` en el panel de Meta
+después de que el servicio vuelva, no darla por hecha.
+
+### 50.5 Los dos fallos de proceso que destapó
+
+**1. Nadie se enteró en tres días.** `vigilar.yml` existe por el corte del 9-ago (§39.5), donde
+19 horas de envíos fallidos pasaron desapercibidas. El mecanismo funcionó —el issue #17 se
+abrió a los minutos, con la etiqueta `servicio-caido`— pero el aviso no llegó a la persona: el
+correo de GitHub por issue abierto no se está mirando. Esta caída duró más de 81 horas al
+detectarla, cuatro veces la que motivó construir la vigilancia.
+
+**2. La vigilancia no corre cada 30 minutos.** El cron dice `*/30 * * * *`, pero las corridas
+reales del 13 y 14-sep fueron 21:31, 23:47, 02:30, 08:20 y 15:07 UTC: huecos de 2 h 16 a
+6 h 47. GitHub retrasa los `schedule` según la carga de la plataforma y no garantiza la
+frecuencia. La promesa de "avisa de una caída inmediata" que decía `CLAUDE.md` no era cierta:
+el peor caso medido es de casi siete horas.
+
+### 50.6 Nota de método
+
+Desde las sesiones del 14-sep los tres dominios devolvieron `000` con `connect_rejected` del
+proxy: el muro de red que `CLAUDE.md` daba por levantado el 30-ago **estaba puesto otra vez**.
+Se define por entorno y por sesión, así que conviene comprobarlo cada vez en lugar de confiar
+en lo que diga el documento. El diagnóstico de esta sección no sale de `npm run revisar` —que
+solo pudo verificar los certificados— sino de los registros de `vigilar.yml` en GitHub Actions,
+que corre fuera de esa red.
+
+### 50.7 Lo que sigue en manos del usuario
 
 Reactivar el servicio en Render: panel → `My project` → `Production` → `ProyectoMuni`. Mirar
 el banner y la pestaña Events para el motivo, y la facturación si es un cobro rechazado.
 
-Al reactivarlo, los avisos pendientes de menos de 24 h salen solos; los más viejos se omiten y
-quedan anotados en los logs con su motivo.
+## 51. Adaptar el producto a condominios y juntas de vecinos: qué aguanta y qué no (14-sep-2026)
+
+> **Resolución posterior (14-sep, el mismo día).** El usuario decidió construir condominios como
+> **producto aparte** (`condominioaqui/`) y no como un campo `tipo_organizacion` dentro de este
+> repositorio: exactamente lo que §51.6 desaconseja. Se tomó sabiendo el costo —cada arreglo al
+> flujo de reportes hay que hacerlo dos veces—, y quedó escrito en
+> `condominioaqui/docs/ARQUITECTURA.md`. Tampoco se siguió el orden de §51.5 (esperar al
+> municipio 2). Esta sección se conserva como registro de lo que se evaluó, no como la decisión.
+>
+> **Lo que sigue vigente de ella:** §51.3 (las juntas de vecinos son canal, no cliente); §51.4
+> (el mercado de condominios ya lo ocupan quienes cobran el gasto común, y el estudio en
+> `condominioaqui/docs/ESTUDIO-MERCADO.md` llega a la misma lectura: por eso busca el hueco en el
+> cumplimiento de la Ley 21.442 y no en competir por la contabilidad); y el punto 6 de §51.2.
+>
+> **Lo que quedó sin resolver: el padrón cerrado (§51.2 punto 6).** CondominioAquí no lo tiene.
+> Por diseño el residente reporta sin cuenta, igual que el vecino de un municipio, así que
+> cualquiera que tenga el enlace de un condominio puede enviarle solicitudes. Un municipio es
+> abierto; un condominio no, y eso hay que decidirlo antes del primer cliente real.
+
+El usuario preguntó si el software se puede adaptar a **condominios** y **juntas de vecinos**.
+Se puede, pero no son el mismo negocio y no cuestan lo mismo. Esta sección queda escrita para
+no volver a evaluarlo desde cero, y sobre todo para no empezarlo en el momento equivocado.
+
+### 51.1 Lo que el código ya aguanta (medido, no estimado)
+
+| Capa | Estado | Por qué |
+|---|---|---|
+| Multi-tenant | ✅ real | `municipalidades/{id}` con `municipio_id` en usuarios e incidencias |
+| Listeners del bot | ✅ sirven tal cual | `server.js` escucha `incidencias` sin filtrar por tenant (§44.2) |
+| Sectores | ✅ estructura reutilizable | Viven en el documento del tenant, no en el código |
+| Reglas de Firestore | ✅ | Aíslan por `municipio_id` |
+| `licanten` en el código | ✅ no está incrustado | Solo aparece como argumento de scripts y un default de URL en `webhook.js:29` |
+
+**La parte cara ya está construida.** Cambiar de "municipalidad" a "condominio" no toca la
+arquitectura: toca el contenido del documento del tenant y los textos.
+
+### 51.2 Lo que falta, con el tamaño real
+
+Los dos primeros se midieron sobre el repositorio, no se estimaron a ojo:
+
+| # | Trabajo | Tamaño medido | Nota |
+|---|---|---|---|
+| 1 | Vocabulario | **847 apariciones en 66 de los 101 archivos de `src/`** | `municipio`, `municipalidad`, `alcalde`, `comuna`, `vecino`, `funcionario` |
+| 2 | Categorías | **58, en dos catálogos** | `src/utils/categorias.js` (agrupado por dirección municipal) y `whatsapp-api-oficial/categorias.js` (plano, duplicado a propósito) |
+| 3 | Plantillas de WhatsApp | Obligatorio igual | Dicen "Municipalidad de Licantén" fijo. Ya estaba pendiente para el municipio 2 (§44.4): se paga una vez y sirve para todo |
+| 4 | Geografía → jerarquía | Rediseño | — |
+| 5 | Roles | Medio | Alcalde/funcionario/vecino → comité/administrador/copropietario |
+| 6 | Padrón cerrado | **Grande, y es construcción nueva** | — |
+
+**Las 58 categorías son de vía pública.** Baches, semáforos, ciclovías, luminaria pública,
+contenedores. En un condominio casi ninguna aplica: ahí se reporta ascensor detenido,
+filtración, portón, bomba de agua, ruido molesto, estacionamiento de visita, áreas comunes. No
+es traducir el catálogo, es escribir otro.
+
+**El punto 4 rompe el eje del producto.** Un condominio no tiene sectores con coordenadas:
+tiene torre, piso y departamento. El mapa —que en la reunión con el Alcalde es lo que más
+vende (§36)— deja de ser el centro y pasa a ser accesorio. El panel se reordena entero.
+
+**El punto 6 es el que se subestima siempre.** Un municipio es **abierto**: cualquiera reporta
+un bache sin registrarse, y esa fricción cero es parte de por qué funciona. Un condominio es
+**cerrado**: solo residentes verificados, porque el reporte toca propiedad privada y gasto
+común. Eso cambia la autenticación, las reglas de Firestore y el flujo del bot. No es
+adaptación, es una pieza que hoy no existe.
+
+### 51.3 Juntas de vecinos: no son cliente, son canal
+
+No compran software. Presupuesto cercano a cero, directiva que rota cada dos o tres años —el
+contacto que firmó se va— y, sobre todo, **su función es canalizar reportes hacia la
+municipalidad**, que es exactamente lo que este producto ya hace.
+
+Conviene tratarlas al revés de como se ven: **darles acceso gratis y usarlas como canal de
+adquisición**. La junta de vecinos es quien presiona al Alcalde. Una junta usando el portal en
+una comuna vecina vale más como palanca de venta que cualquier suscripción que pudiera pagar.
+
+### 51.4 Condominios: pagan, con dos advertencias serias
+
+A favor: **el presupuesto ya existe** (gasto común), la Ley 21.442 de copropiedad les exige
+trazabilidad formal ante el comité, y —lo más importante— **el decisor es la administradora,
+no el condominio**. Una empresa que administra 40 edificios es un contrato, no 40.
+
+En contra:
+
+- **El mercado está tomado.** Hay actores instalados en Chile cuyo ancla es el **gasto común**,
+  o sea la plata. Para ellos el módulo de reportes es un añadido. Entrar de frente con solo
+  reportes es pelear por el complemento mientras el otro tiene el núcleo.
+- **Ticket bajo y soporte alto.** Muchos tenants chicos, cada uno con su comité, cada uno
+  pidiendo cosas. El costo de atención no escala como el de un municipio.
+
+### 51.5 La decisión: no ahora, y en qué orden sí
+
+El multiplicador está en el municipio 2, no en un mercado nuevo. La situación al escribir esto
+es un solo cliente, el bot caído hace tres días por falta de pago (§50), las plantillas todavía
+sin parametrizar —o sea que el municipio 2 **aún no puede entrar**— y Firebase en Spark.
+Abrir un vertical nuevo sobre esa base es la forma conocida de perder el cliente que ya se
+tiene.
+
+Hay **345 comunas en Chile** y el guion de venta ya ganó una vez
+(`docs/PAUTA-REUNION-ALCALDE.md`). El de condominios no existe y habría que escribirlo,
+probarlo y perder las primeras reuniones aprendiendo.
+
+El orden que se recomienda:
+
+1. Pagar Render y levantar el bot (§50).
+2. **Parametrizar las plantillas** (§44.4). Habilita el municipio 2 y de paso es buena parte
+   del trabajo de cualquier vertical nuevo.
+3. Municipios 2 y 3, repitiendo lo que ya funcionó.
+4. Recién ahí condominios, **vendiendo a administradoras**, no a edificios sueltos.
+
+### 51.6 La regla de arquitectura para cuando llegue el momento
+
+**No forkear el repositorio.** Un fork duplica el mantenimiento, y con una sola persona
+sosteniendo los dos, ambos se degradan. Cada arreglo del bot habría que hacerlo dos veces, y
+la segunda se olvida.
+
+Lo correcto es un campo **`tipo_organizacion`** en el documento del tenant, con el vocabulario
+y el catálogo de categorías como **configuración**, no como código bifurcado: mismo
+repositorio, mismo bot, mismo despliegue, misma plantilla de WhatsApp parametrizada. El día
+que aparezca un `luis1-condominios` separado, la decisión ya se tomó mal.
