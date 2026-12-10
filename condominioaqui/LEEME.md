@@ -40,6 +40,11 @@ npm run dev
 | `npm run build` | Compila a `dist/` |
 | `npm run demo` | **Simula** la creación del condominio de demostración, sin escribir |
 | `npm run demo -- --aplicar` | Lo crea de verdad (necesita `serviceAccountKey.json`) |
+| `npm run alta -- --id ... --nombre ... --torres ... --admin-correo ... --admin-nombre ...` | **Da de alta un condominio real** con su primer Administrador (simula; con `--aplicar` escribe; entrega un enlace para que el administrador elija su clave). Detalle en el encabezado del script |
+| `npm run reglas` | Publica reglas e índices **por API** con `serviceAccountKey.json` (la CLI falla con esa cuenta: no tiene permiso `serviceusage`). Solo escribe en `condominioaqui-7be45` |
+| `npm run lint` | ESLint (`no-undef`): atrapa referencias perdidas que `vite build` no ve |
+| `npm run probar:reglas` | 25 pruebas de `firestore.rules` contra el emulador |
+| `npm run demo -- --emulador` | Demo + usuarios de prueba (`admin@/comite@/conserje@demo.cl`, clave `demo1234`) en emuladores locales |
 | `npm run desplegar` | Compila y publica en Firebase Hosting (a mano; normalmente lo hace solo el workflow) |
 | `npm run desplegar:reglas` | Publica `firestore.rules` y los índices — **esto sí es a mano siempre** |
 
@@ -106,7 +111,7 @@ que hoy tiene para fiscalizar. Está en `firestore.rules`, no solo en la pantall
 | Rol interno | Quién es | Qué hace |
 |---|---|---|
 | `ADMINISTRADOR` | El administrador del condominio | Todo: solicitudes, costos, usuarios, cumplimiento |
-| `COMITE` | El Comité de Administración | Gestiona su área; lee el cumplimiento sin poder registrarlo |
+| `COMITE` | El Comité de Administración | Sin área: fiscaliza todo el condominio, solo lectura. Con un área asignada: gestiona las solicitudes de esa área. Lee el cumplimiento sin poder registrarlo |
 | `CONSERJERIA` | Conserjes y maestro de mantención | Ve y cierra lo que tiene asignado |
 
 El residente **no tiene cuenta**: reporta y consulta con el número de ticket,
@@ -123,5 +128,7 @@ producto, en `docs/ARQUITECTURA.md`, sección "Qué falta — en orden":
 2. Habilitar PDF en el preset de Cloudinary (`resource_type: auto`).
 3. WhatsApp: el bot todavía no está portado a este producto, y no es copiar y
    pegar — las plantillas de Meta se aprueban por texto y las existentes nombran
-   a una municipalidad.
+   a una municipalidad. Mientras tanto la app **no promete** avisos por
+   WhatsApp: el residente guarda su número de reporte y consulta en `/estado`.
+   El teléfono es opcional.
 4. Informe de cumplimiento en PDF para la rendición al comité.

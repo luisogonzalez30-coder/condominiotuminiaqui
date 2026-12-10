@@ -17,7 +17,7 @@ export async function crearUsuario({ nombre, correo, contrasena, rol, area, tele
       nombre,
       correo,
       rol,
-      area: rol === 'COMITE' ? area : 'todos',
+      area: rol === 'COMITE' ? (area || '') : 'todos',
       // Opcional. Alimenta el botón de WhatsApp del contacto directo en las
       // tarjetas de area del panel del Administrador. Es un teléfono de
       // trabajo, no un dato del residente: no pasa por las reglas de datos

@@ -10,7 +10,6 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  setDoc,
   updateDoc,
   where,
   writeBatch,
@@ -173,7 +172,6 @@ export async function crearSolicitud({
       condominioId,
       categoria,
       nivelGravedad: nivel_gravedad,
-      direccionTexto,
       // Al ticket público SOLO viaja el espacio común. La torre y el número se
       // quedan en la solicitud, que únicamente ve la administración: en un
       // condominio la unidad identifica al hogar, y tickets_condominio es de

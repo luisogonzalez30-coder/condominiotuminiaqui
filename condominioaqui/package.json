@@ -10,7 +10,10 @@
     "desplegar": "npm install && npm run build && firebase deploy --only hosting",
     "desplegar:reglas": "firebase deploy --only firestore:rules,firestore:indexes",
     "demo": "node scripts/crear-demo.mjs",
-    "probar:reglas": "firebase emulators:exec --only firestore --project demo-condominio \"node --test --test-reporter=spec pruebas/reglas.test.mjs\""
+    "probar:reglas": "firebase emulators:exec --only firestore --project demo-condominio \"node --test --test-reporter=spec pruebas/reglas.test.mjs\"",
+    "alta": "node scripts/crear-condominio.mjs",
+    "lint": "eslint src --ext js,jsx",
+    "reglas": "node scripts/publicar-reglas.mjs"
   },
   "dependencies": {
     "browser-image-compression": "^2.0.2",

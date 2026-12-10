@@ -69,7 +69,6 @@ export function agregarTicketPublicoAlLote(lote, {
   condominioId,
   categoria,
   nivelGravedad,
-  direccionTexto,
   ubicacionPublica,
 }) {
   lote.set(doc(db, COLECCIONES.TICKETS, numeroTicket), datosTicketPublico({
@@ -77,7 +76,6 @@ export function agregarTicketPublicoAlLote(lote, {
     condominioId,
     categoria,
     nivelGravedad,
-    direccionTexto,
     ubicacionPublica,
   }))
 }
@@ -102,7 +100,7 @@ export async function obtenerTicketPublico(numeroTicket) {
   }
 }
 
-function datosTicketPublico({ solicitudId, condominioId, categoria, nivelGravedad, direccionTexto, ubicacionPublica }) {
+function datosTicketPublico({ solicitudId, condominioId, categoria, nivelGravedad, ubicacionPublica }) {
   return {
     solicitud_id: solicitudId,
     condominio_id: condominioId,
@@ -120,7 +118,9 @@ function datosTicketPublico({ solicitudId, condominioId, categoria, nivelGraveda
     //  - `detalles_adicionales` tampoco entra: es texto libre y puede nombrar
     //    personas.
     ...(ubicacionPublica ? { ubicacion_publica: ubicacionPublica } : {}),
-    direccion_texto: direccionTexto || '',
+    //  - `direccion_texto` (la referencia libre del residente) tampoco entra:
+    //    "ruido del 502" o "junto a la puerta de la Sra. X" identifican al
+    //    hogar. Queda solo en la solicitud, que ve únicamente la administración.
     upvotes: 1,
     fotos_antes_urls: [],
     estado: 'Pendiente',

@@ -36,12 +36,12 @@ export default function PasoCategoria({ categoria, direccionTexto, detallesAdici
      )}
 
       <div>
-        <label className="mb-1 block text-sm font-medium text-gray-700">Referencia exacta (opcional, pero ayuda)</label>
+        <label className="mb-1 block text-sm font-medium text-gray-700">Referencia (opcional)</label>
         <input
           type="text"
           value={direccionTexto}
           onChange={(e) => onCambiarDireccion(e.target.value)}
-          placeholder="Ej: Pasando el puente, frente a la escuela"
+          placeholder="Ej: Junto a la puerta del subterráneo"
           className={`w-full rounded-2xl border p-3 text-base transition-shadow focus:outline-none focus:ring-2 ${
             direccionCorta ? 'border-red-400 focus:ring-red-200' : 'border-gray-300 focus:border-primary focus:ring-primary/30'
           }`}
@@ -55,12 +55,12 @@ export default function PasoCategoria({ categoria, direccionTexto, detallesAdici
             <Wand2 size={13} className="mt-0.5 shrink-0" />
             <span>
               La completamos con la dirección del punto que marcaste. Corrígela si no calza, y agrégale una
-              referencia ("frente a la escuela").
+              referencia.
             </span>
           </p>
        ) : (
           <p className={`mt-1 text-xs ${direccionCorta ? 'text-red-600' : 'text-gray-400'}`}>
-            Una referencia que ayude a el equipo a llegar al lugar exacto.
+            Opcional. Solo la ve la administración: no escribas nombres de vecinos.
           </p>
        )}
       </div>

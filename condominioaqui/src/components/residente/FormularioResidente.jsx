@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Send, AlertTriangle } from 'lucide-react'
 import { crearSolicitud, generarIdSolicitud, votarSolicitud } from '../../services/solicitudesService'
-import { buscarActivosPorCategoria, suscribirUltimosTickets } from '../../services/ticketsPublicosService'
+import { buscarActivosPorCategoria } from '../../services/ticketsPublicosService'
 import { conTimeout } from '../../utils/timeout'
 import { generarNumeroTicket } from '../../utils/ticket'
 import { guardarReportePendiente } from '../../utils/colaOffline'
@@ -42,7 +42,6 @@ export default function FormularioResidente({ condominio }) {
   const [fotoDescartadaOffline, setFotoDescartadaOffline] = useState(false)
 
   const [buscandoDuplicado, setBuscandoDuplicado] = useState(false)
-  const [ultimosReportes, setUltimosReportes] = useState([])
   const [duplicadoDetectado, setDuplicadoDetectado] = useState(null)
   const [votandoDuplicado, setVotandoDuplicado] = useState(false)
   const [esVotoExistente, setEsVotoExistente] = useState(false)
@@ -85,11 +84,6 @@ export default function FormularioResidente({ condominio }) {
   //  - últimos 10: el listado "Últimos reportes de la administración" del Paso 1, que
   //    sí quiere mostrar también los resueltos (es lo que da confianza).
   // Ambas vienen ya ordenadas por fecha desde Firestore, sin ordenar en memoria.
-  useEffect(() => {
-    if (!condominio?.id) return
-    return suscribirUltimosTickets(setUltimosReportes, condominio.id, 10)
-  }, [condominio?.id])
-
   // El campo "¿Dónde exactamente?" del Paso 2 llega escrito con la dirección del
   // punto marcado: es la misma información que el residente ya dio en el Paso 1, y
   // volver a pedírsela a mano es la clase de fricción que hace que abandone el
@@ -103,13 +97,14 @@ export default function FormularioResidente({ condominio }) {
   // Ya nada es opcional en el formulario (decisión del usuario): la
   // condominio necesita saber DÓNDE exactamente, QUÉ pasa, cómo se ve, y a
   // quién llamar. La única excepción es la foto sin señal (ver arriba).
-  const contactoValido = esWhatsappValido(contactoResidente)
+  // El teléfono es opcional: si lo escribe, tiene que ser válido.
+  const contactoValido = contactoResidente.trim() === '' || esWhatsappValido(contactoResidente)
   const datosCompletos = nombreResidente.trim().length >= 2 && contactoValido
   const fotoLista = fotos.length > 0 || sinConexion
 
   const puedeAvanzar = {
     1: ubicacionValida(ubicacion),
-    2: Boolean(categoria) && direccionTexto.trim().length >= 3 && detallesAdicionales.trim().length >= 5,
+    2: Boolean(categoria) && detallesAdicionales.trim().length >= 5,
     3: fotoLista && datosCompletos,
   }[paso]
 
@@ -159,8 +154,7 @@ export default function FormularioResidente({ condominio }) {
       detallesAdicionales,
       condominioId: condominio.id,
       nombreResidente: nombreResidente.trim(),
-      // Siempre en formato "+569XXXXXXXX", venga como venga escrito — así el bot
-      // puede mandarle WhatsApp y buscar sus reportes sin normalizar de nuevo.
+      // Opcional. Si viene, siempre en formato "+569XXXXXXXX".
       contactoResidente: normalizarWhatsapp(contactoResidente),
       esAnonimo: false,
       idDocumento,
@@ -268,7 +262,6 @@ export default function FormularioResidente({ condominio }) {
     // detallesAdicionales queda fuera a propósito: si estuviera, cada tecla que
     // escribe el residente dispararía una llamada nueva. Se usa el texto que haya
     // al momento de subir la foto.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fotos, categoria])
 
   function aceptarSugerenciaCategoria(nuevaCategoria) {
@@ -408,7 +401,6 @@ export default function FormularioResidente({ condominio }) {
                 condominio={condominio}
                 ubicacion={ubicacion}
                 onCambiar={setUbicacion}
-                ultimosReportes={ultimosReportes}
               />
            )}
             {paso === 2 && (

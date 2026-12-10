@@ -7,10 +7,9 @@ import SugerenciaCategoria from './SugerenciaCategoria'
 const MAX_FOTOS = 3
 
 // Paso 3: foto + datos de contacto. A diferencia de versiones anteriores, acá
-// ya nada es opcional (decisión del usuario):
-// la administración necesita al menos una foto para dimensionar el trabajo y un
-// WhatsApp real para coordinar con el residente. La única excepción es la foto
-// cuando el celular está sin señal — ver el aviso de más abajo.
+// la foto es obligatoria (la administración la necesita para dimensionar el
+// trabajo), salvo cuando el celular está sin señal — ver el aviso de más abajo.
+// El nombre es obligatorio; el teléfono es opcional.
 export default function PasoFoto({
   fotos,
   onCambiarFotos,
@@ -120,9 +119,8 @@ export default function PasoFoto({
         <div className="flex items-start gap-2 rounded-2xl bg-primary/5 p-3 text-sm text-gray-700">
           <MessageCircle size={18} className="mt-0.5 shrink-0 text-primary" />
           <span>
-            Cuando tomen tu caso <strong>te van a llamar o escribir por WhatsApp</strong> para coordinar la visita
-            o hacerte las preguntas que falten. Por ahí mismo te llega el número de tu reporte y el aviso cuando
-            quede resuelto.
+            Al enviar recibirás un <strong>número de reporte</strong>. Guárdalo: con él consultas el estado
+            de tu caso en cualquier momento, sin crear una cuenta.
           </span>
         </div>
 
@@ -138,7 +136,7 @@ export default function PasoFoto({
         </div>
 
         <div>
-          <label className="mb-1 block text-sm font-medium text-gray-700">Tu WhatsApp</label>
+          <label className="mb-1 block text-sm font-medium text-gray-700">Tu teléfono <span className="font-normal text-gray-400">(opcional)</span></label>
           <input
             type="tel"
             inputMode="numeric"
@@ -155,7 +153,7 @@ export default function PasoFoto({
               Revisa el número: son 9 dígitos y parte con 9 (ej: 9 1234 5678).
             </p>
          ) : (
-            <p className="mt-1 text-xs text-gray-400">Solo lo usa la administración para este reporte.</p>
+            <p className="mt-1 text-xs text-gray-400">Solo lo usa la administración si necesita contactarte por este reporte.</p>
          )}
         </div>
 

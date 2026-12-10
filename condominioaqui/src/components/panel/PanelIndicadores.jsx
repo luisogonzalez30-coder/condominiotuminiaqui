@@ -143,7 +143,7 @@ function ModalAsistencia({ trabajadores, hoy, onCerrar }) {
         })}
       </ul>
       <p className="mt-3 text-center text-xs text-tinta-tenue">
-        La lista la pasa cada Jefe de Area desde su panel.
+        La lista la pasa el Comité desde su panel.
       </p>
     </Modal>
  )

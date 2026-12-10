@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Building2, Check, ChevronLeft, Search, Trees } from 'lucide-react'
 import { TIPO_COMUN, TIPO_UNIDAD, buscarUbicaciones, torresConUnidades } from '../../utils/unidades'
-import UltimosReportes from './UltimosReportes'
 
 // Paso 1 de la vertical de condominios: reemplaza al mapa.
 //
@@ -37,7 +36,7 @@ function Tarjeta({ seleccionada, onClick, children, icono = null }) {
 // decoración: es lo que le muestra al residente que reportar sirve para algo —
 // ve lo que reportaron sus vecinos esta semana y en qué quedó. Sin eso, el
 // formulario es un buzón del que nunca se sabe nada.
-export default function PasoUbicacion({ condominio, ubicacion, onCambiar, ultimosReportes = [] }) {
+export default function PasoUbicacion({ condominio, ubicacion, onCambiar }) {
   const [torreAbierta, setTorreAbierta] = useState(null)
   const [busqueda, setBusqueda] = useState('')
 
@@ -190,11 +189,6 @@ export default function PasoUbicacion({ condominio, ubicacion, onCambiar, ultimo
             </div>
          )}
         </>
-     )}
-      {ultimosReportes.length > 0 && (
-        <div className="mt-2 border-t border-borde pt-4">
-          <UltimosReportes reportes={ultimosReportes} />
-        </div>
      )}
     </div>
  )
