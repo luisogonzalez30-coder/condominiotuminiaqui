@@ -577,3 +577,13 @@ cinco.
   de solo lectura y ofertar es un acto comercial con login.
 - **Si quieres verificar la inscripción automáticamente**, hace falta el RUT de la SpA, que a
   propósito no está en el repositorio.
+
+## CondominioAquí — auditoría del 10-dic-2026 (rama `claude/dreamy-ptolemy-zhsljk`, PR #27)
+
+Probado en navegador real contra los emuladores (`npm run probar:reglas`; `npm run demo -- --emulador` crea condominio y usuarios `admin@/comite@/conserje@demo.cl`, clave `demo1234`).
+
+**Corregido:** el reporte del residente no podía enviarse (`ticket.js` y `FormularioResidente.jsx` perdieron una línea de código al limpiar referencias; `vite build` no lo detecta, ESLint `no-undef` sí) · el login mandaba a `/dashboard`, ruta inexistente · Comité sin área veía 0 solicitudes · la IA apuntaba por defecto al bot de TuMuniAquí (ahora apagada sin `VITE_URL_BOT`) · botón bloqueado en StrictMode.
+
+**Sigue abierto (reglas):** `tickets_condominio` con `allow list: if true` (cualquiera lista tickets de todos los condominios) · `personal` solo lo escribe un COMITE de la misma área (el ADMINISTRADOR no) · `update` de `solicitudes` no valida el documento resultante. Los 3 están como `todo` en `pruebas/reglas.test.mjs`.
+
+**Sigue abierto (producto):** promesas de WhatsApp falsas (`PasoFoto`, `TicketConfirmacion`) porque el bot no está portado · `direccion_texto` obligatorio y público (filtra la unidad) · sin padrón cerrado · sin recuperación de contraseña · sin alta de condominios ni primer ADMINISTRADOR salvo script · sin cobro · íconos y `logos/licanten.png` de TuMuniAquí · secretos `_CONDOMINIO` y reglas desplegadas sin verificar.

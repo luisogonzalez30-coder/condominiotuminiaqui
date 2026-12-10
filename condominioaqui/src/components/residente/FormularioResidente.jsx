@@ -140,7 +140,8 @@ export default function FormularioResidente({ condominio }) {
 
     // Enfriamiento anti-spam: se avisa acá para no mandar al residente contra un
     // "permiso denegado" incomprensible. El límite real lo aplica el servidor
-    // (firestore.rules), esto es solo el mensaje amableconst esperar = segundosParaPoderReportar()
+    // (firestore.rules), esto es solo el mensaje amable.
+    const esperar = segundosParaPoderReportar()
     if (esperar > 0) {
       setErrorEnvio(
         `Acabas de enviar un reporte. Espera ${esperar} segundo${esperar === 1 ? '' : 's'} antes de enviar otro.`

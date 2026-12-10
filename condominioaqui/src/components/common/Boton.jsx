@@ -27,7 +27,10 @@ export default function Boton({
   const candado = useRef(false)
   const montado = useRef(true)
 
-  useEffect(() => () => { montado.current = false }, [])
+  useEffect(() => {
+    montado.current = true
+    return () => { montado.current = false }
+  }, [])
 
   async function manejarClick(evento) {
     if (!onClick) return

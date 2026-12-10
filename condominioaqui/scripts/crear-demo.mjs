@@ -11,24 +11,66 @@
 // condominio real, se crea EL SUYO; este nunca se reutiliza.
 //
 // Uso:
-//   node scripts/crear-condominio-demo.mjs              (solo informa, NO escribe)
-//   node scripts/crear-condominio-demo.mjs --aplicar    (escribe de verdad)
+//   npm run demo                      (solo informa, NO escribe)
+//   npm run demo -- --aplicar         (escribe de verdad, en el proyecto real)
+//   npm run demo -- --emulador        (escribe en los emuladores locales; ver abajo)
 //
-// Requiere serviceAccountKey.json en la raíz del proyecto.
+// `--aplicar` requiere serviceAccountKey.json en la raíz del proyecto.
+//
+// `--emulador` NO necesita credenciales ni toca ningún proyecto real: escribe en
+// los emuladores de Firestore (127.0.0.1:8080) y Auth (127.0.0.1:9099), y además
+// crea tres usuarios de prueba para poder entrar a los paneles. Se levantan con:
+//   npx firebase emulators:start --only auth,firestore --project demo-condominio
+// Los usuarios solo se crean en este modo, a propósito: sembrar contraseñas
+// conocidas en un proyecto real sería abrir una puerta con la llave puesta.
 
 import { readFileSync } from 'fs'
 import admin from 'firebase-admin'
 
-const APLICAR = process.argv.includes('--aplicar')
+const EMULADOR = process.argv.includes('--emulador')
+const APLICAR = process.argv.includes('--aplicar') || EMULADOR
 
 // La credencial se carga SOLO al escribir de verdad. Así la simulación corre en
 // cualquier máquina (y en CI) sin tener serviceAccountKey.json, que es
 // justamente lo que uno quiere revisar antes de tocar la base.
 let db = null
 function conectar() {
-  const credencial = JSON.parse(readFileSync('./serviceAccountKey.json', 'utf-8'))
-  admin.initializeApp({ credential: admin.credential.cert(credencial) })
+  if (EMULADOR) {
+    // Estas variables son las que firebase-admin mira para NO ir a producción.
+    process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080'
+    process.env.FIREBASE_AUTH_EMULATOR_HOST ??= '127.0.0.1:9099'
+    admin.initializeApp({ projectId: 'demo-condominio' })
+  } else {
+    const credencial = JSON.parse(readFileSync('./serviceAccountKey.json', 'utf-8'))
+    admin.initializeApp({ credential: admin.credential.cert(credencial) })
+  }
   db = admin.firestore()
+}
+
+// Solo en modo emulador. Un usuario por rol, todos con la misma contraseña de
+// prueba. El comité va SIN área, como es un comité de verdad: así el demo
+// también sirve para ver qué le pasa a ese rol (ver docs/ARQUITECTURA.md).
+const USUARIOS_DE_PRUEBA = [
+  { correo: 'admin@demo.cl', nombre: 'Administrador Demo', rol: 'ADMINISTRADOR', area: 'todos' },
+  { correo: 'comite@demo.cl', nombre: 'Comité Demo', rol: 'COMITE', area: undefined },
+  { correo: 'conserje@demo.cl', nombre: 'Conserje Demo', rol: 'CONSERJERIA', area: 'todos' },
+]
+const CONTRASENA_DE_PRUEBA = 'demo1234'
+
+async function crearUsuariosDePrueba() {
+  for (const u of USUARIOS_DE_PRUEBA) {
+    const cuenta = await admin.auth().createUser({ email: u.correo, password: CONTRASENA_DE_PRUEBA })
+    await db.collection('usuarios_condominio').doc(cuenta.uid).set({
+      nombre: u.nombre,
+      email: u.correo,
+      rol: u.rol,
+      ...(u.area ? { area: u.area } : {}),
+      telefono: '',
+      condominio_id: ID,
+      fecha_creacion: admin.firestore.FieldValue.serverTimestamp(),
+    })
+    console.log(`  ✓ ${u.rol.padEnd(12)} ${u.correo} / ${CONTRASENA_DE_PRUEBA}`)
+  }
 }
 
 const ID = 'demo'
@@ -236,7 +278,12 @@ async function main() {
   }
 
   console.log(`✓ ${REPORTES.length} reportes sembrados`)
-  console.log(`\nListo. Abre: https://condominioaqui-7be45.web.app/${ID}`)
+  if (EMULADOR) {
+    console.log('\nUsuarios de prueba (solo existen en el emulador):')
+    await crearUsuariosDePrueba()
+  }
+
+  console.log(`\nListo. Abre: ${EMULADOR ? "http://localhost:5173" : "https://condominioaqui-7be45.web.app"}/${ID}`)
   console.log('Falta crear a mano el usuario ADMINISTRADOR de este condominio (ver LEEME.md).')
 }
 
