@@ -633,5 +633,63 @@ service cloud.firestore {
                       resource.data.get('comprobante_url', null) == null;
     }
 
+    // =====================================================================
+    // REGLAMENTO DE COPROPIEDAD (condominios/{id}/documentos/reglamento)
+    // =====================================================================
+    //
+    // Un SOLO documento con la lista de artículos: el residente lo lee con una
+    // lectura y busca en su teléfono (un documento por artículo serían cientos de
+    // lecturas por visita). Lo carga el administrador y decide si es público:
+    //
+    //   publico == true   → lo lee quien conozca el link del condominio. El
+    //                       residente no tiene cuenta, así que esta es la única
+    //                       forma de que pueda leerlo. El reglamento de copropiedad
+    //                       se inscribe en el Conservador, pero hay administraciones
+    //                       que lo prefieren interno: por eso nace en false.
+    //   publico == false  → solo el personal del condominio.
+    //
+    // La Ley 21.442 NO está acá: es igual para todos los condominios y viaja como
+    // archivo estático del sitio (public/ley-21442.json), sin leer Firestore.
+    //
+    // Las reglas no pueden recorrer la lista de artículos, así que no validan cada
+    // uno: validan la forma del documento y su tope de tamaño. La integridad de
+    // lo que se cita (que cada artículo sea texto del reglamento) la verifica la
+    // pantalla de carga antes de guardar (utils/reglamento.js, verificarArticulos).
+    function reglamentoValido(d) {
+      return d.keys().hasOnly(['articulos', 'publico', 'version', 'fuente', 'actualizado_en', 'actualizado_por']) &&
+        d.keys().hasAll(['articulos', 'publico', 'version', 'actualizado_en', 'actualizado_por']) &&
+        d.articulos is list && d.articulos.size() > 0 && d.articulos.size() <= 400 &&
+        d.publico is bool &&
+        d.version is int && d.version >= 1 &&
+        d.get('fuente', '') is string && d.get('fuente', '').size() <= 200 &&
+        d.actualizado_en == request.time &&
+        d.actualizado_por == request.auth.uid;
+    }
+
+    match /condominios/{condominioId}/documentos/{docId} {
+      // Se pregunta primero por el personal: si el documento no existe, `resource`
+      // es null y leerle .data sería un error, no un "false".
+      allow get: if docId == 'reglamento' &&
+                   (esDelMismoCondominio(condominioId) ||
+                     (resource != null && resource.data.publico == true));
+
+      allow list: if false;
+
+      allow create: if docId == 'reglamento' &&
+                      esAdministrador() && esDelMismoCondominio(condominioId) &&
+                      reglamentoValido(request.resource.data) &&
+                      request.resource.data.version == 1;
+
+      // `version` sube de a uno: si dos administradores editan a la vez, el
+      // segundo en guardar falla en vez de pisar al primero sin enterarse.
+      allow update: if docId == 'reglamento' &&
+                      esAdministrador() && esDelMismoCondominio(condominioId) &&
+                      reglamentoValido(request.resource.data) &&
+                      request.resource.data.version == resource.data.version + 1;
+
+      allow delete: if docId == 'reglamento' &&
+                      esAdministrador() && esDelMismoCondominio(condominioId);
+    }
+
   }
 }

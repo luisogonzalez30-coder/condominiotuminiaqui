@@ -120,6 +120,11 @@ npm run desplegar:reglas
 > escriba. Hazlo **antes** de dar la función por lista; no rompe lo existente,
 > solo agrega.
 
+> **10-dic-2026 — reglas nuevas.** El reglamento de copropiedad agregó el bloque
+> `condominios/{id}/documentos/{docId}` a `firestore.rules`. Hay que volver a publicarlas
+> (pegar en la consola o `npm run desplegar:reglas`); no hay índice nuevo. Hasta entonces la
+> pantalla `/panel/reglamento` abre pero Firestore rechaza guardar y leer.
+
 Comprueba antes que estás apuntando al proyecto correcto:
 
 ```bash
@@ -178,3 +183,31 @@ Si falta algún secreto, el workflow **falla nombrando cuál** en vez de publica
 un sitio que compila pero no arranca. Ese error —build verde, app muerta con
 `auth/invalid-api-key`— ya costó una tarde en el otro producto; por eso se
 comprueba antes de compilar.
+
+## 11. Cargar la Ley 21.442 en el asistente de reglamento
+
+El asistente cita la ley desde `public/ley-21442.json`, que se importa de la Biblioteca del
+Congreso Nacional (LeyChile). Mientras ese archivo diga `"cargada": false`, el asistente avisa
+que no tiene la ley y no responde sobre ella.
+
+1. GitHub → **Actions** → **Importar Ley 21.442** → *Run workflow* (el `idNorma` por defecto,
+   `1174663`, es la Ley 21.442).
+2. El workflow deja la rama `importar/ley-21442`. Si falla, el registro dice por qué y **no escribe
+   nada**: prefiere no tener la ley a tener una mal cargada.
+3. **Revisa el diff antes de fusionar:** compara dos o tres artículos con
+   https://www.bcn.cl/leychile/navegar?idNorma=1174663 y lee el campo `advertencias`
+   (numeración que se salta o retrocede suele ser un encabezado no reconocido).
+4. Abre el PR de esa rama y fusiónalo; el sitio se republica solo.
+
+Alternativa sin Actions: baja el XML desde la BCN y corre
+`node scripts/importar-ley-21442.mjs --archivo ley.xml` desde `condominioaqui/`.
+
+El texto es el consolidado a la fecha de consulta (queda en el archivo). Si la ley se modifica,
+vuelve a correr el workflow.
+
+## 12. Botón de contacto de la demo (opcional)
+
+El recorrido `/ver-por-dentro` termina con "Quiero esto en mi condominio" solo si defines
+`VITE_DEMO_CONTACTO_URL` (por ejemplo un enlace `https://wa.me/56…` o un `mailto:`) al compilar.
+Sin esa variable el botón no aparece.
+

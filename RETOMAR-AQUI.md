@@ -110,6 +110,21 @@ Mientras eso no esté, su workflow avisa qué falta y **termina en verde** — n
 se haya dejado de publicar. Si algún día faltan *algunos* secretos en vez de todos, ahí sí
 falla: eso significa configuración rota, no configuración pendiente.
 
+### 10-dic-2026: etapas 2 y 3 de CondominioAquí hechas (rama `claude/vibrant-hypatia-u49rqg`)
+
+- **Asistente de reglamento** (`/:slug/reglamento`, carga en `/panel/reglamento`): busca y cita el
+  artículo textual, **sin IA generativa** (a propósito: una IA puede inventar citas). Detalle y
+  límites en `condominioaqui/docs/ARQUITECTURA.md` §12.
+- **Demo "Ver por dentro"** (`/ver-por-dentro`): todo en memoria del navegador, 0 peticiones a
+  Firebase (medido). Reemplaza el diseño del proyecto de Firebase aparte. §13.
+- **Te toca a ti:** (1) publicar `firestore.rules` otra vez (bloque nuevo del reglamento; sin
+  índice nuevo); (2) correr Actions → **Importar Ley 21.442** y revisar la rama
+  `importar/ley-21442` antes de fusionar — hasta entonces el asistente avisa que no tiene la ley;
+  (3) cargar el reglamento del condominio en `/panel/reglamento` y decidir si es público;
+  (4) opcional: `VITE_DEMO_CONTACTO_URL` para el botón final de la demo.
+- **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
+  cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
+
 **Lo que nunca se probó:** el producto entero está compilado pero jamás habló con una base de
 datos real. Lo primero que aparezca al conectarlo será probablemente un campo que falta en las
 reglas o un índice que Firestore pide crear. Es lo normal, pero no está verificado.

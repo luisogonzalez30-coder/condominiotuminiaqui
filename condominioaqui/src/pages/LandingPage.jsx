@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { MapPin, Search, LogIn, ArrowRight } from 'lucide-react'
+import { MapPin, Search, LogIn, ArrowRight, Eye } from 'lucide-react'
 import { restaurarTemaPorDefecto } from '../utils/tema'
 
 // Página neutra en "/", pensada como "hub" con un solo link fácil de compartir
@@ -21,6 +21,12 @@ const ENLACES = [
     icono: Search,
     titulo: '¿Ya reportaste? Consulta tu ticket',
     descripcion: 'Revisa el estado de un reporte con el número que recibiste.',
+  },
+  {
+    to: '/ver-por-dentro',
+    icono: Eye,
+    titulo: 'Ver demo por dentro',
+    descripcion: 'Recorrido guiado con datos ficticios: gastos comunes, comprobantes y reglamento. No guarda nada.',
   },
   {
     to: '/login',

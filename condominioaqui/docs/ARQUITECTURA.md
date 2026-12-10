@@ -387,3 +387,128 @@ defensa quedó sin una prueba que falle cuando se la quita.
 índice nuevo hay que publicarlos), ni la subida a Cloudinary (en la prueba de
 navegador esa llamada se interceptó, porque desde ahí no hay red externa), ni el
 preset de Cloudinary con PDF.
+
+## 12. Asistente de reglamento y Ley 21.442
+
+Ruta del residente: `/:condominioSlug/reglamento` (sin login). Carga del administrador: `/panel/reglamento`.
+
+### La decisión que define todo: no hay IA generativa
+
+Un asistente que cita artículos puede equivocarse de una forma grave: **inventar una cita**
+("Artículo 23 prohíbe…" cuando no existe o dice otra cosa). Un residente que la repite a su
+vecino tiene un respaldo falso. Por eso el asistente **busca, no redacta**: devuelve el texto
+del artículo copiado tal cual, con su número, o dice "no encontré nada". Puede fallar por
+omisión; no puede fallar por invención.
+
+Esa propiedad se comprueba, no se supone: `verificarArticulos()` exige que cada artículo sea
+un fragmento literal del texto de origen. La usan las pruebas (cada resultado de 16 preguntas
+reales), la vista previa del administrador (bloquea guardar si falla) y el importador de la ley.
+
+### Cómo funciona
+
+- `utils/reglamento.js` (sin imports, probado con Node): parte el texto en artículos
+  (`Artículo 12°.-`, `Art. 12`, `ARTÍCULO DUODÉCIMO`, `Artículo 12 bis`, transitorios), agrega
+  la sección (Título/Párrafo) y busca con BM25 sobre raíces de palabras, más un diccionario de
+  sinónimos del dominio (perro → mascota, multa → sanción…) con tope de peso para que un
+  artículo que acumula términos vecinos no le gane a uno que contiene lo preguntado.
+- Un encabezado exige separador tras el número (`.-`, `:`, `°`, fin de línea): así
+  "Artículo 12 establece que…" al inicio de una línea queda dentro del artículo anterior.
+- La vista previa del administrador muestra advertencias cuando la numeración se salta o
+  retrocede, que casi siempre significa un encabezado no reconocido.
+- Umbral de relevancia: bajo él no hay respuesta (callar es mejor que mostrar algo que no tiene que ver).
+
+### Dónde vive cada texto
+
+| Texto | Dónde | Lecturas de Firestore |
+|---|---|---|
+| Reglamento del condominio | `condominios/{id}/documentos/reglamento` — **un documento** con todos los artículos | 1 por visita |
+| Ley 21.442 | `public/ley-21442.json`, archivo estático del sitio | 0 |
+
+Un documento y no uno por artículo: un reglamento de 100 artículos pesa ~150 kB y cabe en el
+límite de 1 MB; uno por artículo serían cientos de lecturas por consulta.
+
+### Reglas
+
+`condominios/{id}/documentos/{docId}`:
+
+- **get**: el personal del condominio, o cualquiera **si `publico == true`**. El residente no
+  tiene cuenta, así que esa es la única forma de que lo lea. Nace **privado**; el administrador
+  decide, y la pantalla le explica que el reglamento se inscribe en el Conservador pero que
+  puede preferir mantenerlo interno. Privado e inexistente dan el mismo `permission-denied`.
+- **list**: nadie.
+- **create / update / delete**: solo `ADMINISTRADOR` del condominio y solo el id `reglamento`.
+  `version` sube de a uno, así que dos administradores no se pisan sin enterarse. Fecha y autor
+  los pone el servidor.
+- Las reglas no pueden recorrer la lista de artículos: validan la forma y el tope (400), y la
+  integridad de cada artículo la verifica la pantalla de carga. Es una defensa de aplicación,
+  no de reglas, y está dicho así a propósito.
+
+**No se registran las preguntas.** Un residente puede escribir "mi vecino del 502 tiene un
+perro que ladra": dato personal de un tercero. La búsqueda ocurre en el teléfono y no sale de él.
+(El diseño original contemplaba contar temas sin respuesta; se descartó por no necesitar
+una colección nueva ni reglas de escritura abiertas al público.)
+
+### La ley no se escribe de memoria
+
+`scripts/importar-ley-21442.mjs` baja el texto de la BCN (LeyChile, `idNorma 1174663`), lo parte
+con el mismo motor, verifica que cada artículo es literal y guarda fecha de consulta y huella
+SHA-256. **Se niega a escribir** si hay menos de 20 artículos, si un artículo no es literal o si
+el texto no parece la ley. Mientras `public/ley-21442.json` diga `cargada: false`, el asistente
+avisa "la Ley 21.442 aún no está cargada" y no responde sobre ella.
+
+Las sesiones de Claude no alcanzan los dominios de la BCN (proxy 401), así que se corre desde
+GitHub: Actions → **Importar Ley 21.442** → deja la rama `importar/ley-21442` para revisar el
+diff antes de fusionar. Ver `DESPLEGAR.md`.
+
+### Cómo se verificó
+
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Partir, buscar, citar, importar | `npm run probar:logica` | 46 pruebas nuevas (77 en total) |
+| Reglas | `npm run probar:reglas` | 23 nuevas (121 en total) |
+| Que las reglas muerdan | Mutación: 19 defensas rotas de a una | 18 detectadas; 1 equivalente (`hasAll` es redundante porque cada campo se lee en otra condición) |
+| Navegador real contra emuladores | Admin carga y publica, residente busca, cita textual comparada palabra por palabra | Todos los pasos, sin errores de consola |
+
+La mutación encontró un hueco en las **pruebas**: los intentos de comité/conserjería/otro
+administrador llevaban una firma falsa, así que fallaban por la firma y no por el permiso.
+Corregido: cada intento negativo es perfecto salvo por el rol.
+
+**No se verificó:** el formato real del XML de la BCN (el importador se probó con un XML
+**sintético**; por eso se niega a escribir si no cuadra), la calidad del buscador con un
+reglamento real largo, ni nada contra el proyecto de Firebase de producción.
+
+**Límites conocidos:** el buscador no entiende negaciones ni contexto ("¿puedo NO pagar…?"
+encuentra lo mismo que sin el NO); sinónimos fuera del diccionario no se encuentran; solo
+acepta texto pegado o `.txt` (un PDF hay que copiarlo).
+
+## 13. "Ver por dentro": recorrido demo en memoria
+
+Ruta: `/ver-por-dentro` (`/demo` ya es el slug del condominio de demostración). Enlace en la
+página de inicio.
+
+**Cero Firebase.** Los datos (24 unidades, 3 meses de cobros) se generan en memoria
+(`data/demoDatos.js`, determinista) y cada acción —subir comprobante, aprobar, rechazar— es un
+`useState`. Mostrarlo a cien personas no gasta ni una lectura de la cuota de producción, y nada
+queda guardado. Reiniciar o recargar vuelve al comienzo.
+
+Esto **reemplaza** el diseño original (un proyecto de Firebase aparte para el demo): el
+recorrido en memoria no necesita proyecto, credenciales, reglas ni sembrado, y no puede fallar
+por cuota. El costo: no demuestra el sistema real conectado, solo su comportamiento.
+
+- Reutiliza los componentes de presentación reales (`FilaCobro`, `TarjetaCobro`,
+  `ResumenGastos`, `BuscadorReglamento`), de modo que lo que se ve es lo que se vende. El
+  detalle del cobro tiene versión propia (`DetalleCobroDemo`) porque el real importa servicios.
+- Recorrido de 5 pasos que cambian de vista solos y esperan que se haga la acción: el residente
+  sube un comprobante → la administración lo ve y lo aprueba → el residente lo ve pagado →
+  el reglamento cita el artículo exacto. "Explorar por mi cuenta" lo desactiva.
+- El reglamento es ficticio (`data/reglamentoDemo.js`) y la demo no consulta la Ley 21.442.
+- Botón final opcional: define `VITE_DEMO_CONTACTO_URL` (WhatsApp o correo) y aparece
+  "Quiero esto en mi condominio". Sin la variable, no aparece.
+
+**Verificado en navegador real:** recorrido completo en celular (390 px) y escritorio, y
+**0 peticiones a Firestore o Auth durante todo el recorrido** (se interceptó la red).
+Encontró y se corrigió un desborde horizontal de la barra de pestañas en celular.
+
+**Límite:** `AuthProvider` envuelve toda la app, así que un administrador con sesión abierta
+que visite la demo hace su lectura habitual de perfil (1 documento). Un visitante sin sesión, ninguna.
+

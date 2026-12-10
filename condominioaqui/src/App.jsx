@@ -23,6 +23,11 @@ const CumplimientoPage = lazy(() => import('./pages/CumplimientoPage'))
 // Gastos comunes: cobros mensuales por unidad. El residente consulta con el código de su unidad.
 const GastosComunesPage = lazy(() => import('./pages/GastosComunesPage'))
 const CuentaResidentePage = lazy(() => import('./pages/CuentaResidentePage'))
+// Asistente de reglamento y Ley 21.442: busca y cita el artículo textual, sin IA generativa.
+const AsistenteReglamentoPage = lazy(() => import('./pages/AsistenteReglamentoPage'))
+const ReglamentoAdminPage = lazy(() => import('./pages/ReglamentoAdminPage'))
+// Recorrido guiado en memoria: no toca Firebase, así no gasta cuota de producción.
+const VerPorDentroPage = lazy(() => import('./pages/VerPorDentroPage'))
 // Textos legales: el residente los abre una vez, no en cada reporte. Que no pesen
 // en el bundle del formulario, que es el que se descarga siempre.
 const PrivacidadPage = lazy(() => import('./pages/PrivacidadPage'))
@@ -66,6 +71,10 @@ function App() {
           {/* Consulta pública de ticket: sin login y sin tenant en la URL, el ticket
               público ya trae su propio condominio_id */}
           <Route path="/estado" element={<ConsultaTicketPage />} />
+
+          {/* Recorrido guiado con datos ficticios, todo en memoria del navegador.
+              Va ANTES de /:condominioSlug para que "ver-por-dentro" no se lea como un condominio. */}
+          <Route path="/ver-por-dentro" element={conSuspenso(<VerPorDentroPage />)} />
 
           {/* Acceso usuarios: el tenant sale de perfil.condominio_id tras login, no de la URL */}
           <Route path="/login" element={<LoginPage />} />
@@ -113,6 +122,14 @@ function App() {
             }
           />
           <Route
+            path="/panel/reglamento"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR']}>
+                {conSuspenso(<ReglamentoAdminPage />)}
+              </RutaProtegida>
+            }
+          />
+          <Route
             path="/panel/usuarios"
             element={
               <RutaProtegida rolesPermitidos={['ADMINISTRADOR']}>
@@ -156,6 +173,7 @@ function App() {
           {/* Estado de cuenta de gastos comunes. Sin login: la llave es el código
               de la unidad, que va en el enlace o se escribe acá. */}
           <Route path="/:condominioSlug/cuenta" element={conSuspenso(<CuentaResidentePage />)} />
+          <Route path="/:condominioSlug/reglamento" element={conSuspenso(<AsistenteReglamentoPage />)} />
 
           {/* Formulario de reporte propiamente tal — antes vivía directo en
               "/:condominioSlug"; se corrió acá para que esa ruta pueda mostrar
