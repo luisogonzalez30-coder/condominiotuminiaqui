@@ -510,6 +510,7 @@ por cuota. El costo: no demuestra el sistema real conectado, solo su comportamie
   sube un comprobante → la administración lo ve y lo aprueba → el residente lo ve pagado →
   el reglamento cita el artículo exacto. "Explorar por mi cuenta" lo desactiva.
 - El reglamento es ficticio (`data/reglamentoDemo.js`) y la demo no consulta la Ley 21.442.
+- Nada aparece "Vencido" en la demo, sea cual sea el día en que se abra: el cobro del mes vence siempre una semana después de hoy, y el residente de muestra no arrastra deuda. Hay siempre algunos comprobantes por revisar para que el panel de administración no se vea vacío. Una prueba recorre los 366 días de un año para garantizarlo.
 - Botón final opcional: define `VITE_DEMO_CONTACTO_URL` (WhatsApp o correo) y aparece
   "Quiero esto en mi condominio". Sin la variable, no aparece.
 

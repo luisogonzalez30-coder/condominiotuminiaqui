@@ -10,7 +10,7 @@
     "desplegar": "npm install && npm run build && firebase deploy --only hosting",
     "desplegar:reglas": "firebase deploy --only firestore:rules,firestore:indexes",
     "demo": "node scripts/crear-demo.mjs",
-    "probar:logica": "node --test --test-reporter=spec pruebas/gastos-comunes.utils.test.mjs pruebas/reglamento.utils.test.mjs",
+    "probar:logica": "node --test --test-reporter=spec pruebas/gastos-comunes.utils.test.mjs pruebas/reglamento.utils.test.mjs pruebas/demo.test.mjs",
     "probar:reglas": "firebase emulators:exec --only firestore --project demo-condominio \"node --test --test-reporter=spec pruebas/reglas.test.mjs pruebas/gastos-comunes.test.mjs pruebas/reglamento.test.mjs\"",
     "alta": "node scripts/crear-condominio.mjs",
     "lint": "eslint src --ext js,jsx",
