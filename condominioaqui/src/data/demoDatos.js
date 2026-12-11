@@ -1,4 +1,4 @@
-import { idCobro, periodoDe, sumarMeses, vencimientoPorDefecto } from '../utils/gastosComunes'
+import { hoyISO, idCobro, periodoDe, sumarMeses, vencimientoPorDefecto } from '../utils/gastosComunes.js'
 
 // Datos FICTICIOS del recorrido "Ver por dentro". Se generan en memoria cada vez
 // que se abre (o se reinicia) la demo; no se leen ni se escriben en ninguna base.
@@ -41,11 +41,15 @@ export function crearDatosDemo(hoy = new Date()) {
         // Meses pasados: casi todo pagado, algo de morosidad. Mes actual: mezcla
         // de todos los estados, para que el panel tenga qué mostrar.
         let estado = 'Pendiente'
-        if (!reciente) estado = r < 0.88 ? 'Pagado' : 'Pendiente'
+        if (!reciente && etiqueta === UNIDAD_RESIDENTE_DEMO) estado = 'Pagado' // el residente de la demo no arrastra deuda
+        else if (!reciente) estado = r < 0.88 ? 'Pagado' : 'Pendiente'
         else if (r < 0.45) estado = 'Pagado'
         else if (r < 0.58) estado = 'Comprobante enviado'
 
-        const vencimiento = vencimientoPorDefecto(periodo)
+        // En la demo nada del mes en curso aparece "Vencido": con vencimiento el día 10, entrar
+        // a mostrarla el 11 abría con rojo y daba mala primera impresión. El cobro del mes vence
+        // siempre una semana después de hoy.
+        const vencimiento = reciente ? hoyISO(new Date(hoy.getTime() + 7 * 86400000)) : vencimientoPorDefecto(periodo)
         const c = {
           id: idCobro(codigo, periodo),
           condominio_id: CONDOMINIO_DEMO.id,
@@ -65,6 +69,17 @@ export function crearDatosDemo(hoy = new Date()) {
       }
     }
   }
+
+  // Garantiza comprobantes por revisar desde el inicio: con el azar solo, a veces no sale
+  // ninguno y el panel de administración se ve vacío antes de que el visitante suba el suyo.
+  cobros
+    .filter((c) => c.periodo === actual && c.estado === 'Pendiente' && c.unidad_etiqueta !== UNIDAD_RESIDENTE_DEMO)
+    .filter((_, i) => i % 4 === 1)
+    .slice(0, 4)
+    .forEach((c) => {
+      c.estado = 'Comprobante enviado'
+      c.comprobante_url = 'demo://comprobante'
+    })
 
   // La unidad que "es" el residente de la demo siempre parte con el mes actual
   // por pagar: es el cobro sobre el que se hace el recorrido.
