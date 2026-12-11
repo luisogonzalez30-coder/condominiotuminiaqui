@@ -224,18 +224,17 @@ https://wa.me/569XXXXXXXX?text=Hola%2C%20prob%C3%A9%20la%20demo%20de%20Condomini
 El texto va con codificación de URL (`%20` = espacio, `%C3%A9` = é). Sin variable, o si no empieza con
 `https://` o `mailto:`, el botón no aparece.
 
-## 13. Avisos de WhatsApp y IA (Cloud Functions)
+## 13. Avisos de WhatsApp y IA (Vercel, sin Blaze)
 
-Reemplazan al bot de Render. Requieren el **plan Blaze**. Todo el paso a paso —secretos, parámetros,
-plantillas de Meta, URL del webhook— está en **`functions/LEEME.md`**.
+El bot vive en Vercel y Firebase sigue en Spark. Todo el paso a paso, la lista de variables y las
+5 plantillas de Meta están en **`bot/LEEME.md`**.
 
-Resumen de lo que NO se puede hacer desde código: activar Blaze, registrar el número en Meta, crear y
-aprobar las 5 plantillas, y cargar los 4 secretos (`firebase functions:secrets:set`).
-
-Después de desplegar las funciones, crea la **variable** de GitHub `VITE_URL_BOT` con la URL de la
-función `ia` que imprime el despliegue (Settings → Secrets and variables → Actions → *Variables*) y
-republica el sitio. Sin esa variable la IA queda apagada en la app y todo funciona igual.
-
-Recuerda republicar `firestore.rules`: agregan `cuentas_unidad.contacto_whatsapp` y el libro
-`avisos_whatsapp`.
-
+1. Vercel → Add New Project → este repositorio → **Root Directory `condominioaqui/bot`**.
+2. Pegar las variables de entorno (tabla en `bot/LEEME.md`).
+3. Crear la **variable** de GitHub `VITE_URL_BOT` = `https://<proyecto>.vercel.app` (sin barra final)
+   y republicar el sitio. Sin ella la app funciona igual, sin IA ni avisos.
+4. En Meta Developers: webhook `https://<proyecto>.vercel.app/api/webhook`, token de verificación =
+   `WHATSAPP_VERIFY_TOKEN`, suscribir el campo `messages`.
+5. Crear y aprobar las 5 plantillas; republicar `firestore.rules` (agregan
+   `cuentas_unidad.contacto_whatsapp` y el libro `avisos_whatsapp`).
+6. Opcional: barrido horario por GitHub Actions (secreto `CRON_SECRET`, variable `BOT_URL`).

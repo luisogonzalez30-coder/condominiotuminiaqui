@@ -1,0 +1,94 @@
+// Arma las dependencias una vez por instancia y entrega, para cada archivo de api/, el
+// manejador de Node que Vercel espera. Todo el que vive acá es "pegamento": la lógica está en
+// los módulos que importa, y se prueba sin él.
+
+const { leerConfig, faltantes, REQUERIDAS } = require('./config')
+const { obtenerFirebase } = require('./firebase')
+const { crearCliente } = require('./whatsapp')
+const { crearManejadores } = require('./avisos')
+const { crearWebhook } = require('./webhook')
+const { crearIa } = require('./ia')
+const { crearManejadorIa, origenesPermitidos } = require('./rutas-ia')
+const { crearNotificador } = require('./notificar')
+const { crearBarrido } = require('./barrido')
+const { diagnostico } = require('./salud')
+const { aPeticion, responder, json } = require('./http')
+
+// Qué variables necesita cada endpoint. Faltar una da un 503 que NOMBRA lo que falta (en el
+// registro de Vercel; al navegador solo le dice "configuración incompleta").
+const REQUISITOS = {
+  webhook: [...REQUERIDAS.base, ...REQUERIDAS.envio, ...REQUERIDAS.webhook],
+  ia: [...REQUERIDAS.base],
+  salud: [...REQUERIDAS.base],
+  notificar: [...REQUERIDAS.base, ...REQUERIDAS.envio],
+  barrido: [...REQUERIDAS.base, ...REQUERIDAS.envio],
+}
+
+let memo = null
+
+function construir(env = process.env) {
+  const config = leerConfig(env)
+  const { db, auth } = obtenerFirebase(env)
+  const wa = crearCliente({
+    token: config.token,
+    phoneNumberId: config.phoneNumberId,
+    apiBase: config.apiBase,
+    version: config.apiVersion,
+    idioma: config.idioma,
+  })
+  const ia = crearIa({
+    db,
+    clave: config.anthropicKey,
+    modelo: config.iaModelo,
+    topeUsd: config.iaTopeUsd,
+    maxTurnos: config.iaMaxTurnos,
+  })
+  const leer = {
+    condominio: async (id) => (id ? (await db.collection('condominios').doc(id).get()).data() : undefined),
+    unidad: async (codigo) => (codigo ? (await db.collection('cuentas_unidad').doc(codigo).get()).data() : undefined),
+  }
+  const avisos = crearManejadores({ db, wa, config, leer })
+  const permitidos = origenesPermitidos(config.urlBase, config.origenesExtra)
+
+  return {
+    config,
+    manejadores: {
+      webhook: crearWebhook({ db, wa, ia, config }).manejar,
+      ia: crearManejadorIa({ db, ia, permitidos }),
+      notificar: crearNotificador({ db, auth, avisos, permitidos }),
+      barrido: crearBarrido({ db, avisos, config }).manejar,
+      salud: async () => {
+        const informe = await diagnostico(db)
+        return json(informe.ok ? 200 : 503, informe)
+      },
+    },
+  }
+}
+
+function obtenerApp(env = process.env) {
+  if (!memo) memo = construir(env)
+  return memo
+}
+
+function servir(nombre, env = process.env) {
+  return async function manejador(req, res) {
+    try {
+      const falta = faltantes(REQUISITOS[nombre], env)
+      if (falta.length > 0) {
+        console.error(`[${nombre}] Faltan variables de entorno: ${falta.join(', ')}`)
+        return responder(res, json(503, { error: 'Configuración incompleta' }))
+      }
+      const app = obtenerApp(env)
+      return responder(res, await app.manejadores[nombre](await aPeticion(req)))
+    } catch (error) {
+      console.error(`[${nombre}] Error inesperado: ${error.message}`)
+      return responder(res, json(500, { error: 'Error interno' }))
+    }
+  }
+}
+
+function reiniciar() {
+  memo = null
+}
+
+module.exports = { servir, obtenerApp, construir, reiniciar, REQUISITOS }

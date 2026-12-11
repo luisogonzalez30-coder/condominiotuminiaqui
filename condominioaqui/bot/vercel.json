@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {
+    "api/*.js": { "maxDuration": 30 }
+  },
+  "rewrites": [
+    { "source": "/webhook", "destination": "/api/webhook" },
+    { "source": "/salud", "destination": "/api/salud" },
+    { "source": "/ia/:ruta", "destination": "/api/ia?ruta=:ruta" }
+  ],
+  "crons": [
+    { "path": "/api/barrido", "schedule": "17 9 * * *" }
+  ]
+}

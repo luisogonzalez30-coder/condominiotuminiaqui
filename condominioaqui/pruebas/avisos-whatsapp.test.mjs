@@ -1,4 +1,4 @@
-// Reglas de lo que tocan los avisos por WhatsApp (Cloud Functions):
+// Reglas de lo que tocan los avisos por WhatsApp (bot en Vercel):
 //   - cuentas_unidad.contacto_whatsapp: teléfono opcional al que se avisa de los cobros
 //   - avisos_whatsapp: el libro de avisos (lo escribe solo el servidor; lo lee el administrador)
 //   - colecciones internas del bot (webhook_vistos, limites, conversaciones_whatsapp,

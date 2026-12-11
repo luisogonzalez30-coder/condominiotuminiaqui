@@ -707,7 +707,7 @@ service cloud.firestore {
     // AVISOS DE WHATSAPP (escribe SOLO el servidor)
     // =====================================================================
     //
-    // El libro `avisos_whatsapp` lo escriben las Cloud Functions con el admin SDK, que no pasa
+    // El libro `avisos_whatsapp` lo escribe el bot (Vercel) con el admin SDK, que no pasa
     // por estas reglas: aquí solo se decide quién LEE. El administrador ve los avisos de su
     // condominio (para saber si un cobro llegó); nadie escribe desde un navegador.
     //

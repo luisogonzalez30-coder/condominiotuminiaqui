@@ -15,6 +15,7 @@ import { db, COLECCIONES } from '../firebase/firebase'
 import { generarCodigo } from '../utils/codigoUnidad'
 import { ESTADO_COBRO, idCobro } from '../utils/gastosComunes'
 import { torresConUnidades } from '../utils/unidades'
+import { notificarCobrosEmitidos, notificarComprobanteRevisado } from './notificarService'
 import { subirDocumento } from './storageService'
 
 // Gastos comunes. El modelo y, sobre todo, POR QUÉ las reglas son como son está
@@ -182,6 +183,7 @@ export async function crearCobros({ condominioId, periodo, filas, yaCargados = n
       }
       await lote.commit()
       creados += grupo.length
+      notificarCobrosEmitidos(grupo.map((fila) => idCobro(fila.codigo, periodo)))
       onProgreso?.(creados, pendientes.length)
     }
   } catch (error) {
@@ -199,6 +201,8 @@ export async function marcarPagado(cobro, { fechaPago, uid }) {
     pagado_el: fechaPago,
     ...firma(uid),
   })
+  // Solo si había un comprobante que revisar: marcar pagado un pago en efectivo no genera aviso.
+  if (cobro.estado === ESTADO_COBRO.EN_REVISION) notificarComprobanteRevisado(cobro.id)
 }
 
 // El comprobante no corresponde (monto distinto, ilegible…): el cobro vuelve a
@@ -211,6 +215,7 @@ export async function rechazarComprobante(cobro, { motivo, uid }) {
     motivo_rechazo: motivo.trim(),
     ...firma(uid),
   })
+  notificarComprobanteRevisado(cobro.id)
 }
 
 // Deshace un pago marcado por error. Un cobro pagado no admite cambiar su monto:

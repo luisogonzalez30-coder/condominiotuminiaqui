@@ -11,7 +11,7 @@
 //   3. Lo que devuelve el modelo se valida contra el catálogo real. Una categoría que no
 //      existe se descarta.
 //
-// Diferencias con el bot de Render, todas por correr en Cloud Functions:
+// Diferencias con el bot de Render, todas por correr en serverless (Vercel):
 //   - El gasto del mes se lee y se escribe en Firestore EN CADA llamada (no hay un contador
 //     en memoria que sobreviva entre invocaciones), y la escritura se ESPERA: en una función
 //     serverless, el trabajo "en segundo plano" se congela en cuanto se envía la respuesta.

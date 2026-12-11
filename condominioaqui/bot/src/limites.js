@@ -1,5 +1,5 @@
 // Guardas que antes vivían en la memoria del proceso (mapas de "mensajes ya vistos" y de
-// "consultas por minuto") y que en Cloud Functions no pueden: cada invocación puede caer
+// "consultas por minuto") y que en serverless no pueden: cada invocación puede caer
 // en una instancia distinta, y una instancia puede apagarse entre dos mensajes. Acá viven
 // en Firestore, así que valen para todas las instancias.
 

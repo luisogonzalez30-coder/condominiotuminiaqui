@@ -151,16 +151,35 @@ describe('webhook: piezas puras', () => {
   })
 })
 
-describe('sin infraestructura de proceso permanente', () => {
-  it('el código no contiene auto-ping, temporizadores ni referencias a Render', () => {
-    const fs = require('fs')
-    const path = require('path')
-    const dirs = [path.join(__dirname, '..', 'src'), path.join(__dirname, '..')]
-    const archivos = [...fs.readdirSync(dirs[0]).map((f) => path.join(dirs[0], f)), path.join(dirs[1], 'index.js')]
-    for (const a of archivos.filter((f) => f.endsWith('.js'))) {
-      const codigo = fs.readFileSync(a, 'utf8')
-        .split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
-      assert.doesNotMatch(codigo, /setInterval|RENDER_EXTERNAL_URL|onSnapshot\(/, path.basename(a))
+describe('sin infraestructura de proceso permanente ni de plan de pago', () => {
+  const fs = require('fs')
+  const path = require('path')
+  const raiz = path.join(__dirname, '..')
+  const codigo = (carpeta) =>
+    fs.readdirSync(path.join(raiz, carpeta)).filter((f) => f.endsWith('.js')).map((f) => path.join(raiz, carpeta, f))
+
+  it('el código no contiene auto-ping, temporizadores, escuchas permanentes ni Cloud Functions', () => {
+    for (const a of [...codigo('src'), ...codigo('api')]) {
+      const sinComentarios = fs.readFileSync(a, 'utf8').split('\n').filter((l) => !l.trim().startsWith('//')).join('\n')
+      assert.doesNotMatch(sinComentarios, /setInterval|RENDER_EXTERNAL_URL|onSnapshot\(|firebase-functions/, path.basename(a))
     }
+  })
+
+  it('las únicas dependencias son firebase-admin y el SDK de Anthropic (nada de firebase-functions)', () => {
+    const { dependencies } = JSON.parse(fs.readFileSync(path.join(raiz, 'package.json'), 'utf8'))
+    assert.deepEqual(Object.keys(dependencies).sort(), ['@anthropic-ai/sdk', 'firebase-admin'])
+  })
+
+  it('firebase.json de la app no declara funciones ni emuladores de funciones (el despliegue de Hosting sigue en plan Spark)', () => {
+    const cfg = JSON.parse(fs.readFileSync(path.join(raiz, '..', 'firebase.json'), 'utf8'))
+    assert.equal(cfg.functions, undefined)
+    assert.equal(cfg.emulators.functions, undefined)
+  })
+
+  it('hay un archivo api/ por cada endpoint y vercel.json los reescribe', () => {
+    assert.deepEqual(codigo('api').map((f) => path.basename(f)).sort(), ['barrido.js', 'ia.js', 'notificar.js', 'salud.js', 'webhook.js'])
+    const v = JSON.parse(fs.readFileSync(path.join(raiz, 'vercel.json'), 'utf8'))
+    assert.deepEqual(v.rewrites.map((r) => r.source).sort(), ['/ia/:ruta', '/salud', '/webhook'])
+    assert.equal(v.crons[0].path, '/api/barrido')
   })
 })

@@ -1,0 +1,47 @@
+// Configuración del bot: variables de entorno del proyecto de Vercel. Se lee SOLO al atender
+// una petición (no al cargar el módulo), y los valores nunca se escriben en un registro: lo
+// único que se menciona al faltar algo es el NOMBRE de la variable.
+
+const REQUERIDAS = {
+  // Cualquier función que lea o escriba Firestore.
+  base: ['FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI'],
+  // Cualquier función que mande WhatsApp.
+  envio: ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'],
+  // El webhook de Meta.
+  webhook: ['WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'],
+}
+
+const numero = (valor, porDefecto) => {
+  const n = Number(valor)
+  return valor !== undefined && valor !== '' && Number.isFinite(n) ? n : porDefecto
+}
+
+function leerConfig(env = process.env) {
+  const tope = numero(env.IA_TOPE_USD_MES, 10)
+  return {
+    token: env.WHATSAPP_TOKEN,
+    phoneNumberId: env.WHATSAPP_PHONE_NUMBER_ID,
+    appSecret: env.WHATSAPP_APP_SECRET,
+    verifyToken: env.WHATSAPP_VERIFY_TOKEN,
+    // "apagada" (o vacía) deja la IA fuera: todo cae al menú de botones.
+    anthropicKey: env.ANTHROPIC_API_KEY || 'apagada',
+    cronSecret: env.CRON_SECRET,
+    apiBase: env.WHATSAPP_API_BASE || 'https://graph.facebook.com',
+    apiVersion: env.WHATSAPP_API_VERSION || 'v23.0',
+    idioma: env.WHATSAPP_TEMPLATE_LANG || 'es_CL',
+    urlBase: env.URL_BASE || 'https://condominioaqui-7be45.web.app',
+    topeHorasAvisoCreacion: numero(env.AVISO_CREACION_MAX_HORAS, 24),
+    iaModelo: env.IA_MODELO || 'claude-haiku-5-5',
+    // El valor por defecto NO es 0: un tope olvidado es un gasto sin techo. 0 = sin tope.
+    iaTopeUsd: tope > 0 ? tope : 0,
+    iaMaxTurnos: numero(env.IA_MAX_TURNOS, 6),
+    origenesExtra: String(env.ORIGENES_EXTRA || '').split(',').map((o) => o.trim()).filter(Boolean),
+  }
+}
+
+// Nombres de las variables que faltan o están vacías.
+function faltantes(nombres, env = process.env) {
+  return nombres.filter((n) => !env[n] || !String(env[n]).trim())
+}
+
+module.exports = { leerConfig, faltantes, REQUERIDAS }
