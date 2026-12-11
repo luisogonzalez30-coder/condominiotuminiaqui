@@ -125,6 +125,19 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 11-dic-2026: el bot de WhatsApp de CondominioAquí, reescrito como Cloud Functions
+
+- Código en `condominioaqui/functions/` (**sin Render, sin auto-ping, sin procesos permanentes**).
+  Guía y lista de pasos manuales en `condominioaqui/functions/LEEME.md`; porqué en
+  `ARQUITECTURA.md` §14. El bot de Render de TuMuniAquí **no se tocó** (Licantén sigue ahí).
+- Avisos listos: reporte recibido, reporte resuelto, cobro emitido, comprobante aprobado/rechazado.
+  Webhook con consulta por ticket, "mis reportes", IA con tope de gasto y menú de botones de respaldo.
+- Verificado: 101 pruebas de funciones, 138 de reglas, e2e con disparadores reales (10/10),
+  19/19 mutaciones detectadas. **No verificado**: Meta real, Firebase real, respuesta real de Claude.
+- **Te toca a ti** (lo único que no se puede hacer desde código): Blaze, número y token en Meta,
+  las 5 plantillas, los 4 secretos, desplegar, registrar el webhook, republicar reglas.
+- Los avisos de cobro solo salen si la unidad tiene `contacto_whatsapp` (no hay pantalla todavía).
+
 **Lo que nunca se probó:** el producto entero está compilado pero jamás habló con una base de
 datos real. Lo primero que aparezca al conectarlo será probablemente un campo que falta en las
 reglas o un índice que Firestore pide crear. Es lo normal, pero no está verificado.

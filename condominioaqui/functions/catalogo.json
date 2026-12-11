@@ -1,0 +1,601 @@
+{
+ "areas": [
+  "Administración",
+  "Conserjería",
+  "Mantención y Obras",
+  "Aseo y Áreas Verdes",
+  "Seguridad",
+  "Convivencia y Reglamento",
+  "Proveedor Externo"
+ ],
+ "categorias": [
+  {
+   "valor": "Filtracion_desde_residente",
+   "etiqueta": "Filtración desde el área de arriba/al lado",
+   "grupo": "Agua y Filtraciones",
+   "gravedad": "Alta",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Filtracion_techumbre",
+   "etiqueta": "Filtración por techumbre o terraza",
+   "grupo": "Agua y Filtraciones",
+   "gravedad": "Alta",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Filtracion_subterraneo",
+   "etiqueta": "Filtración en subterráneo o estacionamientos",
+   "grupo": "Agua y Filtraciones",
+   "gravedad": "Media",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Rebalse_alcantarillado",
+   "etiqueta": "Alcantarillado tapado o rebalsado",
+   "grupo": "Agua y Filtraciones",
+   "gravedad": "Alta",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Bomba_agua",
+   "etiqueta": "Bomba de agua con falla o sin presión",
+   "grupo": "Agua y Filtraciones",
+   "gravedad": "Alta",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Estanque_agua",
+   "etiqueta": "Estanque de agua sucio o con falla",
+   "grupo": "Agua y Filtraciones",
+   "gravedad": "Alta",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Corte_agua_comun",
+   "etiqueta": "Corte de agua en el condominio",
+   "grupo": "Agua y Filtraciones",
+   "gravedad": "Alta",
+   "area": "Administración"
+  },
+  {
+   "valor": "Medidor_agua",
+   "etiqueta": "Medidor de agua con lectura errónea",
+   "grupo": "Agua y Filtraciones",
+   "gravedad": "Baja",
+   "area": "Administración"
+  },
+  {
+   "valor": "Corte_luz_comun",
+   "etiqueta": "Corte de luz en espacios comunes",
+   "grupo": "Electricidad e Iluminación",
+   "gravedad": "Alta",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Tablero_electrico",
+   "etiqueta": "Tablero eléctrico con falla o expuesto",
+   "grupo": "Electricidad e Iluminación",
+   "gravedad": "Alta",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Grupo_electrogeno",
+   "etiqueta": "Grupo electrógeno no parte",
+   "grupo": "Electricidad e Iluminación",
+   "gravedad": "Alta",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Luminaria_comun",
+   "etiqueta": "Luz quemada en pasillo, hall o estacionamiento",
+   "grupo": "Electricidad e Iluminación",
+   "gravedad": "Media",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Luz_emergencia",
+   "etiqueta": "Luz de emergencia apagada o sin batería",
+   "grupo": "Electricidad e Iluminación",
+   "gravedad": "Alta",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Citofono",
+   "etiqueta": "Citófono sin funcionar",
+   "grupo": "Electricidad e Iluminación",
+   "gravedad": "Media",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Camara_seguridad",
+   "etiqueta": "Cámara de seguridad dañada o sin grabar",
+   "grupo": "Electricidad e Iluminación",
+   "gravedad": "Media",
+   "area": "Seguridad"
+  },
+  {
+   "valor": "Antena_internet",
+   "etiqueta": "Antena, internet o TV comunitaria sin señal",
+   "grupo": "Electricidad e Iluminación",
+   "gravedad": "Baja",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Ascensor_detenido",
+   "etiqueta": "Ascensor detenido o fuera de servicio",
+   "grupo": "Ascensores y Accesos",
+   "gravedad": "Alta",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Ascensor_persona_atrapada",
+   "etiqueta": "Persona atrapada en el ascensor",
+   "grupo": "Ascensores y Accesos",
+   "gravedad": "Alta",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Ascensor_ruido",
+   "etiqueta": "Ascensor con ruido, golpes o nivelación mala",
+   "grupo": "Ascensores y Accesos",
+   "gravedad": "Media",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Ascensor_certificacion",
+   "etiqueta": "Certificación de ascensor vencida o por vencer",
+   "grupo": "Ascensores y Accesos",
+   "gravedad": "Alta",
+   "area": "Administración"
+  },
+  {
+   "valor": "Porton_vehicular",
+   "etiqueta": "Portón vehicular no abre o queda abierto",
+   "grupo": "Ascensores y Accesos",
+   "gravedad": "Alta",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Barrera_estacionamiento",
+   "etiqueta": "Barrera de estacionamiento con falla",
+   "grupo": "Ascensores y Accesos",
+   "gravedad": "Media",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Control_acceso",
+   "etiqueta": "Tarjeta, control o chapa de acceso no funciona",
+   "grupo": "Ascensores y Accesos",
+   "gravedad": "Media",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Puerta_acceso_abierta",
+   "etiqueta": "Puerta de acceso queda abierta o sin cierre",
+   "grupo": "Ascensores y Accesos",
+   "gravedad": "Alta",
+   "area": "Seguridad"
+  },
+  {
+   "valor": "Olor_gas",
+   "etiqueta": "Olor a gas",
+   "grupo": "Gas e Incendios",
+   "gravedad": "Alta",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Medidor_gas",
+   "etiqueta": "Medidor o instalación de gas con falla",
+   "grupo": "Gas e Incendios",
+   "gravedad": "Alta",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Extintor",
+   "etiqueta": "Extintor vencido, faltante o descargado",
+   "grupo": "Gas e Incendios",
+   "gravedad": "Alta",
+   "area": "Administración"
+  },
+  {
+   "valor": "Red_humeda",
+   "etiqueta": "Red húmeda o seca sin presión o dañada",
+   "grupo": "Gas e Incendios",
+   "gravedad": "Alta",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Deteccion_humo",
+   "etiqueta": "Detector de humo o alarma de incendio con falla",
+   "grupo": "Gas e Incendios",
+   "gravedad": "Alta",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Senaletica_evacuacion",
+   "etiqueta": "Señalética de evacuación faltante o ilegible",
+   "grupo": "Gas e Incendios",
+   "gravedad": "Media",
+   "area": "Administración"
+  },
+  {
+   "valor": "Via_evacuacion_bloqueada",
+   "etiqueta": "Vía de evacuación o escalera bloqueada",
+   "grupo": "Gas e Incendios",
+   "gravedad": "Alta",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Plan_emergencia",
+   "etiqueta": "Plan de emergencia desactualizado o no publicado",
+   "grupo": "Gas e Incendios",
+   "gravedad": "Media",
+   "area": "Administración"
+  },
+  {
+   "valor": "Sala_basura",
+   "etiqueta": "Sala de basura sucia, llena o con mal olor",
+   "grupo": "Aseo y Áreas Verdes",
+   "gravedad": "Media",
+   "area": "Aseo y Áreas Verdes"
+  },
+  {
+   "valor": "Basura_fuera_horario",
+   "etiqueta": "Basura dejada fuera del horario o del lugar",
+   "grupo": "Aseo y Áreas Verdes",
+   "gravedad": "Baja",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Reciclaje",
+   "etiqueta": "Punto de reciclaje saturado o mal usado",
+   "grupo": "Aseo y Áreas Verdes",
+   "gravedad": "Baja",
+   "area": "Aseo y Áreas Verdes"
+  },
+  {
+   "valor": "Plaga",
+   "etiqueta": "Plaga de roedores, insectos o palomas",
+   "grupo": "Aseo y Áreas Verdes",
+   "gravedad": "Alta",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Aseo_espacio_comun",
+   "etiqueta": "Pasillo, hall o escalera sin aseo",
+   "grupo": "Aseo y Áreas Verdes",
+   "gravedad": "Baja",
+   "area": "Aseo y Áreas Verdes"
+  },
+  {
+   "valor": "Jardin_descuidado",
+   "etiqueta": "Jardín sin mantención o pasto alto",
+   "grupo": "Aseo y Áreas Verdes",
+   "gravedad": "Baja",
+   "area": "Aseo y Áreas Verdes"
+  },
+  {
+   "valor": "Riego_comun",
+   "etiqueta": "Riego roto, sin agua o desperdiciando",
+   "grupo": "Aseo y Áreas Verdes",
+   "gravedad": "Media",
+   "area": "Aseo y Áreas Verdes"
+  },
+  {
+   "valor": "Piscina",
+   "etiqueta": "Piscina sucia, sin cloro o sin salvavidas",
+   "grupo": "Aseo y Áreas Verdes",
+   "gravedad": "Alta",
+   "area": "Administración"
+  },
+  {
+   "valor": "Mal_olor_comun",
+   "etiqueta": "Mal olor persistente en espacio común",
+   "grupo": "Aseo y Áreas Verdes",
+   "gravedad": "Media",
+   "area": "Aseo y Áreas Verdes"
+  },
+  {
+   "valor": "Ruidos_molestos",
+   "etiqueta": "Ruidos molestos (música, fiesta, gritos)",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Media",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Ruido_obra_depto",
+   "etiqueta": "Obras o herramientas fuera de horario",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Media",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Mascota_suelta",
+   "etiqueta": "Mascota suelta en espacios comunes",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Media",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Mascota_ruido",
+   "etiqueta": "Ladridos o maullidos reiterados",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Baja",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Fecas_mascota",
+   "etiqueta": "Fecas de mascota no recogidas",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Baja",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Humo_molesto",
+   "etiqueta": "Humo de cigarro o parrilla que entra a otra unidad",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Baja",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Uso_indebido_comun",
+   "etiqueta": "Uso indebido de un espacio común",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Media",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Objetos_balcon",
+   "etiqueta": "Objetos, ropa o antenas en balcón o fachada",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Baja",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Mudanza_sin_aviso",
+   "etiqueta": "Mudanza o ingreso de carga sin aviso",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Baja",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Arriendo_corto_plazo",
+   "etiqueta": "Arriendo por día sin autorización",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Media",
+   "area": "Administración"
+  },
+  {
+   "valor": "Danio_bien_comun",
+   "etiqueta": "Daño a un bien común",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Media",
+   "area": "Convivencia y Reglamento"
+  },
+  {
+   "valor": "Estacionamiento_ocupado",
+   "etiqueta": "Estacionamiento ocupado por otro vehículo",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Media",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Vehiculo_mal_estacionado",
+   "etiqueta": "Vehículo obstruyendo paso o salida",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Alta",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Vehiculo_abandonado",
+   "etiqueta": "Vehículo abandonado en el condominio",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Baja",
+   "area": "Administración"
+  },
+  {
+   "valor": "Bicicletero",
+   "etiqueta": "Bicicletero dañado, lleno o inseguro",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Baja",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Carga_electrica",
+   "etiqueta": "Cargador de auto eléctrico con falla o mal uso",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Media",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Demarcacion",
+   "etiqueta": "Demarcación de estacionamientos borrada",
+   "grupo": "Convivencia y Estacionamientos",
+   "gravedad": "Baja",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Quincho",
+   "etiqueta": "Quincho dañado, sucio o con problemas de reserva",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Baja",
+   "area": "Administración"
+  },
+  {
+   "valor": "Sala_multiuso",
+   "etiqueta": "Sala multiuso con daño o mal uso",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Baja",
+   "area": "Administración"
+  },
+  {
+   "valor": "Gimnasio",
+   "etiqueta": "Máquina de gimnasio dañada",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Media",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Juegos_infantiles",
+   "etiqueta": "Juegos infantiles dañados o inseguros",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Alta",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Lavanderia",
+   "etiqueta": "Lavadora o secadora comunitaria con falla",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Baja",
+   "area": "Proveedor Externo"
+  },
+  {
+   "valor": "Sala_encomiendas",
+   "etiqueta": "Encomienda extraviada o sala desordenada",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Baja",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Mobiliario_comun",
+   "etiqueta": "Mobiliario común dañado",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Baja",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Reserva_espacio",
+   "etiqueta": "Problema con una reserva de espacio común",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Baja",
+   "area": "Administración"
+  },
+  {
+   "valor": "Intento_robo",
+   "etiqueta": "Robo o intento de robo en el condominio",
+   "grupo": "Seguridad",
+   "gravedad": "Alta",
+   "area": "Seguridad"
+  },
+  {
+   "valor": "Persona_no_autorizada",
+   "etiqueta": "Persona no autorizada dentro del condominio",
+   "grupo": "Seguridad",
+   "gravedad": "Alta",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Vandalismo",
+   "etiqueta": "Rayado o vandalismo en bien común",
+   "grupo": "Seguridad",
+   "gravedad": "Media",
+   "area": "Seguridad"
+  },
+  {
+   "valor": "Reja_perimetral",
+   "etiqueta": "Reja o cierre perimetral vulnerado",
+   "grupo": "Seguridad",
+   "gravedad": "Alta",
+   "area": "Seguridad"
+  },
+  {
+   "valor": "Turno_conserjeria",
+   "etiqueta": "Conserjería sin cubrir o turno abandonado",
+   "grupo": "Seguridad",
+   "gravedad": "Alta",
+   "area": "Administración"
+  },
+  {
+   "valor": "Emergencia_medica",
+   "etiqueta": "Emergencia médica en espacio común",
+   "grupo": "Seguridad",
+   "gravedad": "Alta",
+   "area": "Conserjería"
+  },
+  {
+   "valor": "Grieta_estructural",
+   "etiqueta": "Grieta en muro, losa o pilar",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Alta",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Impermeabilizacion",
+   "etiqueta": "Impermeabilización vencida o dañada",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Media",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Pintura_fachada",
+   "etiqueta": "Pintura o revestimiento de fachada deteriorado",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Baja",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Pavimento_interior",
+   "etiqueta": "Pavimento o vereda interior en mal estado",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Media",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Baranda_danada",
+   "etiqueta": "Baranda o pasamanos suelto",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Alta",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Ventana_comun",
+   "etiqueta": "Ventana o vidrio común quebrado",
+   "grupo": "Estructura y Espacios Comunes",
+   "gravedad": "Media",
+   "area": "Mantención y Obras"
+  },
+  {
+   "valor": "Consulta_gasto_comun",
+   "etiqueta": "Consulta o error en el gasto común",
+   "grupo": "Administración y Cuentas",
+   "gravedad": "Media",
+   "area": "Administración"
+  },
+  {
+   "valor": "Certificado_deuda",
+   "etiqueta": "Certificado de deuda o de no deuda",
+   "grupo": "Administración y Cuentas",
+   "gravedad": "Baja",
+   "area": "Administración"
+  },
+  {
+   "valor": "Solicitud_documento",
+   "etiqueta": "Solicitud de acta, reglamento o rendición",
+   "grupo": "Administración y Cuentas",
+   "gravedad": "Baja",
+   "area": "Administración"
+  },
+  {
+   "valor": "Reclamo_administracion",
+   "etiqueta": "Reclamo formal a la administración",
+   "grupo": "Administración y Cuentas",
+   "gravedad": "Media",
+   "area": "Administración"
+  },
+  {
+   "valor": "Sugerencia",
+   "etiqueta": "Sugerencia o propuesta a la comunidad",
+   "grupo": "Administración y Cuentas",
+   "gravedad": "Baja",
+   "area": "Administración"
+  },
+  {
+   "valor": "Otro",
+   "etiqueta": "Otro",
+   "grupo": "Administración y Cuentas",
+   "gravedad": "Media",
+   "area": "Administración"
+  }
+ ]
+}

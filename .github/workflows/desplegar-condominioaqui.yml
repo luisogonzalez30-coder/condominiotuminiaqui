@@ -194,6 +194,9 @@ jobs:
           # VARIABLE, no un secreto: la URL queda en el JavaScript público del sitio.
           # Si no existe, llega vacía y el botón simplemente no aparece.
           VITE_DEMO_CONTACTO_URL: ${{ vars.VITE_DEMO_CONTACTO_URL }}
+          # URL de las funciones de IA (la `ia` que imprime `firebase deploy`). Variable, no secreto.
+          # Sin ella la IA queda apagada en la app y todo funciona igual.
+          VITE_URL_BOT: ${{ vars.VITE_URL_BOT }}
         run: npm run build
 
       - name: Comprobar que el build no salió vacío

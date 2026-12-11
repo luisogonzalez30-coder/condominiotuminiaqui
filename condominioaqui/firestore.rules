@@ -557,6 +557,15 @@ service cloud.firestore {
         cobroValido(despues, cobroId);
     }
 
+    // Teléfono al que se avisa de los cobros de la unidad (opcional). Formato fijo de celular
+    // chileno, igual al que guarda normalizarWhatsapp() de la app: "+569XXXXXXXX". Vacío = sin
+    // avisos. Lo lee quien conozca el código de la unidad (es SU teléfono), nunca se lista.
+    function contactoWhatsappValido(d) {
+      return !('contacto_whatsapp' in d) ||
+        (d.contacto_whatsapp is string &&
+          (d.contacto_whatsapp == '' || d.contacto_whatsapp.matches('[+]569[0-9]{8}')));
+    }
+
     // --- Unidades y sus códigos ---
     // Se desactivan, nunca se borran: borrar la unidad dejaría sus cobros
     // huérfanos y sin forma de revocar el acceso.
@@ -571,7 +580,8 @@ service cloud.firestore {
       allow create: if esAdministrador() &&
                       codigo.matches('[2-9A-HJKMNP-Z]{12}') &&
                       request.resource.data.keys().hasOnly([
-                        'condominio_id', 'torre', 'unidad', 'etiqueta', 'activa', 'creada_en', 'creada_por'
+                        'condominio_id', 'torre', 'unidad', 'etiqueta', 'activa', 'creada_en', 'creada_por',
+                        'contacto_whatsapp'
                       ]) &&
                       request.resource.data.keys().hasAll([
                         'condominio_id', 'torre', 'unidad', 'etiqueta', 'activa', 'creada_en', 'creada_por'
@@ -584,14 +594,16 @@ service cloud.firestore {
                       request.resource.data.etiqueta == request.resource.data.torre + ' · ' + request.resource.data.unidad &&
                       request.resource.data.activa == true &&
                       request.resource.data.creada_en == request.time &&
-                      request.resource.data.creada_por == request.auth.uid;
+                      request.resource.data.creada_por == request.auth.uid &&
+                      contactoWhatsappValido(request.resource.data);
 
-      // Solo `activa`. Es también lo que impide que un choque casual de códigos
-      // sobrescriba a otra unidad: setDoc sobre un documento existente se evalúa
+      // Solo `activa` y `contacto_whatsapp`. Es también lo que impide que un choque casual
+      // de códigos sobrescriba a otra unidad: setDoc sobre un documento existente se evalúa
       // como update, y reescribir torre o unidad no pasa por acá.
       allow update: if esAdministrador() && esDelMismoCondominio(resource.data.condominio_id) &&
-                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activa']) &&
-                      request.resource.data.activa is bool;
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activa', 'contacto_whatsapp']) &&
+                      request.resource.data.activa is bool &&
+                      contactoWhatsappValido(request.resource.data);
 
       allow delete: if false;
     }
@@ -689,6 +701,23 @@ service cloud.firestore {
 
       allow delete: if docId == 'reglamento' &&
                       esAdministrador() && esDelMismoCondominio(condominioId);
+    }
+
+    // =====================================================================
+    // AVISOS DE WHATSAPP (escribe SOLO el servidor)
+    // =====================================================================
+    //
+    // El libro `avisos_whatsapp` lo escriben las Cloud Functions con el admin SDK, que no pasa
+    // por estas reglas: aquí solo se decide quién LEE. El administrador ve los avisos de su
+    // condominio (para saber si un cobro llegó); nadie escribe desde un navegador.
+    //
+    // Estas colecciones son internas y quedan cerradas del todo, por defecto: webhook_vistos
+    // (mensajes ya procesados), limites (contadores de ritmo), conversaciones_whatsapp (historial
+    // corto del bot) y configuracion (gasto de IA). No tienen `match`, y sin `match` Firestore
+    // niega todo.
+    match /avisos_whatsapp/{avisoId} {
+      allow get, list: if esAdministrador() && esDelMismoCondominio(resource.data.condominio_id);
+      allow write: if false;
     }
 
   }
