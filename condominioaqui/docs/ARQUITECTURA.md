@@ -521,3 +521,54 @@ Encontró y se corrigió un desborde horizontal de la barra de pestañas en celu
 **Límite:** `AuthProvider` envuelve toda la app, así que un administrador con sesión abierta
 que visite la demo hace su lectura habitual de perfil (1 documento). Un visitante sin sesión, ninguna.
 
+## 14. WhatsApp: Cloud Functions en vez del bot de Render
+
+Detalle operativo y pasos de despliegue en `functions/LEEME.md`. Esto es el porqué.
+
+**Por qué no el bot de Render.** Era un proceso encendido las 24 horas escuchando Firestore, con un
+auto-ping cada 10 minutos para que Render no lo durmiera, y estaba atado a TuMuniAquí (colección
+`incidencias`, otro proyecto de Firebase, plantillas que decían "Municipalidad de Licantén"). Su
+suspensión del 11-sep dejó a un cliente real sin avisos. Un disparador de Firestore no necesita
+que nada esté encendido: corre cuando algo cambia.
+
+**La decisión de diseño que importa: el libro.** Los disparadores entregan "al menos una vez" (el
+mismo evento puede llegar dos veces) y un fallo puede reintentarse. Por eso cada aviso se RESERVA
+en `avisos_whatsapp/{clave}` dentro de una transacción antes de enviarse. Eso da, con un solo
+mecanismo: idempotencia (nunca dos mensajes por evento), reintentos acotados a 4, y la
+observabilidad que antes daban contadores en memoria. `/salud` se calcula leyendo el libro.
+
+**Qué cambia para ser serverless.**
+- El gasto de IA se escribe y se ESPERA en cada llamada: el trabajo en segundo plano se congela
+  al enviar la respuesta, y el contador "fire-and-forget" del bot habría perdido gasto.
+- Deduplicación, límite de ritmo y memoria de conversación van a Firestore: dos mensajes seguidos
+  pueden caer en instancias distintas.
+- Reintento de eventos: solo para fallos transitorios y solo mientras el evento tenga menos de 2 h;
+  lo demás se descarta con registro. Sin eso un bug se reintentaría durante 7 días.
+
+**Qué se decidió NO hacer.**
+- Las funciones HTTP no van detrás de un `rewrite` de Hosting. Si `firebase.json` apuntara a
+  funciones aún no desplegadas, `npm run desplegar` (y la vista previa de cada PR) fallarían.
+  Se usan las URL directas de las funciones; migrarlas a `/webhook` y `/ia/**` es un cambio
+  posterior y opcional.
+- El aviso de cobro NO lleva el código de la unidad. Es la credencial del estado de cuenta, y un
+  teléfono mal registrado la filtraría.
+
+**Cambios de reglas** (`firestore.rules`): `cuentas_unidad.contacto_whatsapp` opcional con formato
+`+569XXXXXXXX`; `avisos_whatsapp` legible por el administrador de su condominio y no escribible
+desde un navegador; `webhook_vistos`, `limites`, `conversaciones_whatsapp` y `configuracion` sin
+`match` (cerradas del todo, porque las usa solo el servidor con el admin SDK).
+
+### Cómo se verificó
+
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Lógica y flujos | `npm run probar:funciones`, Firestore real (emulador) | 101 pruebas |
+| Reglas | `npm run probar:reglas` | 138 (17 nuevas) |
+| Disparadores reales | `npm run probar:funciones:e2e`: emulador de Functions + servidor que imita a Meta | 10 de 10 pasos |
+| Que las pruebas muerdan | Mutación: 19 defensas del código rotas de a una | 19 detectadas |
+
+**No se verificó:** nada contra Meta real ni contra Firebase de producción; el comportamiento
+exacto de la Graph API (versión, plantillas aprobadas, formato de errores) se asumió de la
+documentación y del bot anterior; la respuesta real de Claude (las pruebas usan un cliente falso,
+así que `strict: true` en las herramientas y el modelo por defecto no se han ejercitado).
+
