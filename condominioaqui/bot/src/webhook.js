@@ -16,6 +16,7 @@ const crypto = require('crypto')
 const { FieldValue, Timestamp } = require('firebase-admin/firestore')
 const { primeraVez, consumirCupo } = require('./limites')
 const { explicarError } = require('./whatsapp')
+const { json } = require('./http')
 const { variantesDeContacto, urls, aMillis } = require('./textos')
 const R = require('./respuestas')
 
@@ -293,26 +294,29 @@ function crearWebhook({ db, wa, ia, config, registro = console, ahora = () => Da
     }
   }
 
-  // Manejador HTTP (req/res de Express, como los entrega Cloud Functions).
-  async function manejar(req, res) {
-    if (req.method === 'GET') {
-      const ok = req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === config.verifyToken
-      if (ok) return res.status(200).send(String(req.query['hub.challenge'] ?? ''))
-      return res.status(403).send('Token de verificación inválido')
+  // Manejador HTTP: recibe la petición plana (ver http.js) y devuelve { codigo, cuerpo }.
+  async function manejar(peticion) {
+    if (peticion.method === 'GET') {
+      // El token configurado tiene que existir: con undefined === undefined cualquiera pasaría.
+      const ok =
+        Boolean(config.verifyToken) &&
+        peticion.query['hub.mode'] === 'subscribe' &&
+        peticion.query['hub.verify_token'] === config.verifyToken
+      return ok ? json(200, String(peticion.query['hub.challenge'] ?? '')) : json(403, 'Token de verificación inválido')
     }
-    if (req.method !== 'POST') return res.status(405).send('Método no permitido')
+    if (peticion.method !== 'POST') return json(405, 'Método no permitido')
 
-    if (!firmaValida(req.rawBody, req.get('x-hub-signature-256'), config.appSecret)) {
+    if (!firmaValida(peticion.rawBody, peticion.get('x-hub-signature-256'), config.appSecret)) {
       registro.warn('[webhook] Firma inválida: se rechaza la petición.')
-      return res.status(403).send('Firma inválida')
+      return json(403, 'Firma inválida')
     }
 
     try {
-      await procesarCuerpo(req.body)
-      return res.status(200).send('ok')
+      await procesarCuerpo(peticion.body)
+      return json(200, 'ok')
     } catch (error) {
       registro.error(`[webhook] Error inesperado: ${error.message}`)
-      return res.status(500).send('error')
+      return json(500, 'error')
     }
   }
 

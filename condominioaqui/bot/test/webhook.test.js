@@ -29,39 +29,35 @@ function montar({ ia = iaApagada, wa = waFalso() } = {}) {
   return { wa, w: crearWebhook({ db, wa, ia, config, registro: silencio, ahora: () => ahoraMs }) }
 }
 
-const respuesta = () => ({
-  codigo: null, cuerpo: null,
-  status(c) { this.codigo = c; return this },
-  send(b) { this.cuerpo = b; return this },
-  json(b) { this.cuerpo = b; return this },
-})
-
+// Petición plana, como la arma http.js a partir de la de Vercel.
 function peticion({ body, secreto = SECRETO, firma, metodo = 'POST', query = {} }) {
   const crudo = Buffer.from(JSON.stringify(body ?? {}))
   const cabecera = firma ?? `sha256=${crypto.createHmac('sha256', secreto).update(crudo).digest('hex')}`
-  return { method: metodo, body, rawBody: crudo, query, get: (h) => (h.toLowerCase() === 'x-hub-signature-256' ? cabecera : undefined) }
+  const headers = { 'x-hub-signature-256': cabecera }
+  return { method: metodo, body, rawBody: crudo, query, headers, get: (h) => headers[h.toLowerCase()] }
 }
 
 let contador = 0
 const texto = (from, cuerpo, id = `wamid.in${++contador}`) => ({ id, from, type: 'text', text: { body: cuerpo } })
 const evento = (...mensajes) => ({ entry: [{ changes: [{ value: { messages: mensajes } }] }] })
 
-async function enviar(w, body, opciones = {}) {
-  const res = respuesta()
-  await w.manejar(peticion({ body, ...opciones }), res)
-  return res
-}
+const enviar = (w, body, opciones = {}) => w.manejar(peticion({ body, ...opciones }))
 
 describe('verificación y firma', () => {
   it('GET: responde el desafío solo con el token correcto', async () => {
     const { w } = montar()
-    const ok = respuesta()
-    await w.manejar({ method: 'GET', query: { 'hub.mode': 'subscribe', 'hub.verify_token': 'verifica', 'hub.challenge': '12345' } }, ok)
+    const get = (query) => w.manejar({ method: 'GET', query, get: () => undefined })
+    const ok = await get({ 'hub.mode': 'subscribe', 'hub.verify_token': 'verifica', 'hub.challenge': '12345' })
     assert.equal(ok.codigo, 200)
     assert.equal(ok.cuerpo, '12345')
-    const mal = respuesta()
-    await w.manejar({ method: 'GET', query: { 'hub.mode': 'subscribe', 'hub.verify_token': 'otro', 'hub.challenge': '1' } }, mal)
+    const mal = await get({ 'hub.mode': 'subscribe', 'hub.verify_token': 'otro', 'hub.challenge': '1' })
     assert.equal(mal.codigo, 403)
+  })
+
+  it('GET: sin token configurado nunca valida (undefined === undefined no debe pasar)', async () => {
+    const w = crearWebhook({ db, wa: waFalso(), ia: iaApagada, config: { ...config, verifyToken: undefined }, registro: silencio, ahora: () => ahoraMs })
+    const r = await w.manejar({ method: 'GET', query: { 'hub.mode': 'subscribe', 'hub.challenge': '1' }, get: () => undefined })
+    assert.equal(r.codigo, 403)
   })
 
   it('POST con firma inválida: 403 y no se procesa ni se contesta nada', async () => {
@@ -77,16 +73,14 @@ describe('verificación y firma', () => {
     const a = await enviar(w, evento(texto(NUMERO, '482173')), { firma: 'sha256=' })
     const req = peticion({ body: evento(texto(NUMERO, '482173')) })
     req.rawBody = Buffer.from(JSON.stringify(evento(texto(NUMERO, '999999'))))
-    const b = respuesta()
-    await w.manejar(req, b)
+    const b = await w.manejar(req)
     assert.equal(a.codigo, 403)
     assert.equal(b.codigo, 403)
     assert.equal(wa.textos.length, 0)
   })
 
   it('otros métodos: 405', async () => {
-    const res = respuesta()
-    await montar().w.manejar({ method: 'PUT', query: {} }, res)
+    const res = await montar().w.manejar({ method: 'PUT', query: {}, get: () => undefined })
     assert.equal(res.codigo, 405)
   })
 })

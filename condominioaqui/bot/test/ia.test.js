@@ -179,69 +179,64 @@ describe('IA: conversación con herramientas', () => {
 
 describe('/ia: endpoint público con defensas', () => {
   const PERMITIDOS = origenesPermitidos('https://condominioaqui-7be45.web.app')
-  const res = () => ({ codigo: null, cuerpo: null, cabeceras: {}, status(c) { this.codigo = c; return this }, send(b) { this.cuerpo = b; return this }, json(b) { this.cuerpo = b; return this }, set(k, v) { this.cabeceras[k] = v; return this } })
-  const req = ({ metodo = 'POST', ruta = '/ia/clasificar', body = {}, origen, ip = '1.2.3.4' }) => ({
-    method: metodo, path: ruta, body, ip, get: (h) => ({ origin: origen, 'x-forwarded-for': ip })[h.toLowerCase()],
-  })
+  const req = ({ metodo = 'POST', ruta = '/ia/clasificar', query = {}, body = {}, origen, ip = '1.2.3.4' }) => {
+    const headers = origen ? { origin: origen } : {}
+    return { method: metodo, path: ruta, query, body, ip, headers, get: (h) => headers[h.toLowerCase()] }
+  }
   const montar = (ia) => crearManejadorIa({ db, ia, permitidos: PERMITIDOS, registro: silencio, ahora: () => AHORA.getTime() })
   const iaFalsa = { estado: async () => ({ activa: true, gasto_mes_usd: 9.99, tope_usd_mes: 10 }), clasificarReporte: async () => ({ categoria: 'Otro' }), sonElMismoProblema: async () => ({ esElMismo: true }), resumir: async () => 'resumen' }
 
   it('CORS: solo los orígenes de la app reciben permiso; OPTIONS responde 204', async () => {
-    const ok = res()
-    await montar(iaFalsa)(req({ metodo: 'OPTIONS', origen: 'https://condominioaqui-7be45.web.app' }), ok)
+    const ok = await montar(iaFalsa)(req({ metodo: 'OPTIONS', origen: 'https://condominioaqui-7be45.web.app' }))
     assert.equal(ok.codigo, 204)
     assert.equal(ok.cabeceras['Access-Control-Allow-Origin'], 'https://condominioaqui-7be45.web.app')
-    const mal = res()
-    await montar(iaFalsa)(req({ metodo: 'OPTIONS', origen: 'https://sitio-malicioso.cl' }), mal)
+    const mal = await montar(iaFalsa)(req({ metodo: 'OPTIONS', origen: 'https://sitio-malicioso.cl' }))
     assert.equal(mal.cabeceras['Access-Control-Allow-Origin'], undefined)
   })
 
   it('/estado es público pero NO expone el gasto ni el tope', async () => {
-    const r = res()
-    await montar(iaFalsa)(req({ metodo: 'GET', ruta: '/ia/estado' }), r)
+    const r = await montar(iaFalsa)(req({ metodo: 'GET', ruta: '/ia/estado' }))
     assert.deepEqual(r.cuerpo, { activa: true })
+  })
+
+  it('la ruta se reconoce venga como /ia/x, como ?ruta=x (reescritura de Vercel) o como /api/ia?ruta=x', async () => {
+    const m = montar(iaFalsa)
+    for (const [ruta, query] of [['/ia/estado', {}], ['/api/ia', { ruta: 'estado' }], ['/ia/estado', { ruta: 'estado' }]]) {
+      const r = await m(req({ metodo: 'GET', ruta, query }))
+      assert.deepEqual(r.cuerpo, { activa: true }, `${ruta} ${JSON.stringify(query)}`)
+    }
   })
 
   it('clasificar: acepta una foto válida; rechaza tipo raro y tamaño excesivo', async () => {
     const m = montar(iaFalsa)
-    const ok = res()
-    await m(req({ body: { descripcion: 'x', foto: { base64: 'AAAA', tipo: 'image/jpeg' } } }), ok)
+    const ok = await m(req({ body: { descripcion: 'x', foto: { base64: 'AAAA', tipo: 'image/jpeg' } } }))
     assert.equal(ok.codigo, 200)
     assert.deepEqual(ok.cuerpo.sugerencia, { categoria: 'Otro' })
     for (const foto of [{ base64: 'AAAA', tipo: 'application/pdf' }, { base64: 'A'.repeat(MAX_FOTO_BASE64 + 1), tipo: 'image/png' }, { base64: 5, tipo: 'image/png' }]) {
-      const r = res()
-      await m(req({ body: { foto }, ip: '9.9.9.9' }), r)
+      const r = await m(req({ body: { foto }, ip: '9.9.9.9' }))
       assert.equal(r.codigo, 400)
     }
   })
 
-  it('tope por IP: pasados los 12 por minuto responde 429; otra IP no se afecta', async () => {
+  it('tope por IP: pasados los 12 por minuto responde 429; otra IP no se afecta; la IP no se guarda en claro', async () => {
     const m = montar(iaFalsa)
     const codigos = []
-    for (let i = 0; i < LLAMADAS_POR_MINUTO_POR_IP + 3; i += 1) {
-      const r = res()
-      await m(req({ body: { descripcion: 'x' }, ip: '5.5.5.5' }), r)
-      codigos.push(r.codigo)
-    }
+    for (let i = 0; i < LLAMADAS_POR_MINUTO_POR_IP + 3; i += 1) codigos.push((await m(req({ body: { descripcion: 'x' }, ip: '5.5.5.5' }))).codigo)
     assert.equal(codigos.filter((c) => c === 200).length, LLAMADAS_POR_MINUTO_POR_IP)
     assert.equal(codigos.filter((c) => c === 429).length, 3)
-    const otra = res()
-    await m(req({ body: { descripcion: 'x' }, ip: '6.6.6.6' }), otra)
-    assert.equal(otra.codigo, 200)
-    const doc = (await db.collection('limites').get()).docs.map((d) => d.id).join(',')
-    assert.ok(!doc.includes('5.5.5.5'), 'la IP no se guarda en claro')
+    assert.equal((await m(req({ body: { descripcion: 'x' }, ip: '6.6.6.6' }))).codigo, 200)
+    const ids = (await db.collection('limites').get()).docs.map((d) => d.id).join(',')
+    assert.ok(!ids.includes('5.5.5.5'))
   })
 
   it('duplicado y resumen validan su entrada; una ruta desconocida da 404; si la IA lanza, "sin sugerencia"', async () => {
     const m = montar(iaFalsa)
     for (const [ruta, body, codigo] of [['/ia/duplicado', {}, 400], ['/ia/resumen', {}, 400], ['/ia/otra', {}, 404]]) {
-      const r = res()
-      await m(req({ ruta, body, ip: `7.7.7.${codigo}` }), r)
+      const r = await m(req({ ruta, body, ip: `7.7.7.${codigo}` }))
       assert.equal(r.codigo, codigo, ruta)
     }
     const rota = montar({ ...iaFalsa, clasificarReporte: async () => { throw new Error('boom') } })
-    const r = res()
-    await rota(req({ body: { descripcion: 'x' }, ip: '8.8.8.8' }), r)
+    const r = await rota(req({ body: { descripcion: 'x' }, ip: '8.8.8.8' }))
     assert.equal(r.codigo, 200)
     assert.equal(r.cuerpo.sugerencia, null)
   })

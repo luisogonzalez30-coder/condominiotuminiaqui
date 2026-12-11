@@ -1,0 +1,126 @@
+# Bot de WhatsApp de CondominioAquí (Vercel, Firebase en plan Spark)
+
+Reemplaza al bot de Render (`whatsapp-api-oficial/`, de TuMuniAquí). **Firebase sigue en el plan
+gratuito Spark**: nada de esto usa Cloud Functions, Secret Manager ni Eventarc (todo eso exige
+Blaze). El bot son funciones serverless de Vercel que hablan con Firestore por el Admin SDK.
+
+La diferencia de fondo con la versión en Cloud Functions: **Spark no tiene disparadores de
+Firestore**, así que nadie se entera solo de que se creó un reporte. Ahora la app avisa
+(`POST /api/notificar`) después de cada escritura, y un barrido (`/api/barrido`) recupera lo que esa
+llamada haya perdido.
+
+| Ruta pública | Archivo | Qué hace |
+|---|---|---|
+| `/api/webhook` (también `/webhook`) | `api/webhook.js` | Meta: el residente escribe y recibe estado por ticket, "mis reportes", IA o menú de botones |
+| `/api/notificar` | `api/notificar.js` | La app lo llama tras crear/resolver un reporte, emitir cobros, revisar un comprobante |
+| `/api/barrido` | `api/barrido.js` | Red de seguridad: recorre lo reciente y manda lo que faltó. Requiere `CRON_SECRET` |
+| `/api/ia` (`/ia/estado`, `/ia/clasificar`, `/ia/duplicado`, `/ia/resumen`) | `api/ia.js` | IA para el formulario de la app |
+| `/api/salud` (también `/salud`) | `api/salud.js` | Estado de los envíos, calculado desde el libro. 503 si algo anda mal |
+
+## Cómo está armado
+
+```
+api/*.js            una línea cada uno: require('../src/app').servir('<nombre>')
+src/app.js          arma las dependencias (1.ª invocación) y entrega el manejador de cada ruta
+src/config.js       variables de entorno, con sus valores por defecto y cuáles son obligatorias
+src/firebase.js     Admin SDK desde FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI (JSON o base64)
+src/http.js         adaptador Node req/res ↔ { codigo, cuerpo, cabeceras } (cuerpo CRUDO para la firma)
+src/avisos.js       DECISIONES puras (¿se avisa?) + una sola función de ENTREGA para los 5 avisos
+src/notificar.js    /api/notificar: autenticación, pertenencia al condominio, estado real del documento
+src/barrido.js      /api/barrido: ventana de tiempo, reusa el libro para no duplicar
+src/libro.js        avisos_whatsapp/{clave}: idempotencia, reintentos acotados y observabilidad
+src/limites.js      deduplicación de webhooks y topes de ritmo, en Firestore
+src/webhook.js      firma de Meta, ticket → "mis reportes" → IA → menú de botones
+src/ia.js           Claude: clasificar, duplicados, resumen, conversación. Gasto mensual en Firestore
+src/rutas-ia.js     CORS, tope por IP, tope de tamaño de foto
+catalogo.json       COPIA GENERADA del catálogo de la app (node scripts/generar-catalogo-bot.mjs)
+```
+
+## Seguridad de `/api/notificar`
+
+- **Nunca acepta un teléfono ni un texto del navegador**: solo un tipo y un ID. El teléfono y los
+  datos se leen de Firestore. Un navegador manipulado no puede usarlo para escribirle a un número cualquiera.
+- `reporte_creado` es el único aviso sin sesión (el residente no tiene cuenta). Reenviarlo es
+  inocuo: el libro lo deja pasar una sola vez.
+- `reporte_resuelto`, `cobros_emitidos`, `comprobante_revisado` exigen un **ID token de Firebase**
+  y un perfil en `usuarios_condominio` del **mismo condominio**; los dos de cobranza, además, rol
+  `ADMINISTRADOR`. El estado que afirma el navegador se contrasta con el documento (un reporte no
+  resuelto, 409).
+- Tope por IP (30/min) y máximo 50 cobros por llamada.
+- **Límite que no se puede cerrar:** cualquiera puede escribir cualquier teléfono en el formulario
+  de reporte, y esa persona recibirá "recibimos tu reporte". Lo acota el cooldown de 60 s por
+  dispositivo de las reglas de Firestore y el tope por IP. Es el mismo riesgo que tenía el bot anterior.
+
+## El barrido
+
+`/api/barrido` (Bearer `CRON_SECRET`; sin secreto configurado responde 503) revisa los últimos
+N horas (24 por defecto, `?horas=` entre 1 y 48) de reportes y cobros, y manda lo que el libro no
+tenga. Dos formas de dispararlo:
+
+- **Vercel Cron**, diario (`vercel.json`). El plan Hobby solo permite una vez al día.
+- **GitHub Actions**, cada hora con ventana de 3 h (`.github/workflows/barrido-whatsapp.yml`):
+  secretos `CRON_SECRET` y variable `BOT_URL` en GitHub. Si faltan, el workflow termina en verde.
+
+Cuota de Spark: 50.000 lecturas/día. Un barrido horario con ventana de 3 h lee unos cientos de
+documentos en un condominio chico; vigilar `Uso` en la consola de Firebase si crece.
+
+Caso borde conocido: si se corrige (`corregirCobro`) un cobro pendiente que fue rechazado, el
+barrido puede reenviar una vez el aviso de rechazo.
+
+## Variables de entorno (Vercel → Settings → Environment Variables)
+
+| Variable | Obligatoria | Nota |
+|---|---|---|
+| `FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI` | Sí | JSON de la cuenta de servicio (o en base64) |
+| `WHATSAPP_TOKEN` | Sí | Token permanente de la API de WhatsApp |
+| `WHATSAPP_PHONE_NUMBER_ID` | Sí | ID del número en Meta |
+| `WHATSAPP_APP_SECRET` | Sí | Para validar la firma del webhook |
+| `WHATSAPP_VERIFY_TOKEN` | Sí | Cualquier texto largo; el mismo en Meta |
+| `ANTHROPIC_API_KEY` | Sí* | *Valor `apagada` si no quieres IA |
+| `CRON_SECRET` | Sí | Protege `/api/barrido` (Vercel lo manda solo al cron) |
+| `IA_TOPE_USD_MES` | No | 10 por defecto; 0 = sin tope |
+| `IA_MODELO`, `IA_MAX_TURNOS` | No | `claude-haiku-5-5`, 6 |
+| `URL_BASE` | No | Sitio de la app (para los enlaces de los avisos) |
+| `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_LANG` | No | `v23.0` (confirma la vigente en Meta), `es_CL` |
+| `AVISO_CREACION_MAX_HORAS` | No | 24 |
+| `ORIGENES_EXTRA` | No | Orígenes CORS adicionales, separados por coma |
+
+En Vercel: **Root Directory = `condominioaqui/bot`**, Framework = Other. En GitHub (variable, no
+secreto): `VITE_URL_BOT` = URL base del proyecto en Vercel, **sin barra final y sin `/api`**, y
+republicar el sitio.
+
+## Probar
+
+```bash
+npm run probar:bot        # 140+ pruebas contra el emulador de Firestore
+npm run probar:bot:e2e    # los api/*.js reales por HTTP, emuladores de Firestore y Auth, Meta falso
+```
+
+## Las 5 plantillas (se crean y aprueban en Meta; no se editan después)
+
+Categoría **Utilidad**, idioma **Spanish (CHL)** (`es_CL`). Textos exactos en `src/plantillas.js`
+(`textoEnMeta`), con una prueba que valida las reglas de Meta. Nombres: `ca_reporte_recibido`,
+`ca_reporte_resuelto`, `ca_cobro_emitido`, `ca_comprobante_aprobado`, `ca_comprobante_rechazado`.
+Editar una plantilla aprobada reinicia su revisión y los envíos fallan (error 132005) mientras tanto.
+
+## Avisos de cobranza
+
+Solo salen si la unidad tiene `cuentas_unidad/{código}.contacto_whatsapp` (`+569XXXXXXXX`). Aún no
+hay pantalla para cargarlo (consola de Firebase). Sin él quedan en el libro como `omitido`. Cuida
+el consentimiento. El enlace del aviso **no lleva el código** de la unidad (es la credencial).
+
+## Limpieza opcional: TTL de Firestore
+
+Las colecciones `avisos_whatsapp`, `webhook_vistos`, `limites` y `conversaciones_whatsapp` guardan
+`expira_en`. Firestore → TTL → política por colección sobre `expira_en`. Sin eso solo se acumulan.
+
+## Qué no está verificado
+
+El comportamiento real de Vercel (lectura del cuerpo crudo para la firma, reescrituras, cron),
+Meta real, Firebase real y las respuestas reales de Claude (`strict: true`, modelo por defecto).
+El e2e emula lo que Vercel entrega, no a Vercel. Primera prueba real: `GET /api/salud`, luego
+el "Verificar y guardar" del webhook en Meta, luego un reporte de prueba con teléfono propio.
+
+## Lo que NO se portó del bot de Render
+
+Transcripción de notas de voz (necesitaba OpenAI): un audio recibe el menú. Aviso de "cuadrilla asignada".

@@ -1,0 +1,43 @@
+# Barrido de avisos de WhatsApp de CondominioAquí (red de seguridad de /api/notificar).
+#
+# Firebase en plan Spark no tiene disparadores de Firestore: la app avisa al bot después de cada
+# escritura, y si esa llamada se pierde (pestaña cerrada, sin señal) este barrido manda lo que
+# faltó. Vercel Cron en plan gratuito corre solo una vez al día; esto lo hace cada hora.
+#
+# Sin configurar (falta el secreto CRON_SECRET o la variable BOT_URL) termina en VERDE avisando
+# qué falta: que el bot no esté desplegado todavía no es un error del código.
+#
+# Configuración (una vez):
+#   - Secreto  CRON_SECRET  = el mismo valor que la variable de entorno de Vercel.
+#   - Variable BOT_URL      = https://<proyecto>.vercel.app  (sin barra final)
+
+name: Barrido WhatsApp CondominioAquí
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  barrer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Llamar al barrido
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          BOT_URL: ${{ vars.BOT_URL }}
+        run: |
+          if [ -z "$CRON_SECRET" ] || [ -z "$BOT_URL" ]; then
+            echo "::notice::Barrido sin configurar (falta el secreto CRON_SECRET o la variable BOT_URL). No se hace nada."
+            exit 0
+          fi
+          codigo=$(curl -sS -o respuesta.json -w '%{http_code}' --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" "${BOT_URL%/}/api/barrido?horas=3")
+          cat respuesta.json; echo
+          if [ "$codigo" != "200" ]; then
+            echo "::error::El barrido respondió HTTP $codigo"
+            exit 1
+          fi

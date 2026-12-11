@@ -1,7 +1,7 @@
 // Libro de avisos: una fila por aviso en avisos_whatsapp/{clave}.
 //
 // Hace tres trabajos que el bot anterior resolvía con banderas dentro del reporte y con
-// contadores en memoria, ninguno de los cuales sirve en Cloud Functions:
+// contadores en memoria, ninguno de los cuales sirve en serverless:
 //
 //   1. IDEMPOTENCIA. Los disparadores de Firestore entregan "al menos una vez": el mismo
 //      evento puede llegar dos veces. Antes de enviar se RESERVA la clave dentro de una

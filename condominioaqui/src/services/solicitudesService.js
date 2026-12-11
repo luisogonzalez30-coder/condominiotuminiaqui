@@ -19,6 +19,7 @@ import { subirImagen } from './storageService'
 import { generarNumeroTicket } from '../utils/ticket'
 import { calcularGravedad } from '../utils/gravedad'
 import { calcularArea } from '../utils/areas'
+import { notificarReporteCreado, notificarReporteResuelto } from './notificarService'
 import {
   agregarTicketPublicoAlLote,
   obtenerTicketPublico,
@@ -248,6 +249,9 @@ export async function crearSolicitud({
     })
   }
 
+  // Aviso por WhatsApp al residente (si dejó teléfono). Sin await: no puede demorar ni romper el reporte.
+  notificarReporteCreado(docRef.id)
+
   return { id: docRef.id, numeroTicket }
 }
 
@@ -391,6 +395,7 @@ export async function marcarResuelto(solicitud, fotoDespues, comprobante, gastoR
   })
 
   actualizarEstadoTicketPublico(solicitud.numero_ticket, { estado: 'Resuelto', fecha_cierre: fechaCierre })
+  notificarReporteResuelto(solicitud.id)
 
   if (fotoDespues) {
     // Sin "await": la solicitud ya quedó marcada como resuelta. Si Storage no está

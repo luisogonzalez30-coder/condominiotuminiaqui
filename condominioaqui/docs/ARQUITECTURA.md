@@ -521,54 +521,58 @@ Encontró y se corrigió un desborde horizontal de la barra de pestañas en celu
 **Límite:** `AuthProvider` envuelve toda la app, así que un administrador con sesión abierta
 que visite la demo hace su lectura habitual de perfil (1 documento). Un visitante sin sesión, ninguna.
 
-## 14. WhatsApp: Cloud Functions en vez del bot de Render
+## 14. WhatsApp: Vercel, sin Blaze
 
-Detalle operativo y pasos de despliegue en `functions/LEEME.md`. Esto es el porqué.
+Detalle operativo y variables en `bot/LEEME.md`. Esto es el porqué.
 
 **Por qué no el bot de Render.** Era un proceso encendido las 24 horas escuchando Firestore, con un
-auto-ping cada 10 minutos para que Render no lo durmiera, y estaba atado a TuMuniAquí (colección
-`incidencias`, otro proyecto de Firebase, plantillas que decían "Municipalidad de Licantén"). Su
-suspensión del 11-sep dejó a un cliente real sin avisos. Un disparador de Firestore no necesita
-que nada esté encendido: corre cuando algo cambia.
+auto-ping cada 10 minutos, atado a TuMuniAquí (otra colección, otro proyecto de Firebase, plantillas
+de "Municipalidad de Licantén"). Su suspensión del 11-sep dejó a un cliente real sin avisos.
 
-**La decisión de diseño que importa: el libro.** Los disparadores entregan "al menos una vez" (el
-mismo evento puede llegar dos veces) y un fallo puede reintentarse. Por eso cada aviso se RESERVA
-en `avisos_whatsapp/{clave}` dentro de una transacción antes de enviarse. Eso da, con un solo
-mecanismo: idempotencia (nunca dos mensajes por evento), reintentos acotados a 4, y la
-observabilidad que antes daban contadores en memoria. `/salud` se calcula leyendo el libro.
+**Por qué no Cloud Functions.** Se construyó así primero (PR #35) y funciona, pero exige el plan
+Blaze. La decisión es mantener Firebase 100 % en Spark; el bot son funciones serverless de Vercel.
 
-**Qué cambia para ser serverless.**
-- El gasto de IA se escribe y se ESPERA en cada llamada: el trabajo en segundo plano se congela
-  al enviar la respuesta, y el contador "fire-and-forget" del bot habría perdido gasto.
-- Deduplicación, límite de ritmo y memoria de conversación van a Firestore: dos mensajes seguidos
-  pueden caer en instancias distintas.
-- Reintento de eventos: solo para fallos transitorios y solo mientras el evento tenga menos de 2 h;
-  lo demás se descarta con registro. Sin eso un bug se reintentaría durante 7 días.
+**El costo de Spark: no hay disparadores de Firestore.** Nadie se entera solo de que se creó un
+reporte. Dos mecanismos lo reemplazan:
+1. La app llama `POST /api/notificar` tras cada escritura relevante (sin esperar la respuesta; un
+   aviso fallido nunca rompe la operación).
+2. `/api/barrido` recorre los últimos documentos y manda lo que el libro no tenga. Es la red de
+   seguridad de las llamadas perdidas (pestaña cerrada, sin señal, función caída).
 
-**Qué se decidió NO hacer.**
-- Las funciones HTTP no van detrás de un `rewrite` de Hosting. Si `firebase.json` apuntara a
-  funciones aún no desplegadas, `npm run desplegar` (y la vista previa de cada PR) fallarían.
-  Se usan las URL directas de las funciones; migrarlas a `/webhook` y `/ia/**` es un cambio
-  posterior y opcional.
-- El aviso de cobro NO lleva el código de la unidad. Es la credencial del estado de cuenta, y un
-  teléfono mal registrado la filtraría.
+**`/api/notificar` es un endpoint abierto a internet, y se diseñó para ello.** Solo acepta un tipo
+y un ID, jamás un teléfono ni un texto; todo se lee de Firestore. Los avisos del personal exigen ID
+token de Firebase + perfil del mismo condominio, los de cobranza rol ADMINISTRADOR, y el estado que
+afirma el navegador se contrasta con el documento. El único aviso sin sesión (`reporte_creado`) es
+idempotente por el libro. Límite que no se puede cerrar: quien reporta puede escribir cualquier
+teléfono, y ese número recibirá "recibimos tu reporte"; lo acotan el cooldown de las reglas y el
+tope por IP.
+
+**El libro.** Cada aviso se RESERVA en `avisos_whatsapp/{clave}` dentro de una transacción antes de
+enviarse: idempotencia (la llamada de la app y el barrido pueden coincidir), reintentos acotados a
+4 y observabilidad (`/salud` lee el libro). Es lo que permite tener dos vías sin duplicar mensajes.
+
+**Qué cambia por ser serverless.** El gasto de IA se escribe y se ESPERA en cada llamada (lo no
+esperado se congela al responder); deduplicación, ritmo y memoria de conversación viven en
+Firestore (dos mensajes seguidos pueden caer en instancias distintas). La firma de Meta se calcula
+sobre el cuerpo CRUDO: el adaptador lo lee del stream sin tocar `req.body`.
+
+**Se decidió NO hacer.** El aviso de cobro no lleva el código de la unidad (es la credencial). No se
+usa un `rewrite` de Firebase Hosting hacia el bot: la app habla con Vercel directo (`VITE_URL_BOT`).
 
 **Cambios de reglas** (`firestore.rules`): `cuentas_unidad.contacto_whatsapp` opcional con formato
 `+569XXXXXXXX`; `avisos_whatsapp` legible por el administrador de su condominio y no escribible
 desde un navegador; `webhook_vistos`, `limites`, `conversaciones_whatsapp` y `configuracion` sin
-`match` (cerradas del todo, porque las usa solo el servidor con el admin SDK).
+`match` (cerradas; solo las usa el servidor).
 
 ### Cómo se verificó
 
 | Qué | Cómo | Resultado |
 |---|---|---|
-| Lógica y flujos | `npm run probar:funciones`, Firestore real (emulador) | 101 pruebas |
-| Reglas | `npm run probar:reglas` | 138 (17 nuevas) |
-| Disparadores reales | `npm run probar:funciones:e2e`: emulador de Functions + servidor que imita a Meta | 10 de 10 pasos |
-| Que las pruebas muerdan | Mutación: 19 defensas del código rotas de a una | 19 detectadas |
+| Lógica y flujos | `npm run probar:bot`, emulador de Firestore | 143 pruebas |
+| Cableado completo | `npm run probar:bot:e2e`: los `api/*.js` reales por HTTP, emuladores de Firestore y Auth (ID tokens reales), Meta falso | 11 de 11 pasos |
+| Armado de peticiones de la app | `pruebas/notificar.utils.test.mjs` | 7 pruebas |
+| Reglas | `npm run probar:reglas` | ver RETOMAR-AQUI |
 
-**No se verificó:** nada contra Meta real ni contra Firebase de producción; el comportamiento
-exacto de la Graph API (versión, plantillas aprobadas, formato de errores) se asumió de la
-documentación y del bot anterior; la respuesta real de Claude (las pruebas usan un cliente falso,
-así que `strict: true` en las herramientas y el modelo por defecto no se han ejercitado).
-
+**No se verificó:** el entorno real de Vercel (cuerpo crudo, reescrituras, cron), Meta real,
+Firebase de producción, ni la respuesta real de Claude (las pruebas usan un cliente falso: `strict:
+true` y el modelo por defecto no se han ejercitado).

@@ -121,7 +121,7 @@ async function entregar({ db, wa, ahoraMs, registro = console }, aviso) {
     if (esErrorTransitorio(error) && quedanIntentos) {
       await libro.marcar(db, clave, 'fallido_transitorio', { error: detalle })
       registro.warn(`[avisos] ${clave}: falló (${detalle}). Se reintenta.`)
-      throw error // Cloud Functions reintenta el evento con espera creciente
+      throw error // quien llama (la app o el barrido) reintentará: el libro lo deja pasar de nuevo
     }
 
     await libro.marcar(db, clave, 'fallido', { error: detalle })
