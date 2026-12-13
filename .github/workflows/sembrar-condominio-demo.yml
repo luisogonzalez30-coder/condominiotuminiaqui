@@ -1,0 +1,55 @@
+# Siembra el condominio de demostración de CondominioAquí en Firestore real
+# (proyecto condominioaqui-7be45). Se corre a mano: Actions → "Sembrar condominio demo" → Run workflow.
+#
+# Existe porque las sesiones de Claude no tienen la clave de servicio y porque la base
+# estaba vacía: sin ningún condominio, /demo/reportar no abre y el bot no recibe nada.
+#
+# Por defecto SOLO SIMULA (npm run demo, sin --aplicar): marca "aplicar" para escribir de verdad.
+# La clave sale del secreto FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI, se escribe en un archivo
+# del runner (que se borra al terminar) y nunca se imprime.
+#
+# No crea usuarios de acceso (el script lo hace solo en emulador, a propósito).
+name: Sembrar condominio demo
+
+on:
+  workflow_dispatch:
+    inputs:
+      aplicar:
+        description: 'Escribir de verdad en Firestore (desmarcado = solo simula)'
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  sembrar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: condominioaqui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Sembrar
+        env:
+          CUENTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI }}
+          APLICAR: ${{ inputs.aplicar }}
+        run: |
+          set -e
+          if [ "$APLICAR" = "true" ]; then
+            if [ -z "$CUENTA" ]; then echo "::error::Falta el secreto FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI"; exit 1; fi
+            umask 077
+            printf '%s' "$CUENTA" > serviceAccountKey.json
+            trap 'rm -f serviceAccountKey.json' EXIT
+            npm run demo -- --aplicar
+          else
+            npm run demo
+          fi
