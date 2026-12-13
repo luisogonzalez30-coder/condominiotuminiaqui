@@ -31,6 +31,7 @@ const VerPorDentroPage = lazy(() => import('./pages/VerPorDentroPage'))
 // Textos legales: el residente los abre una vez, no en cada reporte. Que no pesen
 // en el bundle del formulario, que es el que se descarga siempre.
 const PrivacidadPage = lazy(() => import('./pages/PrivacidadPage'))
+const PrivacidadGeneralPage = lazy(() => import('./pages/PrivacidadGeneralPage'))
 const TerminosPage = lazy(() => import('./pages/TerminosPage'))
 
 const conSuspenso = (elemento) => (
@@ -161,6 +162,8 @@ function App() {
           {/* Textos legales exigidos por la Ley 21.719 (vigente desde el 1-dic-2026).
               Públicos y sin login a propósito: el residente tiene que poder leerlos ANTES
               de entregar su nombre y su WhatsApp, no después de haberlos entregado. */}
+          {/* Política general del servicio: la URL que se declara en Meta. */}
+          <Route path="/privacidad" element={conSuspenso(<PrivacidadGeneralPage />)} />
           <Route path="/:condominioSlug/privacidad" element={conSuspenso(<PrivacidadPage />)} />
           <Route path="/:condominioSlug/terminos" element={conSuspenso(<TerminosPage />)} />
 
