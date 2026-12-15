@@ -1,4 +1,4 @@
-// Plantillas de WhatsApp de CondominioAquí. Las plantillas se CREAN y APRUEBAN en Meta
+// Plantillas de WhatsApp de Edificia. Las plantillas se CREAN y APRUEBAN en Meta
 // (WhatsApp Manager → Plantillas); acá se declara cómo se llaman y qué variables llevan,
 // para que el código y lo aprobado no se desalineen. El texto de cada una va aparte
 // (TEXTO_EN_META) solo para copiarlo al crearla: lo que vale es lo aprobado en Meta.

@@ -1,4 +1,4 @@
-// Catálogo de categorías de CondominioAquí, para validar lo que devuelve la IA y para
+// Catálogo de categorías de Edificia, para validar lo que devuelve la IA y para
 // poner nombre legible a los avisos. El archivo catalogo.json NO se edita a mano: lo
 // genera scripts/generar-catalogo-funciones.mjs desde src/utils/categorias.js de la app.
 const catalogo = require('../catalogo.json')

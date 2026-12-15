@@ -11,7 +11,7 @@ import TarjetaCobro from '../components/residente/TarjetaCobro'
 import BuscadorReglamento from '../components/reglamento/BuscadorReglamento'
 import DetalleCobroDemo from '../components/demo/DetalleCobroDemo'
 
-// "Ver por dentro": recorrido guiado de CondominioAquí con datos ficticios.
+// "Ver por dentro": recorrido guiado de Edificia con datos ficticios.
 //
 // TODO vive en la memoria de esta pestaña. Esta página y todo lo que importa
 // (datos, utilidades, componentes de presentación) NO tocan Firebase: ninguna
@@ -139,7 +139,7 @@ export default function VerPorDentroPage() {
       <header className="border-b border-borde bg-white">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div>
-            <h1 className="text-base font-bold text-tinta-fuerte">CondominioAquí · {CONDOMINIO_DEMO.nombre}</h1>
+            <h1 className="text-base font-bold text-tinta-fuerte">Edificia · {CONDOMINIO_DEMO.nombre}</h1>
             <p className="text-xs text-tinta-suave">Recorre el sistema como lo usarían tus vecinos y tu administración.</p>
           </div>
           <div role="tablist" className="flex w-full rounded-2xl bg-tinta-fuerte/[0.06] p-1 sm:w-auto">
