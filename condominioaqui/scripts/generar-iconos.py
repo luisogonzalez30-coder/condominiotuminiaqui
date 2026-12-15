@@ -1,4 +1,4 @@
-"""Regenera los íconos de la PWA de CondominioAquí (public/icons/*.png).
+"""Regenera los íconos de la PWA de Edificia (public/icons/*.png).
 
 Dibujo: dos edificios blancos con ventanas, sobre el verde de la marca. Es el
 mismo motivo de la pantalla de carga de la app. Se dibuja al 4x y se reduce para
