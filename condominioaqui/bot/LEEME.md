@@ -47,9 +47,10 @@ catalogo.json       COPIA GENERADA del catálogo de la app (node scripts/generar
   `ADMINISTRADOR`. El estado que afirma el navegador se contrasta con el documento (un reporte no
   resuelto, 409).
 - Tope por IP (30/min) y máximo 50 cobros por llamada.
-- **Límite que no se puede cerrar:** cualquiera puede escribir cualquier teléfono en el formulario
-  de reporte, y esa persona recibirá "recibimos tu reporte". Lo acota el cooldown de 60 s por
-  dispositivo de las reglas de Firestore y el tope por IP. Es el mismo riesgo que tenía el bot anterior.
+- **Teléfonos ajenos:** cualquiera puede escribir un teléfono en el formulario de reporte. Se acota con
+  (1) un tope de avisos por número (3/día) y por condominio (150/día) en `avisos.js`, y (2) App Check
+  (reCAPTCHA v3) en el cliente: poner `VITE_RECAPTCHA_SITE_KEY` y luego **Aplicar** App Check a Firestore
+  en la consola de Firebase. Sin ese último paso, App Check no bloquea nada.
 
 ## El barrido
 
@@ -84,6 +85,8 @@ barrido puede reenviar una vez el aviso de rechazo.
 | `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_LANG` | No | `v23.0` (confirma la vigente en Meta), `es_CL` |
 | `AVISO_CREACION_MAX_HORAS` | No | 24 |
 | `ORIGENES_EXTRA` | No | Orígenes CORS adicionales, separados por coma |
+| `AVISOS_MAX_POR_NUMERO_DIA` | No | 3. Tope de avisos "recibimos tu reporte" por teléfono cada 24 h (0 = sin tope) |
+| `AVISOS_MAX_POR_CONDOMINIO_DIA` | No | 150. Mismo aviso, por condominio cada 24 h (0 = sin tope) |
 
 En Vercel: **Root Directory = `condominioaqui/bot`**, Framework = Other. En GitHub (variable, no
 secreto): `VITE_URL_BOT` = URL base del proyecto en Vercel, **sin barra final y sin `/api`**, y

@@ -31,6 +31,9 @@ function leerConfig(env = process.env) {
     idioma: env.WHATSAPP_TEMPLATE_LANG || 'es_CL',
     urlBase: env.URL_BASE || 'https://condominioaqui-7be45.web.app',
     topeHorasAvisoCreacion: numero(env.AVISO_CREACION_MAX_HORAS, 24),
+    // Anti-abuso del aviso "recibimos tu reporte" (lo dispara un anónimo). 0 = sin tope.
+    avisosMaxPorNumeroDia: numero(env.AVISOS_MAX_POR_NUMERO_DIA, 3),
+    avisosMaxPorCondominioDia: numero(env.AVISOS_MAX_POR_CONDOMINIO_DIA, 150),
     iaModelo: env.IA_MODELO || 'claude-haiku-5-5',
     // El valor por defecto NO es 0: un tope olvidado es un gasto sin techo. 0 = sin tope.
     iaTopeUsd: tope > 0 ? tope : 0,

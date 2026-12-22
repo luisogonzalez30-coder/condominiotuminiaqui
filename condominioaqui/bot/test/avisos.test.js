@@ -143,6 +143,52 @@ describe('aviso de reporte recibido', () => {
   })
 })
 
+describe('tope anti-abuso del aviso "reporte recibido"', () => {
+  it('un mismo número recibe como máximo 3 avisos de reporte por día; el resto se omite y queda anotado', async () => {
+    const wa = waFalso()
+    const m = montar(wa)
+    for (const id of ['t1', 't2', 't3']) assert.equal((await m.alCrearSolicitud(id, solicitud())).resultado, 'enviado')
+    const r = await m.alCrearSolicitud('t4', solicitud())
+    assert.equal(r.resultado, 'omitido')
+    assert.match(r.motivo, /tope diario .* número/)
+    assert.equal(wa.templates.length, 3)
+    assert.equal((await ledger('reporte_creado_t4')).estado, 'omitido')
+  })
+
+  it('otro número no se ve afectado por el tope del primero', async () => {
+    const wa = waFalso()
+    const m = montar(wa)
+    for (const id of ['u1', 'u2', 'u3', 'u4']) await m.alCrearSolicitud(id, solicitud())
+    const r = await m.alCrearSolicitud('u5', solicitud({ contacto_residente: '+56987654321' }))
+    assert.equal(r.resultado, 'enviado')
+  })
+
+  it('tope diario por condominio: protege a un edificio de una inundación con números distintos', async () => {
+    const wa = waFalso()
+    const m = A.crearManejadores({ db, wa, config: { ...config, avisosMaxPorCondominioDia: 2 }, leer, ahora: () => AHORA, registro: silencio })
+    assert.equal((await m.alCrearSolicitud('c1', solicitud({ contacto_residente: '+56911111111' }))).resultado, 'enviado')
+    assert.equal((await m.alCrearSolicitud('c2', solicitud({ contacto_residente: '+56922222222' }))).resultado, 'enviado')
+    const r = await m.alCrearSolicitud('c3', solicitud({ contacto_residente: '+56933333333' }))
+    assert.equal(r.resultado, 'omitido')
+    assert.match(r.motivo, /condominio/)
+  })
+
+  it('el tope no alcanza a los avisos de cobranza ni de resolución (los origina el personal)', async () => {
+    const wa = waFalso()
+    const m = A.crearManejadores({ db, wa, config: { ...config, avisosMaxPorNumeroDia: 1 }, leer, ahora: () => AHORA, registro: silencio })
+    await m.alCrearSolicitud('d1', solicitud())
+    for (const id of ['K7M2XQ9P4R3T_2026-10', 'K7M2XQ9P4R3T_2026-11', 'K7M2XQ9P4R3T_2026-12']) {
+      assert.equal((await m.alCrearCobro(id, cobro({ periodo: id.slice(13) }))).resultado, 'enviado')
+    }
+  })
+
+  it('0 desactiva el tope', async () => {
+    const wa = waFalso()
+    const m = A.crearManejadores({ db, wa, config: { ...config, avisosMaxPorNumeroDia: 0, avisosMaxPorCondominioDia: 0 }, leer, ahora: () => AHORA, registro: silencio })
+    for (const id of ['z1', 'z2', 'z3', 'z4', 'z5']) assert.equal((await m.alCrearSolicitud(id, solicitud())).resultado, 'enviado')
+  })
+})
+
 describe('aviso de reporte resuelto', () => {
   it('envía una sola vez cuando pasa a Resuelto', async () => {
     const wa = waFalso()
