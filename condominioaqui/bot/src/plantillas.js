@@ -32,8 +32,8 @@ const PLANTILLAS = {
     nombre: 'ca_cobro_emitido',
     variables: ['condominio', 'período', 'unidad', 'monto', 'vencimiento', 'enlace de la cuenta'],
     textoEnMeta:
-      'Aviso de {{1}}: ya está disponible el gasto común de {{2}} para {{3}} por {{4}}, con vencimiento ' +
-      'el {{5}}. Revisa tu estado de cuenta y cómo pagar en {{6}}. Gracias.',
+      'Aviso de {{1}}: se emitió el cobro del gasto común de {{2}} correspondiente a {{3}}. Monto: {{4}}. ' +
+      'Vencimiento: {{5}}. Detalle de este cobro en {{6}}. Mensaje automático de tu cuenta.',
   },
   comprobanteAprobado: {
     nombre: 'ca_comprobante_aprobado',
