@@ -103,7 +103,7 @@ export default function ReglamentoAdminPage() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-borde bg-white/85 backdrop-blur-md">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <EncabezadoCondominio condominio={condominio} tituloDefecto="Reglamento" />
+          <EncabezadoCondominio condominio={condominio} tituloDefecto="Reglamento" conSelector />
           <Link to="/panel" className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-tinta hover:bg-tinta-fuerte/5">
             <ChevronLeft size={16} /> Volver al panel
           </Link>

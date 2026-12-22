@@ -576,3 +576,58 @@ desde un navegador; `webhook_vistos`, `limites`, `conversaciones_whatsapp` y `co
 **No se verificó:** el entorno real de Vercel (cuerpo crudo, reescrituras, cron), Meta real,
 Firebase de producción, ni la respuesta real de Claude (las pruebas usan un cliente falso: `strict:
 true` y el modelo por defecto no se han ejercitado).
+
+## 15. Varios edificios por administrador
+
+Un administrador de condominios maneja entre 5 y 15 comunidades. Hasta ahora un perfil
+(`usuarios_condominio/{uid}`) tenía UN `condominio_id`, así que habría necesitado una cuenta por edificio.
+
+**El modelo.** El perfil gana un campo opcional `condominios_ids` (lista de edificios, que incluye su
+`condominio_id`). Sin ese campo todo funciona como antes: Comité, Conserjería y los administradores
+anteriores no cambian. El rol sigue siendo del perfil: un administrador lo es en todos sus edificios.
+
+**Una sola función decide pertenencia.** `esDelMismoCondominio()` de `firestore.rules` ahora pregunta
+"¿este edificio está en `condominiosDelUsuario()`?". Las demás reglas ya pasaban por ella; las cuatro
+que comparaban directo contra `perfilUsuario().condominio_id` (crear usuario, personal, unidad y cobro)
+se cambiaron para usarla. Lo mismo hace el servidor: `bot/src/acceso.js` espeja la función, y
+`/api/notificar` la usa en vez de comparar con el edificio de origen.
+
+**La lista es la llave, así que ningún navegador la escribe.** Si un cliente pudiera tocar
+`condominios_ids`, un administrador podría darse la comunidad de otro cliente, o crear un Comité con
+esa lista, iniciar sesión con la clave que él puso y leerla. Por eso:
+- crear un perfil exige `hasOnly([...campos conocidos])` (sin `condominios_ids`);
+- editar un perfil solo admite `nombre`, `area` y `telefono` (antes admitía cualquier campo, incluidos
+  `rol` y `condominio_id`);
+- `condominios` sigue sin escritura desde un cliente.
+
+**Alta de un edificio: `POST /api/condominios`** (`bot/src/condominios.js`). Verifica el token de
+Firebase, exige rol ADMINISTRADOR, valida y arma el documento (no copia campos que no conoce) y, en
+UNA transacción, crea `condominios/{id}` (falla si ya existe: nunca pisa) y agrega el id a la lista del
+perfil. Topes: 30 edificios por administrador, 10 altas por hora por administrador, 30 llamadas por
+hora por IP, 3.000 unidades por edificio. El script `npm run alta` hace lo mismo por consola y ahora
+suma el edificio a un administrador que ya tenía otros.
+
+**La app.** `AuthContext` expone `perfil.condominio_id` = el edificio ACTIVO (se recuerda en
+localStorage solo como preferencia y se descarta si ya no es suyo), así que todas las pantallas
+existentes trabajan sobre el edificio elegido sin cambios. `RutaProtegida` remonta la pantalla al
+cambiar de edificio (nada del anterior queda en memoria). `SelectorCondominio` va en la cabecera de las
+4 pantallas del administrador, con "Agregar edificio" (`ModalNuevoEdificio`).
+
+### Cómo se verificó
+
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Reglas | `npm run probar:reglas` (`pruebas/multi-edificio.test.mjs`) | 22 nuevas, 160 en total |
+| Que las reglas muerdan | 4 mutaciones (sin `hasOnly`, update sin límite, ignorar la lista, pertenencia siempre cierta) | 4 de 4 detectadas |
+| Servidor | `npm run probar:bot` (`condominios.test.js`, 4 casos nuevos en `notificar.test.js`) | 174 pruebas |
+| Que el servidor muerda | 5 mutaciones (acceso, notificar, rol, pisar edificio, lista) | 5 de 5 detectadas |
+| Interfaz | `npm run probar:ui`: emuladores con las reglas reales + endpoint real + navegador | 9 de 9 pasos |
+
+La prueba de interfaz encontró un error real que las demás no veían: tras crear un edificio, la app
+validaba el cambio contra la lista vieja y no pasaba al nuevo.
+
+**Límites.** El rol es global del perfil (no hay "administrador del edificio A y solo Comité del B").
+Comité y Conserjería siguen con un edificio. No hay vista consolidada de los N edificios (cada uno se
+mira por separado). El alta requiere `VITE_URL_BOT`; sin él, el botón no aparece. Cambiar de edificio
+no verifica que el edificio siga existiendo hasta que carga su documento.
+

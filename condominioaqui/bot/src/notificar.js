@@ -24,6 +24,7 @@
 // con el bot anterior. Lo acotan el enfriamiento de 60 s por dispositivo de firestore.rules y
 // el tope por IP de este endpoint; solo se cierra del todo con un código de verificación.
 
+const { tieneAcceso } = require('./acceso')
 const crypto = require('crypto')
 const { consumirCupo } = require('./limites')
 const { cabecerasCors } = require('./rutas-ia')
@@ -106,7 +107,7 @@ function crearNotificador({ db, auth, avisos, permitidos, registro = console, ah
       const snap = await db.collection('solicitudes').doc(cuerpo.id).get()
       if (!snap.exists) return json(404, { error: 'No existe' })
       const despues = snap.data()
-      if (despues.condominio_id !== perfil.condominio_id) return json(403, { error: 'Es de otro condominio' })
+      if (!tieneAcceso(perfil, despues.condominio_id)) return json(403, { error: 'Es de otro condominio' })
       // La verdad es el documento, no lo que diga el navegador.
       if (despues.estado !== 'Resuelto') return json(409, { resultado: 'no_resuelto' })
       return conReintentoDiferido(async () =>
@@ -126,7 +127,7 @@ function crearNotificador({ db, auth, avisos, permitidos, registro = console, ah
       let pendiente = false
       for (const id of ids) {
         const snap = await db.collection('gastos_comunes').doc(id).get()
-        if (!snap.exists || snap.data().condominio_id !== perfil.condominio_id) {
+        if (!snap.exists || !tieneAcceso(perfil, snap.data().condominio_id)) {
           conteo.ignorado = (conteo.ignorado || 0) + 1
           continue
         }
@@ -146,7 +147,7 @@ function crearNotificador({ db, auth, avisos, permitidos, registro = console, ah
     const snap = await db.collection('gastos_comunes').doc(cuerpo.id).get()
     if (!snap.exists) return json(404, { error: 'No existe' })
     const despues = snap.data()
-    if (despues.condominio_id !== perfil.condominio_id) return json(403, { error: 'Es de otro condominio' })
+    if (!tieneAcceso(perfil, despues.condominio_id)) return json(403, { error: 'Es de otro condominio' })
     const antes = revisionPrevia(despues)
     if (!antes) return json(409, { resultado: 'sin_revision' })
     return conReintentoDiferido(async () => resultadoDe(await avisos.alActualizarCobro(cuerpo.id, antes, despues)))

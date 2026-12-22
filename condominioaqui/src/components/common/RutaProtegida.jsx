@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Spinner from './Spinner'
@@ -28,5 +29,7 @@ export default function RutaProtegida({ children, rolesPermitidos = null }) {
    )
   }
 
-  return children
+  // `key` = edificio activo: al cambiar de edificio, la pantalla entera se vuelve a montar. Así no
+  // queda en memoria ni una lista, ni un formulario a medias, ni una suscripción del edificio anterior.
+  return <Fragment key={perfil.condominio_id}>{children}</Fragment>
 }

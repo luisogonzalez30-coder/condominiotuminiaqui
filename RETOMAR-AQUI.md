@@ -125,6 +125,17 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 22-dic-2026: varios edificios por administrador (PR aparte de la carga masiva)
+
+- Un administrador puede tener varios edificios con un solo login: selector en la cabecera del panel
+  y "Agregar edificio" (formulario → `POST /api/condominios`). Detalle y porqué en `ARQUITECTURA.md` §15.
+- La lista `condominios_ids` del perfil es la llave de las reglas: **ningún navegador la escribe**
+  (la escribe el servidor o `npm run alta`). Se cerraron además dos huecos que esa lista habría abierto
+  (crear un perfil con campos libres, y editar `rol`/`condominio_id` de un perfil).
+- Verificado: reglas 160 (4/4 mutaciones), bot 174 (5/5 mutaciones), interfaz 9/9 en navegador real.
+- **Pendiente**: carga masiva de residentes/teléfonos (otro PR), App Check, Vercel Pro. **Antes de
+  usarlo con un cliente real hay que republicar `firestore.rules`** (cambiaron).
+
 ### 11-dic-2026: el bot de WhatsApp de CondominioAquí, en Vercel (Firebase sigue en Spark)
 
 - Código en `condominioaqui/bot/` (funciones serverless de Vercel, **sin Render, sin Cloud Functions,

@@ -10,6 +10,7 @@ const { crearWebhook } = require('./webhook')
 const { crearIa } = require('./ia')
 const { crearManejadorIa, origenesPermitidos } = require('./rutas-ia')
 const { crearNotificador } = require('./notificar')
+const { crearAltaCondominio } = require('./condominios')
 const { crearBarrido } = require('./barrido')
 const { diagnostico } = require('./salud')
 const { aPeticion, responder, json } = require('./http')
@@ -21,6 +22,7 @@ const REQUISITOS = {
   ia: [...REQUERIDAS.base],
   salud: [...REQUERIDAS.base],
   notificar: [...REQUERIDAS.base, ...REQUERIDAS.envio],
+  condominios: [...REQUERIDAS.base],
   barrido: [...REQUERIDAS.base, ...REQUERIDAS.envio],
 }
 
@@ -56,6 +58,7 @@ function construir(env = process.env) {
       webhook: crearWebhook({ db, wa, ia, config }).manejar,
       ia: crearManejadorIa({ db, ia, permitidos }),
       notificar: crearNotificador({ db, auth, avisos, permitidos }),
+      condominios: crearAltaCondominio({ db, auth, permitidos }),
       barrido: crearBarrido({ db, avisos, config }).manejar,
       salud: async () => {
         const informe = await diagnostico(db)
