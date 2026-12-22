@@ -3,6 +3,7 @@
 // (facilita cambiar de proyecto de Firebase o mockear en tests).
 
 import { initializeApp, getApps } from 'firebase/app'
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
 import { connectFirestoreEmulator, getFirestore } from 'firebase/firestore'
 import { connectStorageEmulator, getStorage } from 'firebase/storage'
 import { connectAuthEmulator, getAuth } from 'firebase/auth'
@@ -34,6 +35,20 @@ if (camposFaltantes.length > 0) {
 }
 
 const app = initializeApp(firebaseConfig)
+
+// App Check (anti-abuso): demuestra a Firestore que la petición viene de ESTA app y no de un
+// script que llama a la API pública con la clave del bundle. Es lo que frena que alguien cree
+// reportes en masa con teléfonos ajenos. Solo se activa si hay clave de reCAPTCHA v3 (variable
+// VITE_RECAPTCHA_SITE_KEY); sin ella la app funciona igual, sin protección. OJO: no protege
+// nada hasta que se pulse "Aplicar" (enforcement) para Firestore en Firebase → App Check.
+const claveRecaptcha = import.meta.env.VITE_RECAPTCHA_SITE_KEY
+if (claveRecaptcha && typeof window !== 'undefined') {
+  try {
+    initializeAppCheck(app, { provider: new ReCaptchaV3Provider(claveRecaptcha), isTokenAutoRefreshEnabled: true })
+  } catch (error) {
+    console.warn('[firebase.js] No se pudo iniciar App Check:', error?.message || error)
+  }
+}
 
 // Instancias únicas (singleton) que se importan en el resto de la app.
 export const db = getFirestore(app)

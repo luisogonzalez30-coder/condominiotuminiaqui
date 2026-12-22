@@ -32,6 +32,9 @@ const {
 
 // ───────────────────────── Decisiones (puras) ─────────────────────────
 
+const crypto = require('crypto')
+const { consumirCupo } = require('./limites')
+
 const omitir = (motivo) => ({ accion: 'omitir', motivo })
 const enviar = (para) => ({ accion: 'enviar', para })
 
@@ -80,7 +83,13 @@ function decidirComprobante(antes, despues, unidad) {
 
 // ───────────────────────── Entrega ─────────────────────────
 
-async function entregar({ db, wa, ahoraMs, registro = console }, aviso) {
+async function omitirPorTope(db, clave, motivo, registro) {
+  await libro.marcar(db, clave, 'omitido', { motivo })
+  registro.warn(`[avisos] ${clave}: omitido (${motivo}).`)
+  return { resultado: 'omitido', motivo }
+}
+
+async function entregar({ db, wa, ahoraMs, registro = console, topes = null }, aviso) {
   const { clave, tipo, ref, condominioId, decision, plantilla, parametros } = aviso
 
   const reserva = await libro.reservar(
@@ -103,6 +112,21 @@ async function entregar({ db, wa, ahoraMs, registro = console }, aviso) {
     await libro.marcar(db, clave, 'omitido', { motivo: decision.motivo })
     registro.log(`[avisos] ${clave}: omitido (${decision.motivo}).`)
     return { resultado: 'omitido', motivo: decision.motivo }
+  }
+
+  // Tope anti-abuso SOLO para el aviso que dispara un anónimo (reporte_creado): cualquiera puede
+  // escribir el teléfono de otra persona en el formulario, así que sin esto el bot sería un
+  // generador de mensajes no pedidos (costo y riesgo de que Meta baje la calidad del número).
+  // Los avisos de cobranza y resolución nacen de acciones del personal autenticado.
+  // Se cuenta una vez por reporte (primer intento), no por cada reintento de un mismo envío.
+  if (tipo === 'reporte_creado' && topes && reserva.intento === 1) {
+    const hash = crypto.createHash('sha256').update(String(decision.para)).digest('hex').slice(0, 24)
+    const porNumero = topes.porNumeroDia > 0 ? await consumirCupo(db, `aviso_num_${hash}`, topes.porNumeroDia, 86_400, ahoraMs) : { permitido: true }
+    if (!porNumero.permitido) return omitirPorTope(db, clave, 'tope diario de avisos para este número', registro)
+    const porCondominio = topes.porCondominioDia > 0 && condominioId
+      ? await consumirCupo(db, `aviso_cond_${condominioId}`, topes.porCondominioDia, 86_400, ahoraMs)
+      : { permitido: true }
+    if (!porCondominio.permitido) return omitirPorTope(db, clave, 'tope diario de avisos del condominio', registro)
   }
 
   try {
@@ -135,7 +159,8 @@ async function entregar({ db, wa, ahoraMs, registro = console }, aviso) {
 // `leer` = { condominio(id), unidad(codigo) }: lecturas a Firestore, inyectadas para poder
 // probar la lógica sin una base de datos.
 function crearManejadores({ db, wa, config, leer, ahora = () => Date.now(), registro = console }) {
-  const ctx = () => ({ db, wa, ahoraMs: ahora(), registro })
+  const topes = { porNumeroDia: config.avisosMaxPorNumeroDia ?? 3, porCondominioDia: config.avisosMaxPorCondominioDia ?? 150 }
+  const ctx = () => ({ db, wa, ahoraMs: ahora(), registro, topes })
   const nombreDe = async (id) => (await leer.condominio(id))?.nombre || id
 
   return {

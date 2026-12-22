@@ -73,7 +73,9 @@ jobs:
       - name: Preparar Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # 22 y no 20: la acción de publicación ejecuta `npx firebase-tools@latest`, y desde
+          # la 16.0 esa herramienta exige Node >= 22 (con 20 falla "Publicar ..." con exit 1).
+          node-version: 22
           cache: npm
           cache-dependency-path: condominioaqui/package-lock.json
 
@@ -197,6 +199,7 @@ jobs:
           # URL de las funciones de IA (la `ia` que imprime `firebase deploy`). Variable, no secreto.
           # Sin ella la IA queda apagada en la app y todo funciona igual.
           VITE_URL_BOT: ${{ vars.VITE_URL_BOT }}
+          VITE_RECAPTCHA_SITE_KEY: ${{ vars.VITE_RECAPTCHA_SITE_KEY }}
         run: npm run build
 
       - name: Comprobar que el build no salió vacío
