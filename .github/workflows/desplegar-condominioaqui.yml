@@ -73,7 +73,9 @@ jobs:
       - name: Preparar Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # 22 y no 20: la acción de publicación ejecuta `npx firebase-tools@latest`, y desde
+          # la 16.0 esa herramienta exige Node >= 22 (con 20 falla "Publicar ..." con exit 1).
+          node-version: 22
           cache: npm
           cache-dependency-path: condominioaqui/package-lock.json
 
