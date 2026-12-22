@@ -143,23 +143,33 @@ try {
   cuentaNueva = true
 }
 
-// Si el correo ya es perfil de OTRO condominio, no se le cambia de lugar.
-const perfilPrevio = await db.collection('usuarios_condominio').doc(cuenta.uid).get()
-if (perfilPrevio.exists && perfilPrevio.data().condominio_id !== id) {
-  salir(`Ese correo ya administra el condominio "${perfilPrevio.data().condominio_id}". Usa otro correo.`)
+// Si el correo ya es administrador de otro edificio, este se SUMA a su lista (un administrador puede
+// tener varios; ver `condominios_ids` en firestore.rules). Cualquier otro rol no se toca: no se
+// convierte a un Comité o Conserje en administrador por correo.
+const refPerfil = db.collection('usuarios_condominio').doc(cuenta.uid)
+const perfilPrevio = await refPerfil.get()
+if (perfilPrevio.exists && perfilPrevio.data().rol !== 'ADMINISTRADOR') {
+  salir(`Ese correo ya existe con el rol ${perfilPrevio.data().rol} en "${perfilPrevio.data().condominio_id}". Usa otro correo.`)
 }
 
 const lote = db.batch()
 lote.set(refCondominio, { ...CONFIGURACION, fecha_creacion: admin.firestore.FieldValue.serverTimestamp() })
-lote.set(db.collection('usuarios_condominio').doc(cuenta.uid), {
-  nombre: nombreAdmin,
-  correo: correoAdmin,
-  rol: 'ADMINISTRADOR',
-  area: 'todos',
-  telefono: '',
-  condominio_id: id,
-  fecha_creacion: admin.firestore.FieldValue.serverTimestamp(),
-})
+if (perfilPrevio.exists) {
+  const previo = perfilPrevio.data()
+  const lista = [...new Set([previo.condominio_id, ...(Array.isArray(previo.condominios_ids) ? previo.condominios_ids : []), id])]
+  lote.update(refPerfil, { condominios_ids: lista })
+  console.log(`! ${correoAdmin} ya administraba ${lista.length - 1} edificio(s); este se suma a su lista.`)
+} else {
+  lote.set(refPerfil, {
+    nombre: nombreAdmin,
+    correo: correoAdmin,
+    rol: 'ADMINISTRADOR',
+    area: 'todos',
+    telefono: '',
+    condominio_id: id,
+    fecha_creacion: admin.firestore.FieldValue.serverTimestamp(),
+  })
+}
 await lote.commit()
 console.log('✓ condominio y Administrador creados')
 

@@ -14,6 +14,7 @@ llamada haya perdido.
 | `/api/webhook` (también `/webhook`) | `api/webhook.js` | Meta: el residente escribe y recibe estado por ticket, "mis reportes", IA o menú de botones |
 | `/api/notificar` | `api/notificar.js` | La app lo llama tras crear/resolver un reporte, emitir cobros, revisar un comprobante |
 | `/api/barrido` | `api/barrido.js` | Red de seguridad: recorre lo reciente y manda lo que faltó. Requiere `CRON_SECRET` |
+| `/api/condominios` | `api/condominios.js` | Un administrador da de alta un edificio y se lo agrega a su lista (`condominios_ids`). Requiere ID token y rol ADMINISTRADOR. No usa WhatsApp |
 | `/api/ia` (`/ia/estado`, `/ia/clasificar`, `/ia/duplicado`, `/ia/resumen`) | `api/ia.js` | IA para el formulario de la app |
 | `/api/salud` (también `/salud`) | `api/salud.js` | Estado de los envíos, calculado desde el libro. 503 si algo anda mal |
 
@@ -27,6 +28,8 @@ src/firebase.js     Admin SDK desde FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI (JSO
 src/http.js         adaptador Node req/res ↔ { codigo, cuerpo, cabeceras } (cuerpo CRUDO para la firma)
 src/avisos.js       DECISIONES puras (¿se avisa?) + una sola función de ENTREGA para los 5 avisos
 src/notificar.js    /api/notificar: autenticación, pertenencia al condominio, estado real del documento
+src/acceso.js       qué edificios tiene un perfil (espejo de las reglas de Firestore)
+src/condominios.js  /api/condominios: validación y alta transaccional de un edificio
 src/barrido.js      /api/barrido: ventana de tiempo, reusa el libro para no duplicar
 src/libro.js        avisos_whatsapp/{clave}: idempotencia, reintentos acotados y observabilidad
 src/limites.js      deduplicación de webhooks y topes de ritmo, en Firestore

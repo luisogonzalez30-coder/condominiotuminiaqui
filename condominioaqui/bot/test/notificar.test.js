@@ -10,7 +10,7 @@ const { db, projectId } = iniciarDb('notificar')
 
 const AHORA = Date.parse('2026-12-11T15:00:00Z')
 const config = { urlBase: 'https://condominioaqui-7be45.web.app', topeHorasAvisoCreacion: 24 }
-const TOKENS = { 'tok-admin': 'admin', 'tok-comite': 'comite', 'tok-conserje': 'conserje', 'tok-otro': 'adminOtro', 'tok-sinperfil': 'fantasma' }
+const TOKENS = { 'tok-admin': 'admin', 'tok-comite': 'comite', 'tok-conserje': 'conserje', 'tok-otro': 'adminOtro', 'tok-sinperfil': 'fantasma', 'tok-varios': 'adminVarios' }
 const auth = { verifyIdToken: async (t) => { if (!TOKENS[t]) throw new Error('token inválido'); return { uid: TOKENS[t] } } }
 const leer = {
   condominio: async (id) => (await db.collection('condominios').doc(id).get()).data(),
@@ -54,9 +54,45 @@ beforeEach(async () => {
   await set('usuarios_condominio/comite', { rol: 'COMITE', condominio_id: 'parque-demo' })
   await set('usuarios_condominio/conserje', { rol: 'CONSERJERIA', condominio_id: 'parque-demo' })
   await set('usuarios_condominio/adminOtro', { rol: 'ADMINISTRADOR', condominio_id: 'otro' })
+  // Administrador de dos edificios: el de origen y 'otro' (que aquí es de OTRO cliente solo para adminOtro).
+  await set('usuarios_condominio/adminVarios', { rol: 'ADMINISTRADOR', condominio_id: 'edificio-1', condominios_ids: ['edificio-1', 'parque-demo'] })
   await set('cuentas_unidad/K7M2XQ9P4R3T', { condominio_id: 'parque-demo', activa: true, contacto_whatsapp: '+56911112222' })
   await set('cuentas_unidad/H4N8WZ3C6D2F', { condominio_id: 'parque-demo', activa: true })
   await set('cuentas_unidad/M3K6N9Q2S5U8', { condominio_id: 'otro', activa: true, contacto_whatsapp: '+56933334444' })
+})
+
+describe('administrador con varios edificios', () => {
+  it('avisa la resolución de un reporte de CUALQUIERA de sus edificios', async () => {
+    await db.doc(`solicitudes/${ID_SOL}`).set(solicitud({ estado: 'Resuelto', fecha_cierre: new Date(AHORA) }))
+    const { wa, manejar } = montar()
+    const r = await manejar(peticion({ cuerpo: { tipo: 'reporte_resuelto', id: ID_SOL }, token: 'tok-varios' }))
+    assert.equal(r.codigo, 200)
+    assert.equal(wa.templates.length, 1)
+  })
+
+  it('no avisa un reporte de un edificio que NO está en su lista', async () => {
+    await db.doc(`solicitudes/${ID_SOL}`).set(solicitud({ condominio_id: 'otro', estado: 'Resuelto', fecha_cierre: new Date(AHORA) }))
+    const { wa, manejar } = montar()
+    const r = await manejar(peticion({ cuerpo: { tipo: 'reporte_resuelto', id: ID_SOL }, token: 'tok-varios' }))
+    assert.equal(r.codigo, 403)
+    assert.equal(wa.templates.length, 0)
+  })
+
+  it('cobros: ignora los de edificios fuera de su lista, avisa los de los suyos', async () => {
+    await db.doc(`gastos_comunes/${COBRO_A}`).set(cobro())
+    await db.doc(`gastos_comunes/${COBRO_X}`).set(cobro({ condominio_id: 'otro', codigo_unidad: 'M3K6N9Q2S5U8' }))
+    const { wa, manejar } = montar()
+    const r = await manejar(peticion({ cuerpo: { tipo: 'cobros_emitidos', ids: [COBRO_A, COBRO_X] }, token: 'tok-varios' }))
+    assert.equal(r.codigo, 200)
+    assert.deepEqual(r.cuerpo.resultado, { enviado: 1, ignorado: 1 })
+    assert.equal(wa.templates.length, 1)
+  })
+
+  it('un perfil sin lista sigue limitado a su único edificio', async () => {
+    await db.doc(`solicitudes/${ID_SOL}`).set(solicitud({ condominio_id: 'edificio-1', estado: 'Resuelto', fecha_cierre: new Date(AHORA) }))
+    const { manejar } = montar()
+    assert.equal((await manejar(peticion({ cuerpo: { tipo: 'reporte_resuelto', id: ID_SOL }, token: 'tok-admin' }))).codigo, 403)
+  })
 })
 
 describe('reporte_creado: el único aviso que puede pedir un residente sin cuenta', () => {

@@ -21,10 +21,21 @@ service cloud.firestore {
       return esUsuarioAutenticado() && perfilUsuario().rol == 'ADMINISTRADOR';
     }
 
-    // Multi-tenant: el usuario solo puede operar sobre datos de SU PROPIA
-    // condominio, sin importar su rol.
+    // Edificios a los que tiene acceso el usuario. Un perfil normal (Comité, Conserjería, y los
+    // administradores anteriores a esta función) tiene UNO: `condominio_id`. Un administrador de
+    // varias comunidades además trae `condominios_ids` (lista que incluye su `condominio_id`).
+    //
+    // Esa lista es la llave de todo lo demás, así que NINGÚN cliente puede escribirla: ni al crear
+    // un perfil ni al editarlo (ver usuarios_condominio abajo). Solo la escribe el servidor con el
+    // Admin SDK (api/condominios del bot, o scripts/crear-condominio.mjs).
+    function condominiosDelUsuario() {
+      return perfilUsuario().get('condominios_ids', [perfilUsuario().condominio_id]);
+    }
+
+    // Multi-tenant: el usuario solo puede operar sobre datos de SUS edificios, sin importar su
+    // rol. Es la única función que decide pertenencia: todas las reglas pasan por acá.
     function esDelMismoCondominio(condominioId) {
-      return esUsuarioAutenticado() && perfilUsuario().condominio_id == condominioId;
+      return esUsuarioAutenticado() && condominioId in condominiosDelUsuario();
     }
 
     // Un Jefe de Area solo puede gestionar solicitudes de SU propio
@@ -406,11 +417,24 @@ service cloud.firestore {
       // No se permite crear otro ADMINISTRADOR desde esta vía (solo COMITE
       // o CONSERJERIA) — evita que la UI de autogestión sirva para autoescalar privilegios;
       // crear otro Administrador sigue siendo una acción manual desde la consola.
+      //
+      // Con varios edificios, "el mismo condominio" es CUALQUIERA de los suyos. Y `hasOnly` es
+      // esencial: sin él, un administrador podría crear un Comité con `condominios_ids` de OTRO
+      // cliente, iniciar sesión con la contraseña que él mismo puso y leer esa comunidad.
       allow create: if esAdministrador()
-                      && request.resource.data.condominio_id == perfilUsuario().condominio_id
+                      && esDelMismoCondominio(request.resource.data.condominio_id)
+                      && request.resource.data.keys().hasOnly([
+                           'nombre', 'correo', 'rol', 'area', 'telefono', 'condominio_id', 'fecha_creacion'
+                         ])
                       && request.resource.data.rol in ['COMITE', 'CONSERJERIA'];
 
-      allow update, delete: if esAdministrador() && esDelMismoCondominio(resource.data.condominio_id);
+      // Solo datos de contacto. Cambiar `rol`, `condominio_id` o `condominios_ids` de un perfil
+      // (propio o ajeno) abriría la puerta a otro edificio, así que eso queda para el servidor.
+      allow update: if esAdministrador() && esDelMismoCondominio(resource.data.condominio_id)
+                      && request.resource.data.diff(resource.data).affectedKeys()
+                           .hasOnly(['nombre', 'area', 'telefono']);
+
+      allow delete: if esAdministrador() && esDelMismoCondominio(resource.data.condominio_id);
     }
 
     // --- Trabajadores (roster de asistencia por area) ---
@@ -421,7 +445,7 @@ service cloud.firestore {
       allow read: if esDelMismoCondominio(resource.data.condominio_id);
 
       allow create: if esUsuarioAutenticado()
-                      && request.resource.data.condominio_id == perfilUsuario().condominio_id
+                      && esDelMismoCondominio(request.resource.data.condominio_id)
                       && (perfilUsuario().rol == 'ADMINISTRADOR' ||
                           (perfilUsuario().rol == 'COMITE' &&
                             perfilUsuario().area == request.resource.data.area));
@@ -586,7 +610,7 @@ service cloud.firestore {
                       request.resource.data.keys().hasAll([
                         'condominio_id', 'torre', 'unidad', 'etiqueta', 'activa', 'creada_en', 'creada_por'
                       ]) &&
-                      request.resource.data.condominio_id == perfilUsuario().condominio_id &&
+                      esDelMismoCondominio(request.resource.data.condominio_id) &&
                       request.resource.data.torre is string &&
                       request.resource.data.torre.size() > 0 && request.resource.data.torre.size() <= 60 &&
                       request.resource.data.unidad is string &&
@@ -621,7 +645,7 @@ service cloud.firestore {
       // esto, quien conociera un código ajeno podría cargarle cobros a otra
       // comunidad. Un cobro nace Pendiente, firmado y fechado por el servidor.
       allow create: if esAdministrador() &&
-                      request.resource.data.condominio_id == perfilUsuario().condominio_id &&
+                      esDelMismoCondominio(request.resource.data.condominio_id) &&
                       get(/databases/$(database)/documents/cuentas_unidad/$(cobroId[0:12])).data.condominio_id ==
                         request.resource.data.condominio_id &&
                       cobroValido(request.resource.data, cobroId) &&
