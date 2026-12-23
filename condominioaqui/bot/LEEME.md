@@ -111,9 +111,9 @@ Editar una plantilla aprobada reinicia su revisión y los envíos fallan (error 
 
 ## Avisos de cobranza
 
-Solo salen si la unidad tiene `cuentas_unidad/{código}.contacto_whatsapp` (`+569XXXXXXXX`). Aún no
-hay pantalla para cargarlo (consola de Firebase). Sin él quedan en el libro como `omitido`. Cuida
-el consentimiento. El enlace del aviso **no lleva el código** de la unidad (es la credencial).
+Solo salen si la unidad tiene `cuentas_unidad/{código}.contacto_whatsapp` (`+569XXXXXXXX`). Se carga
+desde el panel: Gastos comunes → Unidades y códigos → **Cargar teléfonos** (planilla CSV; ver
+`ARQUITECTURA.md` §16). Sin él quedan en el libro como `omitido`. Cuida el consentimiento. El enlace del aviso **no lleva el código** de la unidad (es la credencial).
 
 ## Limpieza opcional: TTL de Firestore
 

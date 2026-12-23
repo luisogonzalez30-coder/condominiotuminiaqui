@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Copy, KeyRound, MessageCircle, Power, Search, ShieldAlert } from 'lucide-react'
+import { Copy, KeyRound, MessageCircle, Phone, Power, Search, ShieldAlert, Upload } from 'lucide-react'
 import { cambiarActividadUnidad, generarCodigosFaltantes, unidadesSinCodigo } from '../../services/gastosComunesService'
 import { formatearCodigo } from '../../utils/codigoUnidad'
 import { enlaceDeCuenta } from '../../utils/gastosComunes'
 import { descargarCsv } from '../../utils/descargarCsv'
+import { formatearWhatsapp } from '../../utils/telefono'
 import Boton from '../common/Boton'
+import ModalCargaResidentes from './ModalCargaResidentes'
 
 // Los códigos de acceso: uno por unidad, que el administrador le entrega a cada
 // propietario o arrendatario. El código ES la llave del estado de cuenta (ver
@@ -29,9 +31,11 @@ export default function PanelUnidades({ condominio, unidades, uid }) {
   const [verInactivas, setVerInactivas] = useState(false)
   const [aviso, setAviso] = useState(null)
   const [error, setError] = useState(null)
+  const [cargando, setCargando] = useState(false)
 
   const faltantes = useMemo(() => unidadesSinCodigo(condominio, unidades), [condominio, unidades])
   const activas = unidades.filter((u) => u.activa).length
+  const conTelefono = unidades.filter((u) => u.activa && u.contacto_whatsapp).length
 
   const visibles = useMemo(() => {
     const texto = busqueda.trim().toLowerCase()
@@ -98,6 +102,7 @@ export default function PanelUnidades({ condominio, unidades, uid }) {
         <p className="text-sm text-tinta-suave">
           <strong className="text-tinta-fuerte">{activas}</strong> unidades con código activo
           {faltantes.length > 0 && <> · <strong className="text-estado-critico">{faltantes.length}</strong> sin código</>}
+          {activas > 0 && <> · <strong className="text-tinta-fuerte">{conTelefono}</strong> con teléfono</>}
         </p>
         <div className="flex flex-wrap gap-2">
           {faltantes.length > 0 && (
@@ -105,6 +110,9 @@ export default function PanelUnidades({ condominio, unidades, uid }) {
               <KeyRound size={16} />
               {`Crear ${faltantes.length} ${faltantes.length === 1 ? 'código' : 'códigos'}`}
             </Boton>
+          )}
+          {activas > 0 && (
+            <Boton variante="secundario" onClick={() => setCargando(true)}><Upload size={16} /> Cargar teléfonos</Boton>
           )}
           {activas > 0 && (
             <Boton variante="secundario" onClick={descargar}>Descargar planilla</Boton>
@@ -150,6 +158,11 @@ export default function PanelUnidades({ condominio, unidades, uid }) {
                   {formatearCodigo(u.codigo)}
                   {!u.activa && <span className="ml-2 rounded bg-gray-200 px-1.5 text-[11px] font-sans tracking-normal text-tinta">Desactivado</span>}
                 </p>
+                {u.activa && (
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-tinta-suave">
+                    <Phone size={12} /> {u.contacto_whatsapp ? formatearWhatsapp(u.contacto_whatsapp) : 'Sin teléfono para avisos'}
+                  </p>
+                )}
               </div>
               {u.activa && (
                 <>
@@ -183,6 +196,15 @@ export default function PanelUnidades({ condominio, unidades, uid }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {cargando && (
+        <ModalCargaResidentes
+          condominio={condominio}
+          unidades={unidades}
+          onCerrar={() => setCargando(false)}
+          onGuardado={(n) => setAviso(`Se guardaron ${n} ${n === 1 ? 'teléfono' : 'teléfonos'}.`)}
+        />
       )}
     </div>
   )
