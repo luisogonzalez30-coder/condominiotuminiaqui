@@ -271,3 +271,42 @@ describe('estados de entrega de Meta', () => {
     assert.equal((await db.collection('avisos_whatsapp').doc('k').get()).data().estado, 'enviado')
   })
 })
+
+describe('varios números en la misma cuenta de WhatsApp', () => {
+  const NUESTRO = '111111111111111'
+  const OTRO = '999999999999999'
+  const conNumero = (phoneNumberId, valor) => ({ entry: [{ changes: [{ value: { metadata: { phone_number_id: phoneNumberId }, ...valor } }] }] })
+  const montarConNumero = () => {
+    const wa = waFalso()
+    return { wa, w: crearWebhook({ db, wa, ia: iaApagada, config: { ...config, phoneNumberId: NUESTRO }, registro: silencio, ahora: () => ahoraMs }) }
+  }
+
+  it('un mensaje al número del bot se contesta', async () => {
+    const { w, wa } = montarConNumero()
+    const res = await enviar(w, conNumero(NUESTRO, { messages: [texto(NUMERO, 'hola')] }))
+    assert.equal(res.codigo, 200)
+    assert.ok(wa.textos.length + wa.botones.length > 0)
+  })
+
+  it('un mensaje a OTRO número de la cuenta no se procesa ni se contesta desde el nuestro', async () => {
+    const { w, wa } = montarConNumero()
+    const id = 'wamid.ajeno1'
+    const res = await enviar(w, conNumero(OTRO, { messages: [texto(NUMERO, 'hola', id)] }))
+    assert.equal(res.codigo, 200)
+    assert.equal(wa.textos.length + wa.botones.length, 0)
+    assert.equal((await db.collection('webhook_vistos').doc(id).get()).exists, false)
+  })
+
+  it('un evento sin metadata del número tampoco se procesa (falla cerrado)', async () => {
+    const { w, wa } = montarConNumero()
+    await enviar(w, evento(texto(NUMERO, 'hola')))
+    assert.equal(wa.textos.length + wa.botones.length, 0)
+  })
+
+  it('los estados de entrega de otro número no tocan el libro', async () => {
+    await db.collection('avisos_whatsapp').doc('k2').set({ estado: 'enviado', wamid: 'wamid.AJ' })
+    const { w } = montarConNumero()
+    await enviar(w, conNumero(OTRO, { statuses: [{ id: 'wamid.AJ', status: 'failed', errors: [{ code: 1, title: 'x' }] }] }))
+    assert.equal((await db.collection('avisos_whatsapp').doc('k2').get()).data().estado, 'enviado')
+  })
+})
