@@ -125,6 +125,18 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 24-dic-2026 (5): landing de Edificia reescrita para convertir
+
+- `condominioaqui/src/pages/LandingPage.jsx`: hero con maqueta del bot de WhatsApp (textos reales de la demo),
+  sección de dolores, beneficios, cómo empezamos, bloque de cotización, FAQ y barra de contacto fija en móvil.
+- **El botón de contacto estaba ausente en producción**: `VITE_DEMO_CONTACTO_URL` no está definida en GitHub, así que
+  no se renderizaba. Ahora, sin la variable, usa `wa.me/56986541306` con mensaje prellenado.
+  **Ojo:** ese número es el del bot; quien escriba ahí lo atiende el bot, no una persona. Conviene definir
+  la variable con un número humano (Settings → Variables del repositorio) o cambiar `WHATSAPP_COMERCIAL`.
+- Sin precios ni cifras de clientes: se cotiza por unidades. Los montos los define el usuario.
+- Verificado: eslint, build, capturas en 1280 y 390 px sin desborde horizontal. No verificado: `probar:ui`.
+- Siguiente: panel interno (barra lateral y pantalla "Atención hoy").
+
 ### 24-dic-2026 (4): dominio gratis `edificia.web.app`
 
 - Se creó el sitio de Hosting `edificia` en el proyecto `condominioaqui-7be45` y se autorizó `edificia.web.app`
