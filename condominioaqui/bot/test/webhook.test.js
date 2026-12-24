@@ -7,7 +7,7 @@ const { iniciarDb, limpiar, waFalso, silencio } = require('./ayudas')
 const { db, projectId } = iniciarDb('webhook')
 
 const SECRETO = 'secreto-de-meta'
-const config = { urlBase: 'https://condominioaqui-7be45.web.app', verifyToken: 'verifica', appSecret: SECRETO }
+const config = { urlBase: 'https://edificia.web.app', verifyToken: 'verifica', appSecret: SECRETO }
 const NUMERO = '56912345678'
 let ahoraMs
 const iaApagada = { maxTurnos: 3, responderConversacion: async () => null }
@@ -96,7 +96,7 @@ describe('consulta de estado por número de ticket', () => {
     assert.match(t, /482 173/)
     assert.match(t, /Parque Demo/)
     assert.match(t, /En proceso/)
-    assert.match(t, /https:\/\/condominioaqui-7be45\.web\.app\/parque-demo\/estado/)
+    assert.match(t, /https:\/\/edificia\.web\.app\/parque-demo\/estado/)
   })
 
   it('un ticket que no existe se dice sin inventar nada', async () => {
@@ -176,7 +176,7 @@ describe('mis reportes y menú', () => {
     const { w, wa } = montar()
     await enviar(w, evento({ id: 'b9', from: '56900000001', type: 'interactive', interactive: { button_reply: { id: 'op_reportar' } } }))
     assert.equal(wa.textos[0].texto.includes('parque-demo'), false)
-    assert.match(wa.textos[0].texto, /condominioaqui-7be45\.web\.app/)
+    assert.match(wa.textos[0].texto, /edificia\.web\.app/)
   })
 })
 

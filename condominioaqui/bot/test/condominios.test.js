@@ -7,7 +7,7 @@ const { iniciarDb, limpiar, silencio } = require('./ayudas')
 
 const { db, projectId } = iniciarDb('condominios')
 const AHORA = Date.parse('2026-12-22T15:00:00Z')
-const URL_BASE = 'https://condominioaqui-7be45.web.app'
+const URL_BASE = 'https://edificia.web.app'
 const TOKENS = { 'tok-admin': 'admin', 'tok-comite': 'comite', 'tok-otro': 'adminOtro', 'tok-fantasma': 'fantasma' }
 const auth = { verifyIdToken: async (t) => { if (!TOKENS[t]) throw new Error('token inválido'); return { uid: TOKENS[t] } } }
 const manejar = crearAltaCondominio({ db, auth, permitidos: origenesPermitidos(URL_BASE), registro: silencio, ahora: () => AHORA })

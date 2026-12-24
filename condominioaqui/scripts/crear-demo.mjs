@@ -410,7 +410,7 @@ async function main() {
 
   const gastos = await sembrarGastosComunes()
   if (gastos) {
-    const origen = EMULADOR ? 'http://localhost:5173' : 'https://condominioaqui-7be45.web.app'
+    const origen = EMULADOR ? 'http://localhost:5173' : 'https://edificia.web.app'
     console.log('\nCuentas de muestra (el código solo se muestra ahora; después, en Gastos comunes → Unidades):')
     for (const u of gastos.ejemplos) console.log(`  ${u.etiqueta.padEnd(16)} ${origen}/${ID}/cuenta?c=${u.codigo}`)
   }
@@ -419,7 +419,7 @@ async function main() {
     await crearUsuariosDePrueba()
   }
 
-  console.log(`\nListo. Abre: ${EMULADOR ? "http://localhost:5173" : "https://condominioaqui-7be45.web.app"}/${ID}`)
+  console.log(`\nListo. Abre: ${EMULADOR ? "http://localhost:5173" : "https://edificia.web.app"}/${ID}`)
   if (!EMULADOR) console.log('Falta el ADMINISTRADOR del demo: créalo con `npm run alta` o a mano en la consola de Firebase.')
 }
 

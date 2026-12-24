@@ -8,7 +8,7 @@ const { db, projectId } = iniciarDb('avisos')
 beforeEach(() => limpiar(projectId))
 
 const AHORA = Date.parse('2026-12-11T15:00:00Z') // 12:00 en Chile
-const config = { urlBase: 'https://condominioaqui-7be45.web.app', topeHorasAvisoCreacion: 24 }
+const config = { urlBase: 'https://edificia.web.app', topeHorasAvisoCreacion: 24 }
 const CONDOMINIOS = { 'parque-demo': { nombre: 'Parque Demo' } }
 const UNIDADES = {
   K7M2XQ9P4R3T: { activa: true, contacto_whatsapp: '+56911112222' },
@@ -76,7 +76,7 @@ describe('aviso de reporte recibido', () => {
     assert.equal(e.para, '56912345678')
     assert.equal(e.template, PLANTILLAS.reporteRecibido.nombre)
     assert.equal(e.parametrosBody.length, PLANTILLAS.reporteRecibido.variables.length)
-    assert.deepEqual(e.parametrosBody.slice(1), ['Parque Demo', '482 173', 'https://condominioaqui-7be45.web.app/parque-demo/estado'])
+    assert.deepEqual(e.parametrosBody.slice(1), ['Parque Demo', '482 173', 'https://edificia.web.app/parque-demo/estado'])
     const l = await ledger('reporte_creado_s1')
     assert.equal(l.estado, 'enviado')
     assert.equal(l.wamid, 'wamid.1')
@@ -217,7 +217,7 @@ describe('cobranza: gastos comunes', () => {
     const e = wa.templates[0]
     assert.equal(e.para, '56911112222')
     assert.equal(e.template, PLANTILLAS.cobroEmitido.nombre)
-    assert.deepEqual(e.parametrosBody, ['Parque Demo', 'diciembre de 2026', 'Torre A · 101', '$41.500', '18-12-2026', 'https://condominioaqui-7be45.web.app/parque-demo/cuenta'])
+    assert.deepEqual(e.parametrosBody, ['Parque Demo', 'diciembre de 2026', 'Torre A · 101', '$41.500', '18-12-2026', 'https://edificia.web.app/parque-demo/cuenta'])
     assert.ok(!e.parametrosBody.join(' ').includes('K7M2XQ9P4R3T'), 'el código de la unidad es una credencial: no viaja en el aviso')
   })
 
