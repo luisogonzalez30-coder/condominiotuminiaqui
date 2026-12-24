@@ -125,6 +125,25 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 24-dic-2026 (3): el bot de Edificia ya responde en WhatsApp
+
+- **Verificado de punta a punta:** `mis reportes` al +56 9 8654 1306 (10:31 hora de Chile) devolvió la lista de
+  reportes con el enlace de estado. Primera respuesta real del bot.
+- **Eran dos fallos de configuración, no de código** (el rastro del PR #45 los dejó a la vista):
+  1. `WHATSAPP_PHONE_NUMBER_ID` en Vercel apuntaba al otro número de la cuenta (+56 9 8489 7383, id
+     `1440332645840402`). El filtro descartaba los mensajes de Edificia y las respuestas salían del número
+     equivocado (`131047 Re-engagement`). Correcto: `1507170575809286`.
+  2. El usuario de sistema `bot-edificia` no estaba asignado a la **cuenta de mensajes** (Paid Message Account)
+     `1129357713222383`, solo a la cuenta de WhatsApp y a la de prueba. Meta respondía
+     `(#10) Viewer cannot access the provided Paid Message Account`. Se asignó con control total.
+- Se regeneró `WHATSAPP_TOKEN` (nunca vence, 4 permisos) durante el diagnóstico; no era la causa.
+- **Lección:** "Acceso total" sobre un activo con el mismo nombre no es acceso a la cuenta de mensajes. Al montar un
+  número nuevo, asignar el usuario de sistema a la cuenta de WhatsApp **y** a la cuenta de mensajes.
+- **Sigue pendiente (te toca a ti):** saldo pendiente de $697 en la cuenta de pago de Meta; negocio sin verificar
+  (límite de 250 conversaciones iniciadas); 5 plantillas `ca_*` aprobadas; App Check; Vercel Pro antes de cobrar
+  (Hobby no permite uso comercial y solo retiene 1 h de logs).
+- **No verificado:** respuesta con IA y botones del menú; el flujo con un residente real dado de alta.
+
 ### 24-dic-2026 (2): rastro de cada evento del webhook
 
 - `src/webhook.js` deja una línea por evento recibido: campo, `phone_number_id` de destino, tipos de mensaje y de
