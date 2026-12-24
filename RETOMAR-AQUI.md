@@ -129,12 +129,12 @@ falla: eso significa configuración rota, no configuración pendiente.
 
 - `condominioaqui/src/pages/LandingPage.jsx`: hero con maqueta del bot de WhatsApp (textos reales de la demo),
   sección de dolores, beneficios, cómo empezamos, bloque de cotización, FAQ y barra de contacto fija en móvil.
-- **El botón de contacto estaba ausente en producción**: `VITE_DEMO_CONTACTO_URL` no está definida en GitHub, así que
-  no se renderizaba. Ahora, sin la variable, usa `wa.me/56986541306` con mensaje prellenado.
-  **Ojo:** ese número es el del bot; quien escriba ahí lo atiende el bot, no una persona. Conviene definir
-  la variable con un número humano (Settings → Variables del repositorio) o cambiar `WHATSAPP_COMERCIAL`.
+- **Contacto:** la variable `VITE_DEMO_CONTACTO_URL` SÍ está definida en GitHub (comprobado en producción: el botón
+  apunta a `wa.me/56998803719`). La variable manda; el número del bot (`WHATSAPP_COMERCIAL`) solo se usa si la
+  variable desaparece. Pendiente: el texto prellenado de esa variable aún dice "CondominioAquí"; cambiarlo a
+  "Edificia" en Settings → Variables del repositorio.
 - Sin precios ni cifras de clientes: se cotiza por unidades. Los montos los define el usuario.
-- Verificado: eslint, build, capturas en 1280 y 390 px sin desborde horizontal. No verificado: `probar:ui`.
+- Verificado: eslint, build, capturas en 1280 y 390 px sin desborde horizontal; landing nueva publicada en `edificia.web.app`. No verificado: `probar:ui`.
 - Siguiente: panel interno (barra lateral y pantalla "Atención hoy").
 
 ### 24-dic-2026 (4): dominio gratis `edificia.web.app`
