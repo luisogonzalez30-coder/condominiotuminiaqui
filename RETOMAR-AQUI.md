@@ -137,6 +137,16 @@ falla: eso significa configuración rota, no configuración pendiente.
 - Verificado: eslint, build, capturas en 1280 y 390 px sin desborde horizontal; landing nueva publicada en `edificia.web.app`. No verificado: `probar:ui`.
 - Siguiente: panel interno (barra lateral y pantalla "Atención hoy").
 
+### 24-dic-2026 (6): panel con "Atención hoy"
+
+- Nuevo bloque `AtencionHoy` arriba del panel del administrador: comprobantes de pago por revisar, cobros vencidos
+  (con monto) y obligaciones de la Ley 21.442 sin respaldo. Solo muestra lo que tiene algo pendiente; cada tarjeta
+  lleva a su pantalla. Lógica pura en `src/utils/atencionHoy.js` con 5 pruebas (`probar:logica`: 135/135).
+- Usa `suscribirCobrosPendientes` (ya existía, acotada por deuda real): una suscripción más por sesión del admin.
+- Verificado: eslint, build, `probar:logica`, `probar:ui` 14/14. **No verificado:** cómo se ve con datos reales en el
+  navegador (la prueba de UI no recorre el panel del administrador).
+- No hecho: barra lateral fija. Cada página de `/panel/*` tiene su propio encabezado; unificarlas es un PR aparte.
+
 ### 24-dic-2026 (4): dominio gratis `edificia.web.app`
 
 - Se creó el sitio de Hosting `edificia` en el proyecto `condominioaqui-7be45` y se autorizó `edificia.web.app`
