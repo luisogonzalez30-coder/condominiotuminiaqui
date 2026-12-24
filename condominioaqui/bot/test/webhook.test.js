@@ -310,3 +310,30 @@ describe('varios números en la misma cuenta de WhatsApp', () => {
     assert.equal((await db.collection('avisos_whatsapp').doc('k2').get()).data().estado, 'enviado')
   })
 })
+
+describe('rastro de los eventos recibidos', () => {
+  it('cada evento deja una línea con el número de destino y el tipo, sin el texto ni el número del residente', async () => {
+    const lineas = []
+    const registro = { log: (l) => lineas.push(l), warn() {}, error() {} }
+    const wa = waFalso()
+    const w = crearWebhook({ db, wa, ia: iaApagada, config: { ...config, phoneNumberId: '111' }, registro, ahora: () => ahoraMs })
+    await enviar(w, { entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: '111' }, messages: [texto(NUMERO, 'contraseña secreta')] } }] }] })
+    const rastro = lineas.find((l) => l.includes('Evento messages'))
+    assert.ok(rastro, 'debe registrar el evento')
+    assert.match(rastro, /111/)
+    assert.match(rastro, /text/)
+    assert.ok(!rastro.includes('contraseña'), 'no registra el texto del mensaje')
+    assert.ok(!rastro.includes(NUMERO), 'no registra el número del residente')
+  })
+
+  it('un evento de otro número también deja rastro, y se ignora', async () => {
+    const lineas = []
+    const registro = { log: (l) => lineas.push(l), warn() {}, error() {} }
+    const wa = waFalso()
+    const w = crearWebhook({ db, wa, ia: iaApagada, config: { ...config, phoneNumberId: '111' }, registro, ahora: () => ahoraMs })
+    await enviar(w, { entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: '999' }, messages: [texto(NUMERO, 'hola')] } }] }] })
+    assert.ok(lineas.some((l) => l.includes('999')))
+    assert.ok(lineas.some((l) => l.includes('otro número')))
+    assert.equal(wa.textos.length + wa.botones.length, 0)
+  })
+})

@@ -125,6 +125,15 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 24-dic-2026 (2): rastro de cada evento del webhook
+
+- `src/webhook.js` deja una línea por evento recibido: campo, `phone_number_id` de destino, tipos de mensaje y de
+  estado. Nunca el texto ni el número del residente. Antes, un mensaje bien procesado y uno que Meta nunca
+  entregó se veían igual en los logs de Vercel, y eso frenó el diagnóstico del "el bot no responde".
+- Estado del diagnóstico: URL, App Secret y suscripción de la app a la WABA están bien; la prueba "Probar" de
+  Meta llega con firma válida. Los mensajes reales aún no han dejado rastro. La app "Cedra gourmet" también está
+  suscrita a esa WABA: revisar aparte que no conteste por su cuenta a este número.
+
 ### 24-dic-2026: el bot de Edificia ignora los mensajes a otros números de la misma cuenta de WhatsApp
 
 - Diagnóstico del "no responde": la prueba de Meta sí llega al webhook (firma válida, 12:18 UTC), pero los
