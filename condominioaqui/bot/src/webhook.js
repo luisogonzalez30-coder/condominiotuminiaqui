@@ -273,6 +273,12 @@ function crearWebhook({ db, wa, ia, config, registro = console, ahora = () => Da
     for (const entrada of cuerpo?.entry || []) {
       for (const cambio of entrada.changes || []) {
         const valor = cambio.value || {}
+        // La WABA puede tener más números que este (y la app queda suscrita a todos). Lo que
+        // llega a otro número no es nuestro: no se procesa ni se contesta desde el nuestro.
+        if (config.phoneNumberId && String(valor.metadata?.phone_number_id) !== String(config.phoneNumberId)) {
+          registro.log('[webhook] Evento de otro número de la cuenta: se ignora.')
+          continue
+        }
         if (valor.statuses) await registrarEstados(valor.statuses)
 
         for (const mensaje of valor.messages || []) {

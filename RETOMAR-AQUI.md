@@ -125,6 +125,21 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 24-dic-2026: el bot de Edificia ignora los mensajes a otros números de la misma cuenta de WhatsApp
+
+- Diagnóstico del "no responde": la prueba de Meta sí llega al webhook (firma válida, 12:18 UTC), pero los
+  mensajes reales no. Causa probable: la app "Condominio" no está suscrita a la WABA `1129357713222383`
+  (`GET`/`POST` a `subscribed_apps`, con token generado por el usuario; no se pega en ningún chat).
+- Esa WABA tiene otro número (+56 9 8489 7383). Suscribir la app sin filtro haría que el bot contestara a
+  los clientes de ese otro número. Ahora `src/webhook.js` ignora todo evento cuyo
+  `metadata.phone_number_id` no sea `WHATSAPP_PHONE_NUMBER_ID` (falla cerrado; los estados de entrega de otro
+  número tampoco tocan el libro). Si el evento llega sin `metadata`, tampoco se procesa.
+- Verificado: bot 178/178 (las 3 pruebas que miran el filtro fallan sin él), e2e 11/11 (el evento de prueba
+  ahora trae `metadata`), eslint limpio.
+- **Orden para destrabar:** fusionar este PR → suscribir la app a la WABA → escribir `mis reportes` al
+  +56 9 8654 1306 desde otro WhatsApp y mirar los logs de Vercel.
+- **Sigue pendiente:** método de pago en Meta (sin él no salen las plantillas), App Check, Vercel Pro.
+
 ### 23-dic-2026: carga masiva de teléfonos de las unidades
 
 - Gastos comunes → Unidades y códigos → **Cargar teléfonos**: descarga una planilla con todas las unidades,

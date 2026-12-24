@@ -171,7 +171,7 @@ async function principal() {
   await paso('webhook POST: sin firma 403; con la firma de los bytes EXACTOS, contesta; un reintento no se contesta de nuevo', async () => {
     await db.doc('tickets_condominio/482173').set({ condominio_id: 'parque-demo', categoria: 'Ascensor_detenido', estado: 'Resuelto', fecha_creacion: new Date('2026-12-05T15:00:00Z') })
     // Espacios y orden raros a propósito: si el cuerpo se parseara y re-serializara, la firma no calzaría.
-    const cuerpo = '{"entry": [{"changes":[{"value": {"messages":[{"id":"wamid.in1","from":"56912345678","type":"text","text":{"body":"hola, el 482 173?"}}]}}]}]}'
+    const cuerpo = '{"entry": [{"changes":[{"value": {"metadata":{"phone_number_id":"123456789"},"messages":[{"id":"wamid.in1","from":"56912345678","type":"text","text":{"body":"hola, el 482 173?"}}]}}]}]}'
     const cabeceras = { 'Content-Type': 'application/json' }
     assert.equal((await fetch(`${base}/webhook`, { method: 'POST', headers: cabeceras, body: cuerpo })).status, 403)
     assert.equal((await fetch(`${base}/webhook`, { method: 'POST', headers: { ...cabeceras, 'X-Hub-Signature-256': firmar(cuerpo.replace('482 173', '999 999')) }, body: cuerpo })).status, 403)
