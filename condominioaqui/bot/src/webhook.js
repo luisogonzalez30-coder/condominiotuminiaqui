@@ -273,6 +273,9 @@ function crearWebhook({ db, wa, ia, config, registro = console, ahora = () => Da
     for (const entrada of cuerpo?.entry || []) {
       for (const cambio of entrada.changes || []) {
         const valor = cambio.value || {}
+        // Rastro mínimo de cada evento recibido: sin él, un mensaje bien procesado y uno que Meta
+        // nunca entregó se ven igual en los registros. Nunca el texto ni el número del residente.
+        registro.log(`[webhook] Evento ${cambio.field || '?'} para el número ${valor.metadata?.phone_number_id || 'sin metadata'}: ${(valor.messages || []).map((m) => m.type).join(',') || 'sin mensajes'}; ${(valor.statuses || []).map((e) => e.status).join(',') || 'sin estados'}.`)
         // La WABA puede tener más números que este (y la app queda suscrita a todos). Lo que
         // llega a otro número no es nuestro: no se procesa ni se contesta desde el nuestro.
         if (config.phoneNumberId && String(valor.metadata?.phone_number_id) !== String(config.phoneNumberId)) {
