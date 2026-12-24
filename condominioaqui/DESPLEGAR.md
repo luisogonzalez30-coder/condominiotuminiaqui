@@ -22,7 +22,10 @@ El proyecto existe y su ID es **`condominioaqui-7be45`** (`condominioaqui` a sec
 tomado, así que Firebase le puso el sufijo). Ya está escrito en `.firebaserc` y en el
 workflow, así que **no hay que configurar nada más por el ID**.
 
-El sitio quedará en **<https://condominioaqui-7be45.web.app>**.
+El sitio quedará en **<https://edificia.web.app>** (dirección principal). El mismo build también se
+publica en <https://condominioaqui-7be45.web.app>, que sigue activo para no romper enlaces ya enviados.
+Los dos sitios están en `firebase.json`; si agregas un dominio nuevo, autorízalo también en Firebase
+Authentication → Configuración → Dominios autorizados, o el inicio de sesión falla ahí.
 
 ## 2. Encender las tres piezas
 
@@ -174,7 +177,7 @@ manual, a propósito: las reglas no permiten que un administrador se clone.
 | Cuándo | Qué hace |
 |---|---|
 | Abres o actualizas un PR que toca `condominioaqui/**` | Publica una vista previa en una URL temporal y la deja como comentario en el PR. Se borra sola a los 7 días |
-| Fusionas a `main` | Publica el sitio real en <https://condominioaqui-7be45.web.app> |
+| Fusionas a `main` | Publica el sitio real en <https://edificia.web.app> |
 
 El workflow **solo corre cuando cambian archivos de esta carpeta**. Un cambio en
 TuMuniAquí no republica CondominioAquí, y al revés tampoco.

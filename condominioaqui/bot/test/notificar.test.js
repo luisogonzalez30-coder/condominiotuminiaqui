@@ -9,7 +9,7 @@ const { iniciarDb, limpiar, waFalso, errorTransitorio, silencio } = require('./a
 const { db, projectId } = iniciarDb('notificar')
 
 const AHORA = Date.parse('2026-12-11T15:00:00Z')
-const config = { urlBase: 'https://condominioaqui-7be45.web.app', topeHorasAvisoCreacion: 24 }
+const config = { urlBase: 'https://edificia.web.app', topeHorasAvisoCreacion: 24 }
 const TOKENS = { 'tok-admin': 'admin', 'tok-comite': 'comite', 'tok-conserje': 'conserje', 'tok-otro': 'adminOtro', 'tok-sinperfil': 'fantasma', 'tok-varios': 'adminVarios' }
 const auth = { verifyIdToken: async (t) => { if (!TOKENS[t]) throw new Error('token inválido'); return { uid: TOKENS[t] } } }
 const leer = {
@@ -260,7 +260,7 @@ describe('cobranza: solo la administración', () => {
 describe('CORS del endpoint', () => {
   it('el preflight permite Authorization solo a los orígenes de la app', async () => {
     const { manejar } = montar()
-    const ok = await manejar(peticion({ metodo: 'OPTIONS', origen: 'https://condominioaqui-7be45.web.app' }))
+    const ok = await manejar(peticion({ metodo: 'OPTIONS', origen: 'https://edificia.web.app' }))
     assert.equal(ok.codigo, 204)
     assert.match(ok.cabeceras['Access-Control-Allow-Headers'], /Authorization/)
     const mal = await manejar(peticion({ metodo: 'OPTIONS', origen: 'https://sitio-malicioso.cl' }))

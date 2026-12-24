@@ -125,6 +125,19 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 24-dic-2026 (4): dominio gratis `edificia.web.app`
+
+- Se creó el sitio de Hosting `edificia` en el proyecto `condominioaqui-7be45` y se autorizó `edificia.web.app`
+  en Authentication. `firebase.json` publica el mismo build en los dos sitios; el viejo
+  (`condominioaqui-7be45.web.app`) sigue activo para no romper enlaces ya enviados.
+- Dirección principal ahora `edificia.web.app`: canonical, og, sitemap, robots y `URL_BASE` por defecto del bot
+  (los enlaces que manda por WhatsApp).
+- **Ojo:** `edificia.firebaseapp.com` NO está autorizado en Authentication; el inicio de sesión solo está
+  habilitado en `edificia.web.app`. Cada vista previa de PR nueva también hay que autorizarla a mano.
+- Verificado: bot 180/180, e2e ok, lógica ok. No verificado: la publicación real en el sitio nuevo (se ve al
+  fusionar y mirar el CI).
+- Para vender: comprar `edificia.cl` en nic.cl y conectarlo en Hosting cuando se firme el primer contrato.
+
 ### 24-dic-2026 (3): el bot de Edificia ya responde en WhatsApp
 
 - **Verificado de punta a punta:** `mis reportes` al +56 9 8654 1306 (10:31 hora de Chile) devolvió la lista de

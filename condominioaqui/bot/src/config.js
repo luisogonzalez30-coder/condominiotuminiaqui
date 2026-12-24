@@ -29,7 +29,7 @@ function leerConfig(env = process.env) {
     apiBase: env.WHATSAPP_API_BASE || 'https://graph.facebook.com',
     apiVersion: env.WHATSAPP_API_VERSION || 'v23.0',
     idioma: env.WHATSAPP_TEMPLATE_LANG || 'es_CL',
-    urlBase: env.URL_BASE || 'https://condominioaqui-7be45.web.app',
+    urlBase: env.URL_BASE || 'https://edificia.web.app',
     topeHorasAvisoCreacion: numero(env.AVISO_CREACION_MAX_HORAS, 24),
     // Anti-abuso del aviso "recibimos tu reporte" (lo dispara un anónimo). 0 = sin tope.
     avisosMaxPorNumeroDia: numero(env.AVISOS_MAX_POR_NUMERO_DIA, 3),

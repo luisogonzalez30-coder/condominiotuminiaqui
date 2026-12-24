@@ -6,7 +6,7 @@ const { iniciarDb, limpiar, waFalso, errorTransitorio, silencio } = require('./a
 
 const { db, projectId } = iniciarDb('barrido')
 const AHORA = Date.parse('2026-12-11T15:00:00Z')
-const config = { urlBase: 'https://condominioaqui-7be45.web.app', topeHorasAvisoCreacion: 24, cronSecret: 'secreto-cron' }
+const config = { urlBase: 'https://edificia.web.app', topeHorasAvisoCreacion: 24, cronSecret: 'secreto-cron' }
 const leer = {
   condominio: async (id) => (await db.collection('condominios').doc(id).get()).data(),
   unidad: async (c) => (await db.collection('cuentas_unidad').doc(c).get()).data(),

@@ -4,4 +4,4 @@ Disallow: /panel
 Disallow: /login
 Disallow: /conserjeria
 
-Sitemap: https://condominioaqui-7be45.web.app/sitemap.xml
+Sitemap: https://edificia.web.app/sitemap.xml

@@ -23,7 +23,7 @@ Object.assign(process.env, {
   WHATSAPP_VERIFY_TOKEN: 'verifica-de-prueba',
   ANTHROPIC_API_KEY: 'apagada',
   CRON_SECRET: 'secreto-del-cron',
-  URL_BASE: 'https://condominioaqui-7be45.web.app',
+  URL_BASE: 'https://edificia.web.app',
 })
 
 const admin = require('firebase-admin')
@@ -127,7 +127,7 @@ async function principal() {
     assert.equal(e[0].cuerpo.to, '56912345678')
     assert.equal(e[0].auth, 'Bearer token-de-prueba')
     assert.match(e[0].url, /^\/v23\.0\/123456789\/messages$/)
-    assert.deepEqual(e[0].cuerpo.template.components[0].parameters.slice(1).map((p) => p.text), ['Parque Demo', '482 173', 'https://condominioaqui-7be45.web.app/parque-demo/estado'])
+    assert.deepEqual(e[0].cuerpo.template.components[0].parameters.slice(1).map((p) => p.text), ['Parque Demo', '482 173', 'https://edificia.web.app/parque-demo/estado'])
   })
 
   await paso('repetir la llamada no manda un segundo mensaje', async () => {
@@ -155,7 +155,7 @@ async function principal() {
     const emitido = await post('/api/notificar', { tipo: 'cobros_emitidos', ids: ['K7M2XQ9P4R3T_2026-12'] }, tokenAdmin)
     assert.deepEqual((await emitido.json()).resultado, { enviado: 1 })
     const p = plantillas('ca_cobro_emitido')[0].cuerpo.template.components[0].parameters.map((x) => x.text)
-    assert.deepEqual(p, ['Parque Demo', 'diciembre de 2026', 'Torre A · 101', '$41.500', '18-12-2099', 'https://condominioaqui-7be45.web.app/parque-demo/cuenta'])
+    assert.deepEqual(p, ['Parque Demo', 'diciembre de 2026', 'Torre A · 101', '$41.500', '18-12-2099', 'https://edificia.web.app/parque-demo/cuenta'])
     await db.doc('gastos_comunes/K7M2XQ9P4R3T_2026-12').update({ estado: 'Pagado', comprobante_url: 'https://res.cloudinary.com/x/c.jpg', actualizado_en: ahora })
     assert.deepEqual(await (await post('/api/notificar', { tipo: 'comprobante_revisado', id: 'K7M2XQ9P4R3T_2026-12' }, tokenAdmin)).json(), { resultado: 'enviado' })
     assert.equal(plantillas('ca_comprobante_aprobado').length, 1)

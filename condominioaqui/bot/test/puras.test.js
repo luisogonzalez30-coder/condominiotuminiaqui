@@ -55,9 +55,9 @@ describe('textos', () => {
   })
 
   it('urls apuntan al condominio y escapan el slug', () => {
-    const u = T.urls('https://condominioaqui-7be45.web.app/', 'parque-demo')
-    assert.equal(u.estado, 'https://condominioaqui-7be45.web.app/parque-demo/estado')
-    assert.equal(u.cuenta, 'https://condominioaqui-7be45.web.app/parque-demo/cuenta')
+    const u = T.urls('https://edificia.web.app/', 'parque-demo')
+    assert.equal(u.estado, 'https://edificia.web.app/parque-demo/estado')
+    assert.equal(u.cuenta, 'https://edificia.web.app/parque-demo/cuenta')
     assert.equal(T.urls('https://x.cl', 'a/b ?').estado, 'https://x.cl/a%2Fb%20%3F/estado')
   })
 })

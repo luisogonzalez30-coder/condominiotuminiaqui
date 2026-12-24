@@ -178,7 +178,7 @@ describe('IA: conversación con herramientas', () => {
 })
 
 describe('/ia: endpoint público con defensas', () => {
-  const PERMITIDOS = origenesPermitidos('https://condominioaqui-7be45.web.app')
+  const PERMITIDOS = origenesPermitidos('https://edificia.web.app')
   const req = ({ metodo = 'POST', ruta = '/ia/clasificar', query = {}, body = {}, origen, ip = '1.2.3.4' }) => {
     const headers = origen ? { origin: origen } : {}
     return { method: metodo, path: ruta, query, body, ip, headers, get: (h) => headers[h.toLowerCase()] }
@@ -187,9 +187,9 @@ describe('/ia: endpoint público con defensas', () => {
   const iaFalsa = { estado: async () => ({ activa: true, gasto_mes_usd: 9.99, tope_usd_mes: 10 }), clasificarReporte: async () => ({ categoria: 'Otro' }), sonElMismoProblema: async () => ({ esElMismo: true }), resumir: async () => 'resumen' }
 
   it('CORS: solo los orígenes de la app reciben permiso; OPTIONS responde 204', async () => {
-    const ok = await montar(iaFalsa)(req({ metodo: 'OPTIONS', origen: 'https://condominioaqui-7be45.web.app' }))
+    const ok = await montar(iaFalsa)(req({ metodo: 'OPTIONS', origen: 'https://edificia.web.app' }))
     assert.equal(ok.codigo, 204)
-    assert.equal(ok.cabeceras['Access-Control-Allow-Origin'], 'https://condominioaqui-7be45.web.app')
+    assert.equal(ok.cabeceras['Access-Control-Allow-Origin'], 'https://edificia.web.app')
     const mal = await montar(iaFalsa)(req({ metodo: 'OPTIONS', origen: 'https://sitio-malicioso.cl' }))
     assert.equal(mal.cabeceras['Access-Control-Allow-Origin'], undefined)
   })

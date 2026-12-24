@@ -66,7 +66,7 @@ describe('config', () => {
     const c = leerConfig({})
     assert.equal(c.iaTopeUsd, 10)
     assert.equal(c.anthropicKey, 'apagada')
-    assert.equal(c.urlBase, 'https://condominioaqui-7be45.web.app')
+    assert.equal(c.urlBase, 'https://edificia.web.app')
     assert.equal(c.topeHorasAvisoCreacion, 24)
     assert.equal(c.apiVersion, 'v23.0')
     assert.equal(c.idioma, 'es_CL')
