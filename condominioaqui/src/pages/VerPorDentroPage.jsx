@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, BookOpen, Building2, CheckCircle2, FlaskConical,
 import { crearDatosDemo, CONDOMINIO_DEMO, UNIDAD_RESIDENTE_DEMO } from '../data/demoDatos'
 import { REGLAMENTO_DEMO } from '../data/reglamentoDemo'
 import { partirArticulos } from '../utils/reglamento'
+import { CONTACTO_DEMO } from '../utils/contacto'
 import { etiquetaPeriodo, formatearMonto, hoyISO, resumenCobros, estadoVisible, ESTADO_VISIBLE } from '../utils/gastosComunes'
 import ResumenGastos from '../components/gastos/ResumenGastos'
 import FilaCobro from '../components/gastos/FilaCobro'
@@ -24,8 +25,7 @@ import DetalleCobroDemo from '../components/demo/DetalleCobroDemo'
 
 // Opcional: enlace de WhatsApp o correo. Solo se acepta https: o mailto:, para que una
 // variable mal escrita no deje un botón que apunte a otra cosa.
-const CONTACTO_CRUDO = import.meta.env.VITE_DEMO_CONTACTO_URL
-const CONTACTO = /^(https:\/\/|mailto:)/.test(CONTACTO_CRUDO ?? '') ? CONTACTO_CRUDO : null
+const CONTACTO = CONTACTO_DEMO
 
 const VISTAS = [
   { id: 'residente', texto: 'Residente', icono: User },
