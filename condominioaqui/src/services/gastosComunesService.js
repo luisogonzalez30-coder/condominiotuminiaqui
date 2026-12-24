@@ -107,6 +107,29 @@ export async function generarCodigosFaltantes({ condominio, unidades, uid }) {
   return faltantes.length
 }
 
+// Teléfonos de WhatsApp de las unidades (carga masiva, ver utils/cargaResidentes.js). Es el dato
+// que necesitan los avisos de cobranza del bot. Solo se toca `contacto_whatsapp`: las reglas no
+// admiten ningún otro cambio en una unidad que no sea activarla o desactivarla.
+// Va por lotes; si uno falla, los anteriores ya quedaron y el error dice cuántos (repetir la carga
+// es seguro: lo ya guardado se ve como "igual").
+export async function guardarContactos(cambios, { onProgreso } = {}) {
+  let guardados = 0
+  try {
+    for (const grupo of partir(cambios, TAMANO_LOTE_UNIDADES)) {
+      const lote = writeBatch(db)
+      for (const c of grupo) lote.update(refUnidad(c.codigo), { contacto_whatsapp: c.contacto_whatsapp })
+      await lote.commit()
+      guardados += grupo.length
+      onProgreso?.(guardados, cambios.length)
+    }
+  } catch (error) {
+    error.guardados = guardados
+    error.total = cambios.length
+    throw error
+  }
+  return guardados
+}
+
 // Activar / desactivar. Desactivar es la forma de revocar un código filtrado:
 // corta de inmediato el acceso del residente a su cuenta y a sus cobros.
 export async function cambiarActividadUnidad(codigo, activa) {

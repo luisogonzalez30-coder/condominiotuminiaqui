@@ -125,6 +125,16 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 23-dic-2026: carga masiva de teléfonos de las unidades
+
+- Gastos comunes → Unidades y códigos → **Cargar teléfonos**: descarga una planilla con todas las unidades,
+  se completa en Excel, se sube (o se pega) y se revisa antes de guardar. Sin esto los avisos de cobranza
+  no tenían a quién avisar. Detalle y límites en `ARQUITECTURA.md` §16.
+- **No cambia `firestore.rules`** (no hay que republicar nada por este PR).
+- Verificado: 26 pruebas de la lógica (5/5 mutaciones), 6 de reglas (lote de 400), interfaz 14/14.
+- **Pendiente**: App Check, Vercel Pro, número oficial de WhatsApp, y las plantillas de cobro aprobadas en Meta
+  para que esos avisos salgan de verdad.
+
 ### 22-dic-2026: varios edificios por administrador (PR aparte de la carga masiva)
 
 - Un administrador puede tener varios edificios con un solo login: selector en la cabecera del panel

@@ -13,7 +13,7 @@
 
 import { execFileSync, spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -174,6 +174,59 @@ async function principal() {
       await p2.goto(`${URL_APP}/condominio-los-alamos`)
       await p2.getByText('Condominio Los Álamos').first().waitFor({ timeout: 15000 })
       await p2.close()
+    })
+
+    // ── Carga masiva de teléfonos, en el edificio recién creado (5 pisos × 4 = 20 unidades) ──
+    const dialogo = () => pagina.getByRole('dialog')
+    await paso('teléfonos: crea los códigos de las 20 unidades', async () => {
+      await pagina.goto(`${URL_APP}/panel/gastos-comunes`)
+      await pagina.getByRole('tab', { name: 'Unidades y códigos' }).click()
+      await pagina.getByRole('button', { name: /Crear 20 códigos/ }).click()
+      await pagina.getByText('unidades con código activo').waitFor({ timeout: 15000 })
+      await pagina.waitForFunction(() => /20\s*unidades con código activo/.test(document.body.innerText), null, { timeout: 15000 })
+    })
+
+    let planilla = ''
+    await paso('teléfonos: la planilla descargada trae las 20 unidades, listas para completar', async () => {
+      await pagina.getByRole('button', { name: /Cargar teléfonos/ }).click()
+      await dialogo().waitFor()
+      const [descarga] = await Promise.all([pagina.waitForEvent('download'), dialogo().getByRole('button', { name: 'Descargar planilla' }).click()])
+      planilla = readFileSync(await descarga.path(), 'utf8').replace(/^\uFEFF/, '')
+      const lineas = planilla.split('\r\n').filter(Boolean)
+      assert.equal(lineas.length, 21, `líneas: ${lineas.length}`)
+      assert.match(lineas[0], /^Torre;Unidad;Teléfono$/)
+      assert.match(lineas[1], /^Torre A;\d+;$/)
+    })
+
+    await paso('teléfonos: sube la planilla completada (guardada en ANSI, como Excel) y la revisión es correcta', async () => {
+      const lineas = planilla.split('\r\n').filter(Boolean)
+      const [encabezado, ...filas] = lineas
+      const completadas = filas.slice(0, 3).map((f, i) => `${f}9 1111 222${i + 1}`)
+      const texto = [encabezado, ...completadas, 'Torre A;999;912345678', 'Torre A;' + filas[3].split(';')[1] + ';12345'].join('\r\n')
+      await dialogo().locator('input[type=file]').setInputFiles({ name: 'planilla.csv', mimeType: 'text/csv', buffer: Buffer.from(texto, 'latin1') })
+      await dialogo().getByText('con error').waitFor({ timeout: 10000 })
+      const t = await dialogo().innerText()
+      assert.match(t, /3\s*nuevos/)
+      assert.match(t, /2\s*con error/)
+      assert.match(t, /No existe "Torre A · 999"/)
+      assert.match(t, /Teléfono no válido/)
+    })
+
+    await paso('teléfonos: no deja guardar sin confirmar el consentimiento, y luego guarda 3', async () => {
+      const guardar = dialogo().getByRole('button', { name: /Guardar 3 teléfonos/ })
+      assert.equal(await guardar.isDisabled(), true)
+      await dialogo().getByRole('checkbox').check()
+      await guardar.click()
+      await dialogo().getByText('Teléfonos guardados.').waitFor({ timeout: 15000 })
+      await dialogo().getByRole('button', { name: 'Listo' }).click()
+    })
+
+    await paso('teléfonos: en Firestore quedaron exactamente esos 3, y la lista los muestra', async () => {
+      const snap = await db.collection('cuentas_unidad').where('condominio_id', '==', 'condominio-los-alamos').get()
+      const conTelefono = snap.docs.filter((d) => d.data().contacto_whatsapp).map((d) => d.data().contacto_whatsapp).sort()
+      assert.deepEqual(conTelefono, ['+56911112221', '+56911112222', '+56911112223'])
+      await pagina.getByText('+56 9 1111 2221').waitFor({ timeout: 10000 })
+      await pagina.waitForFunction(() => /3\s*con teléfono/.test(document.body.innerText))
     })
 
     await paso('sin errores de JavaScript durante todo el recorrido', async () => {

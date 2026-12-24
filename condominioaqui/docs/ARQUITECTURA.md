@@ -631,3 +631,50 @@ Comité y Conserjería siguen con un edificio. No hay vista consolidada de los N
 mira por separado). El alta requiere `VITE_URL_BOT`; sin él, el botón no aparece. Cambiar de edificio
 no verifica que el edificio siga existiendo hasta que carga su documento.
 
+## 16. Carga masiva de teléfonos de las unidades
+
+Los avisos de cobranza salen solo si la unidad tiene `cuentas_unidad/{código}.contacto_whatsapp`, y hasta
+ahora no había ninguna pantalla para cargarlo (la regla de Firestore lo permitía, la app no lo usaba).
+
+**Qué se carga: solo el teléfono.** Ni nombres ni RUT: Edificia no guarda datos personales que no necesite.
+Cada unidad tiene UN contacto.
+
+**Flujo** (`PanelUnidades` → "Cargar teléfonos", `ModalCargaResidentes`):
+1. *Descargar planilla*: CSV con todas las unidades con código activo (Torre, Unidad, Teléfono) y el
+   teléfono actual. El teléfono va en formato nacional ("9 1234 5678") a propósito: con "+" delante,
+   `armarCsv` lo protege con un apóstrofe contra fórmulas y Excel lo mostraría.
+2. Se completa en Excel y se sube (o se pega). Se acepta `;` (Excel en español), `,` y tabulación; UTF-8
+   con o sin BOM, y windows-1252 (el "CSV" de Excel en Windows) para no romper tildes ni la ñ.
+3. *Revisión*: nada se escribe todavía. Muestra nuevos / cambian / sin cambios / con error (con la línea
+   del archivo y el motivo), avisos, y ejemplos de lo que se guardará.
+4. Exige confirmar que los residentes aceptaron recibir avisos por WhatsApp (el consentimiento es de quien
+   sube la lista; **no se guarda registro de esa confirmación**: habría que cambiar las reglas).
+5. Guarda por lotes de 400, atómicos; si falla uno, el error dice cuántos quedaron y repetir es seguro.
+
+**Reglas de interpretación** (`src/utils/cargaResidentes.js`, lógica pura): la unidad se busca por
+torre + unidad sin tildes ni mayúsculas ("A" = "Torre A", "Depto 101" = "101"), o por una columna
+"etiqueta". Una fila que no calza con UNA sola unidad con código activo es un error de esa fila: nunca se
+adivina (una unidad que está en dos torres sin indicar la torre es error). La misma unidad con dos
+teléfonos distintos deja ambas filas en error. Un teléfono se acepta si es un celular chileno
+(9 dígitos que empiezan con 9, con o sin 56). Dos números en una celda es error. "borrar" limpia el
+teléfono. Un mismo teléfono en más de 5 unidades da un aviso (suele ser una columna corrida).
+
+**Sin cambios de reglas**: `firestore.rules` ya admitía `contacto_whatsapp` en el `update` de una unidad,
+con formato `+569XXXXXXXX` o vacío. No hay que republicarlas. `pruebas/carga-residentes.test.mjs` fija que
+un lote de 400 actualizaciones pasa el tope de accesos de las reglas y que un lote con una sola unidad ajena
+falla entero.
+
+### Cómo se verificó
+
+| Qué | Cómo | Resultado |
+|---|---|---|
+| Lógica de la carga | `pruebas/carga-residentes.utils.test.mjs` | 26 pruebas |
+| Que las pruebas muerdan | 5 mutaciones (apóstrofe, unidad ambigua, unidades desactivadas, teléfonos en conflicto, validación del número) | 5 de 5 detectadas |
+| Reglas | `pruebas/carga-residentes.test.mjs` (lote de 400, atomicidad, roles, otros campos) | 6 pruebas |
+| Interfaz | `npm run probar:ui`: crea los códigos, descarga la planilla, la completa y la sube guardada en ANSI | 14 de 14 pasos (5 de carga) |
+
+**Límites.** Una fila por unidad: dos teléfonos para un mismo hogar no se pueden cargar. Solo CSV/texto pegado
+(no `.xlsx`: leerlo exigiría una librería con avisos de seguridad conocidos). No crea unidades que no estén
+en la estructura del edificio. No importa nombres, así que "mis reportes" por teléfono sigue funcionando solo
+con lo que el residente escribió al reportar.
+
