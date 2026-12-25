@@ -270,7 +270,7 @@ export default function PanelAdministracionPage() {
                 </select>
 
                 <select value={filtroArea} onChange={(e) => setFiltroArea(e.target.value)} className={CLASE_SELECT}>
-                  <option value="Todas">Todos las áreas</option>
+                  <option value="Todas">Todas las áreas</option>
                   {AREAS.map((dep) => (
                     <option key={dep} value={dep}>{dep}</option>
                  ))}

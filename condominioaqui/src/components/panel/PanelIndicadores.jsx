@@ -299,7 +299,7 @@ export default function PanelIndicadores({ solicitudes, condominioId, onSeleccio
           icono={CheckCircle2}
           valor={datos.resueltasMes.length}
           etiqueta="Resueltos este mes"
-          apoyo={`${datos.resueltas.length} ${ventanaLlena ? 'en la ventana cargada' : 'históricos'}`}
+          apoyo={`${datos.resueltas.length} ${ventanaLlena ? 'en la ventana cargada' : datos.resueltas.length === 1 ? 'histórico' : 'históricos'}`}
           hayDetalle={datos.resueltas.length > 0}
           onAbrir={() => setDetalle('resueltos')}
         />
@@ -331,7 +331,7 @@ export default function PanelIndicadores({ solicitudes, condominioId, onSeleccio
           icono={Star}
           valor={datos.promedioCalificacion ? `${datos.promedioCalificacion.toFixed(1)}/5` : '—'}
           etiqueta="Satisfacción vecinal"
-          apoyo={datos.calificadas.length ? `${datos.calificadas.length} calificaciones` : 'Sin calificaciones'}
+          apoyo={datos.calificadas.length ? `${datos.calificadas.length} ${datos.calificadas.length === 1 ? 'calificación' : 'calificaciones'}` : 'Sin calificaciones'}
           hayDetalle={datos.calificadas.length > 0}
           onAbrir={() => setDetalle('calificaciones')}
         />

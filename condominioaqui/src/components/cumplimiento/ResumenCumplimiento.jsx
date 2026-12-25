@@ -70,7 +70,9 @@ export default function ResumenCumplimiento({ resumen, onFiltrar, filtroActivo }
                   <span className={`h-2 w-2 rounded-full ${estilo.puntoClases}`} aria-hidden="true" />
                   <span className="text-lg font-bold text-tinta-fuerte">{resumen[estado]}</span>
                 </span>
-                <span className="text-xs leading-tight text-tinta-suave">{estado}</span>
+                <span className="text-xs leading-tight text-tinta-suave">
+                  {estado === ESTADO_MANTENCION.VENCIDA && resumen[estado] !== 1 ? 'Vencidas' : estado}
+                </span>
               </button>
            )
           })}

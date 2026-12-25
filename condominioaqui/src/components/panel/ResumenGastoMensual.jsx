@@ -38,7 +38,7 @@ export default function ResumenGastoMensual({ solicitudes }) {
           onChange={(e) => setArea(e.target.value)}
           className="min-h-[36px] rounded-xl bg-tinta-fuerte/[0.04] px-2.5 py-1.5 text-xs text-tinta ring-1 ring-borde transition-colors hover:bg-tinta-fuerte/[0.07] focus:outline-none focus:ring-2 focus:ring-primary/30"
         >
-          <option value="Todos">Todos las áreas</option>
+          <option value="Todos">Todas las áreas</option>
           {AREAS.map((dep) => (
             <option key={dep} value={dep}>{dep}</option>
          ))}
