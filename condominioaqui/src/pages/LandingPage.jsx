@@ -140,6 +140,22 @@ const ENLACES_PIE = [
   { to: '/privacidad', texto: 'Privacidad' },
 ]
 
+// Capturas reales del panel con datos ficticios. Se regeneran con `npm run capturas:landing`
+// cuando cambie el diseño del panel (ver RETOMAR-AQUI.md).
+function Captura({ archivo, ancho, alto, alt, className = '' }) {
+  return (
+    <img
+      src={`/capturas/${archivo}.webp`}
+      width={ancho}
+      height={alto}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={`h-auto w-full rounded-xl border border-gray-200 shadow-md ${className}`}
+    />
+  )
+}
+
 function BotonContacto({ className = '', href = CONTACTO, children = 'Agendar demo por WhatsApp' }) {
   return (
     <a
@@ -351,6 +367,26 @@ export default function LandingPage() {
               <FileDown size={16} className="shrink-0 text-primary" /> Y un informe de gestión en PDF para el comité, en un clic.
             </p>
           </div>
+        </section>
+
+        {/* Capturas del panel real */}
+        <section aria-label="Así se ve por dentro" className="mx-auto max-w-5xl px-5 pb-16">
+          <h2 className="text-center text-2xl font-bold sm:text-3xl">Así se ve por dentro</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-gray-600">
+            Lo primero que ves al entrar: qué requiere tu atención hoy, sin buscar en planillas ni chats.
+          </p>
+          <Captura archivo="panel" alto={875} ancho={1400} alt="Panel de administración de Edificia con los pendientes del día" className="mt-8" />
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <Captura archivo="ley" alto={875} ancho={1400} alt="Cumplimiento de la Ley 21.442 con obligaciones vencidas y al día" />
+            <Captura archivo="gastos" alto={875} ancho={1400} alt="Gastos comunes del mes con cobros pagados, pendientes y comprobantes por revisar" />
+          </div>
+          <div className="mt-6 flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-8">
+            <Captura archivo="panel-movil" alto={1082} ancho={500} alt="El panel de Edificia en el celular" className="max-w-[14rem] shrink-0" />
+            <p className="max-w-sm text-center text-sm text-gray-600 sm:text-left">
+              También funciona en el celular: revisas comprobantes y vencimientos desde donde estés.
+            </p>
+          </div>
+          <p className="mt-4 text-center text-xs text-gray-500">Capturas con datos ficticios de un edificio de ejemplo.</p>
         </section>
 
         {/* Comparación con la forma de trabajar de hoy */}
