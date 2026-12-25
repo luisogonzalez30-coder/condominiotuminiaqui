@@ -119,7 +119,7 @@ export function ReportesResidenteDemo({ reportes, onCrear }) {
         <div role="status" className="flex items-start gap-2 rounded-2xl bg-green-50 p-3 text-sm text-green-900">
           <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
           <span>
-            Recibimos tu reporte. Tu número de seguimiento es <strong className="font-mono">{recien.folio}</strong>.
+            Recibimos tu reporte. Tu número de seguimiento es <strong className="whitespace-nowrap font-mono">{recien.folio}</strong>.
             Te avisaremos por WhatsApp cuando quede resuelto.
           </span>
         </div>
@@ -143,11 +143,16 @@ export function ReportesResidenteDemo({ reportes, onCrear }) {
 
 // ── Lado de la administración ────────────────────────────────────────
 
-const ORDEN = { Pendiente: 0, 'En Proceso': 1, Resuelto: 2 }
+// Lo abierto primero y, dentro de lo abierto, lo más grave y lo más nuevo: así el reporte que
+// acaba de llegar no salta de lugar al asignarlo.
+const ABIERTO = (r) => (r.estado === 'Resuelto' ? 1 : 0)
+const GRAVEDAD = { Alta: 0, Media: 1, Baja: 2 }
 
 export function ReportesAdminDemo({ reportes, onAsignar, onResolver }) {
   const abiertos = reportes.filter((r) => r.estado !== 'Resuelto').length
-  const ordenados = [...reportes].sort((a, b) => ORDEN[a.estado] - ORDEN[b.estado] || b.fecha.localeCompare(a.fecha))
+  const ordenados = [...reportes].sort(
+    (a, b) => ABIERTO(a) - ABIERTO(b) || (GRAVEDAD[a.gravedad] ?? 1) - (GRAVEDAD[b.gravedad] ?? 1) || b.fecha.localeCompare(a.fecha),
+  )
 
   return (
     <section className="flex flex-col gap-4" data-demo="reportes-admin">

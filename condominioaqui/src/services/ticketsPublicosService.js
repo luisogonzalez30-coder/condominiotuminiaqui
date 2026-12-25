@@ -169,7 +169,7 @@ export function suscribirTicketsActivos(callback, condominioId) {
 }
 
 // Últimos reportes de un condominio, de cualquier estado, del más reciente
-// al más antiguo. Lo usan el listado "Últimos reportes de el condominio" del
+// al más antiguo. Lo usan el listado "Últimos reportes del condominio" del
 // formulario residente (con un puñado) y la página pública de transparencia
 // (con una ventana más grande, para calcular sus estadísticas).
 export function suscribirUltimosTickets(callback, condominioId, cuantos = 10) {

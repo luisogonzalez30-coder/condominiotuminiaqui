@@ -3,7 +3,7 @@
 // Formato: 6 dígitos ("482173"), mostrado agrupado como "482 173".
 // Antes era "INC-YYYYMMDD-XXXX" (17 caracteres, con letras y números): se
 // acortó a propósito porque es un dato que el residente tiene que leer, anotar a
-// mano y muchas veces dictar por teléfono a el condominio — mezclar letras
+// mano y muchas veces dictar por teléfono al condominio — mezclar letras
 // con números y agregar la fecha lo hacía largo y propenso a errores.
 //
 // Un millón de combinaciones alcanza de sobra: no se exige que sea imposible

@@ -303,10 +303,10 @@ export default function LandingPage() {
 
             <div className="relative mx-auto w-full max-w-xl">
               <MaquetaPanel />
-              <div className="absolute -bottom-10 -left-4 hidden sm:block lg:-left-10">
+              <div className="absolute -bottom-20 -left-4 hidden sm:block lg:-left-12">
                 <MaquetaWhatsApp />
               </div>
-              <p className="mt-3 text-center text-xs text-gray-400 sm:mt-14 lg:text-right">Ilustración con datos ficticios.</p>
+              <p className="mt-3 text-center text-xs text-gray-400 sm:mt-6 sm:pl-64 sm:text-right">Ilustración con datos ficticios.</p>
             </div>
           </div>
         </section>

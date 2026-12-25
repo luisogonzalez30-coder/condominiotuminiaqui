@@ -89,5 +89,5 @@ export function registrarReporteLocal() {
 
 // El índice local de tickets por RUT se eliminó el 02-ago-2026 junto con el
 // campo RUT: ahora el residente recupera sus reportes escribiéndole
-// "mis reportes" al WhatsApp de el condominio, y el bot le responde solo a
+// "mis reportes" al WhatsApp del condominio, y el bot le responde solo a
 // ese número — no hace falta guardar nada acá ni pedirle un dato sensible.

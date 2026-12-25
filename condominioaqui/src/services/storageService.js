@@ -38,7 +38,7 @@ export async function subirImagen(archivo, rutaCarpeta) {
   }
 
   // Se comprime acá, en el único punto por el que pasan TODAS las subidas de la
-  // app (foto del residente, foto "después" de el equipo, foto de seguimiento).
+  // app (foto del residente, foto "después" del equipo, foto de seguimiento).
   // Ponerlo en cada formulario habría sido tres implementaciones que se
   // desincronizan; acá es imposible que una subida se salte la compresión.
   const optimizado = await comprimirImagen(archivo)

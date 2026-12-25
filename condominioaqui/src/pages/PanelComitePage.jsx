@@ -47,7 +47,7 @@ export default function PanelComitePage() {
   if (noEncontrado) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4 text-center text-gray-500">
-        Tu usuario no tiene un condominio válida asociada (condominio_id). Contacta al administrador.
+        Tu usuario no tiene un condominio asociado. Escríbenos para revisarlo.
       </div>
    )
   }
@@ -150,7 +150,7 @@ export default function PanelComitePage() {
                 onChange={(e) => setFiltroEquipo(e.target.value)}
                 className="flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-xs"
               >
-                <option value="Todas">Todas las equipos</option>
+                <option value="Todas">Todos los equipos</option>
                 {equiposCondominio.map((c) => (
                   <option key={c} value={c}>{c}</option>
                ))}

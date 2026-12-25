@@ -177,7 +177,7 @@ function App() {
           <Route path="/:condominioSlug/privacidad" element={conSuspenso(<PrivacidadPage />)} />
           <Route path="/:condominioSlug/terminos" element={conSuspenso(<TerminosPage />)} />
 
-          {/* Misma consulta de ticket que "/estado", pero dentro de el condominio:
+          {/* Misma consulta de ticket que "/estado", pero dentro del condominio:
               es lo que permite que la barra inferior del residente tenga las tres
               pestañas del mismo tenant. "/estado" se mantiene tal cual para los
               links y QR ya repartidos. */}

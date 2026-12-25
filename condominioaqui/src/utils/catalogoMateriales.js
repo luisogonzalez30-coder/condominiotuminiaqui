@@ -1,6 +1,6 @@
 // Base real para presupuestar (ModalPresupuesto.jsx): en vez de que el Jefe de
 // Area escriba un costo aproximado a ojo, se construye un catálogo con
-// lo que las equipos YA reportaron al cerrar otras solicitudes
+// lo que los equipos YA reportaron al cerrar otras solicitudes
 // (gasto_real.materiales_usados, ver FormularioCierreGasto.jsx) — no es una
 // lista mantenida a mano, es el historial real de compras del condominio.
 // Sin queries nuevas: los dashboards ya traen todas las solicitudes del

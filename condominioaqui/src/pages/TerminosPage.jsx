@@ -83,7 +83,7 @@ export default function TerminosPage() {
 
           <Seccion titulo="Las fotos que subes">
             <p>
-              Las fotos siguen siendo tuyas. Al subirlas le das a el condominio permiso para
+              Las fotos siguen siendo tuyas. Al subirlas le das al condominio permiso para
               usarlas en la gestión del reporte y en sus informes públicos de gestión, incluida la
               Cuenta Pública anual, sin pagarte nada por ello y sin límite de tiempo.
             </p>
@@ -115,7 +115,7 @@ export default function TerminosPage() {
             <p>
               Ni el condominio ni Edificia responden por daños derivados de la
               indisponibilidad del servicio, ni por el contenido que publiquen los propios usuarios.
-              Esto no limita la responsabilidad que la ley imponga a el condominio por el
+              Esto no limita la responsabilidad que la ley imponga al condominio por el
               ejercicio de sus funciones.
             </p>
           </Seccion>
@@ -141,7 +141,7 @@ export default function TerminosPage() {
           <Seccion titulo="Ley aplicable">
             <p>
               Estos términos se rigen por la ley chilena. Cualquier controversia se somete a los
-              tribunales ordinarios de justicia competentes en el territorio de el condominio.
+              tribunales ordinarios de justicia competentes en el territorio del condominio.
             </p>
             <p>
               Consultas sobre estos términos: <ContactoDatos condominio={condominio} />.

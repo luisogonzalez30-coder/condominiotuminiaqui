@@ -143,7 +143,7 @@ export const OBLIGACIONES = [
     grupo: 'Gas e Incendios',
     periodicidad_meses: 12,
     responsable: 'Administración',
-    evidencia: 'Plan actualizado + constancia de entrega a Carabineros y Bomberos de el condominio',
+    evidencia: 'Plan actualizado + constancia de entrega a Carabineros y Bomberos de la comuna',
     base_legal: 'Ley 21.442 (plan de emergencia del condominio)',
   },
   {

@@ -89,7 +89,7 @@ export default function PrivacidadPage() {
           <Seccion titulo="Qué es público y qué no">
             <p>
               Esta es la parte que más importa, así que va explícita. La app tiene un mapa público
-              donde cualquiera puede ver los reportes de el condominio, y una página de transparencia
+              donde cualquiera puede ver los reportes del condominio, y una página de transparencia
               con estadísticas.
             </p>
             <p className="rounded-xl bg-green-50 p-3">
@@ -135,7 +135,7 @@ export default function PrivacidadPage() {
           <Seccion titulo="Por cuánto tiempo los guardamos">
             <ul className="list-disc space-y-1 pl-5">
               <li><strong>Tu nombre y tu WhatsApp</strong>: mientras tu reporte esté abierto y hasta 2 años después de cerrado, plazo en que el condominio puede necesitar acreditar la gestión realizada.</li>
-              <li><strong>El reporte sin tus datos de contacto</strong> (categoría, ubicación, fotos, fechas): se conserva de forma indefinida como registro de gestión del condominio y para las estadísticas históricas de el condominio.</li>
+              <li><strong>El reporte sin tus datos de contacto</strong> (categoría, ubicación, fotos, fechas): se conserva de forma indefinida como registro de gestión del condominio y para las estadísticas históricas del condominio.</li>
               <li><strong>El identificador de tu navegador</strong>: queda en tu teléfono hasta que borres los datos del sitio.</li>
             </ul>
             <p>

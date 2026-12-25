@@ -180,7 +180,7 @@ function TarjetaResultado({ resultado, onCalificado }) {
 //
 // Se busca solo por número de ticket. La búsqueda por RUT se eliminó el
 // 02-ago-2026 junto con el campo RUT: quien perdió su número lo recupera
-// escribiéndole "mis reportes" al WhatsApp de el condominio, y el bot le
+// escribiéndole "mis reportes" al WhatsApp del condominio, y el bot le
 // responde únicamente a ese teléfono — más simple para el residente y sin pedirle
 // un dato personal sensible.
 export default function ConsultaTicketPage() {

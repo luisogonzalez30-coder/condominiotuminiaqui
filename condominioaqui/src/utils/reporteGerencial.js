@@ -31,7 +31,7 @@ function formatearFecha(timestamp) {
   return timestamp.toDate().toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' })
 }
 
-// Color de el condominio, para que el documento salga con su identidad y no
+// Color del condominio, para que el documento salga con su identidad y no
 // con un azul genérico. jsPDF necesita la tripleta RGB.
 function colorInstitucional(condominio) {
   const hex = (condominio?.color_primario || '#1D4ED8').replace('#', '')
