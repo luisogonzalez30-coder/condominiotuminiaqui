@@ -125,6 +125,19 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 25-dic-2026 (2): capturas reales del panel en la landing
+
+- La landing tiene una sección nueva "Así se ve por dentro" con 4 capturas del panel real (Panel, Ley 21.442, Gastos
+  comunes y vista móvil), en WebP de 25–42 KB cada una, en `condominioaqui/public/capturas/`. Llevan la nota "datos
+  ficticios de un edificio de ejemplo".
+- Se generan con `npm run capturas:landing` (en `condominioaqui/`): siembra un "Edificio Demo" en los emuladores,
+  levanta el panel de verdad y fotografía con Playwright. Requiere `SALIDA=/carpeta` y `NODE_PATH=$(npm root -g)`;
+  produce PNG que hay que pasar a WebP (`convert ... -resize 1400x -quality 78`) y copiar a `public/capturas/`.
+  **Hay que regenerarlas cuando cambie el diseño del panel**, o la landing mostrará un producto distinto al real.
+- Verificado en navegador real a 1280 y 390 px: las 4 imágenes cargan, sin scroll horizontal ni errores JS; eslint y
+  build limpios. **No verificado:** el sitio publicado (se ve recién tras el despliegue del merge).
+- Ojo: las capturas muestran la etiqueta de filtro "Todas las equipos" (texto del panel, no tocado aquí).
+
 ### 25-dic-2026: menú lateral unificado en `/panel/*`
 
 - Nuevo `LayoutPanel` (`src/components/panel/LayoutPanel.jsx`): menú lateral fijo en escritorio, barra inferior en el
