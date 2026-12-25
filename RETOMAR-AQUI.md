@@ -125,6 +125,20 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 25-dic-2026 (5): landing con pestañas por rol, tramos de precio y acceso "Soy residente"
+
+- **Pestañas Administrador / Comité / Residente** (`components/landing/SeccionRoles.jsx`), con
+  las capturas existentes. Solo se monta el panel activo; teclado y ARIA completos.
+- **Precio:** ancla "Desde $65.000 CLP + IVA / mes por edificio" + tramos **por cantidad de
+  edificios** (1 a 4 / 5 o más = evaluación especial) + CTA a WhatsApp y a la demo. No hay
+  tramos por unidades porque no se han definido: no se inventaron.
+- **Header:** enlace "Soy residente" a `/estado` (la landing no conoce el slug del condominio).
+- Typos en capturas: revisadas, sin "Todos las áreas" ni "Todas las equipos"; no hizo falta regenerar.
+- Verificado: eslint, build, `probar:logica`, `probar:ui`, `probar:reglas` OK. **No hay
+  `tsconfig`** (proyecto JS), así que `tsc --noEmit` no aplica.
+- Límites: la pestaña Comité reutiliza pantallas del administrador (se avisa en la nota); no hay
+  captura de Residente, se usa la maqueta de WhatsApp.
+
 ### 25-dic-2026 (4): concordancia de género y número en el panel
 
 - "Todos las áreas" → "Todas las áreas" (filtro del Administrador y resumen de gasto mensual). "Vencida" en el

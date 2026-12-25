@@ -6,6 +6,7 @@ import {
   CheckCheck,
   Eye,
   FileSpreadsheet,
+  Home,
   LogIn,
   MessageCircle,
   MessagesSquare,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import { restaurarTemaPorDefecto } from '../utils/tema'
 import { CONTACTO } from '../utils/contacto'
+import SeccionRoles from '../components/landing/SeccionRoles'
 
 // Portada de Edificia. Tiene DOS públicos y los atiende en este orden:
 //   1. El administrador que evalúa comprar: el dolor que tiene hoy, cómo se ve el producto,
@@ -27,22 +29,6 @@ import { CONTACTO } from '../utils/contacto'
 // estado de un reporte; el reporte en sí se crea desde el formulario web. No hay cifras de
 // clientes inventadas. El precio "desde $65.000 CLP + IVA al mes por edificio" (evaluación especial desde 5
 // edificios) lo definió el dueño del producto el 25-dic-2026; no cambiarlo sin que él lo indique.
-
-// Capturas reales del panel con datos ficticios. Se regeneran con `npm run capturas:landing`
-// cuando cambie el diseño del panel (ver RETOMAR-AQUI.md).
-function Captura({ archivo, ancho, alto, alt, className = '' }) {
-  return (
-    <img
-      src={`/capturas/${archivo}.webp`}
-      width={ancho}
-      height={alto}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      className={`h-auto w-full rounded-xl border border-gray-200 shadow-md ${className}`}
-    />
-  )
-}
 
 const DOLORES = [
   {
@@ -175,6 +161,9 @@ export default function LandingPage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-5 py-3">
           <span className="text-lg font-bold text-primary">Edificia</span>
           <div className="flex items-center gap-4">
+            <Link to="/estado" className="flex min-h-[40px] items-center gap-1 text-sm font-medium text-gray-700 hover:text-primary">
+              <Home size={16} aria-hidden="true" /> Soy residente
+            </Link>
             <Link to="/login" className="hidden min-h-[40px] items-center gap-1 text-sm text-gray-500 hover:text-primary sm:flex">
               <LogIn size={16} /> Acceso del equipo
             </Link>
@@ -234,24 +223,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section aria-label="Así se ve por dentro" className="mx-auto max-w-5xl px-5 pb-12">
-          <h2 className="text-center text-2xl font-bold">Así se ve por dentro</h2>
-          <p className="mx-auto mt-2 max-w-xl text-center text-sm text-gray-600">
-            Lo primero que ves al entrar: qué requiere tu atención hoy, sin buscar en planillas ni chats.
-          </p>
-          <Captura archivo="panel" alto={875} ancho={1400} alt="Panel de administración de Edificia con los pendientes del día" className="mt-6" />
-          <div className="mt-6 grid gap-6 sm:grid-cols-2">
-            <Captura archivo="ley" alto={875} ancho={1400} alt="Cumplimiento de la Ley 21.442 con obligaciones vencidas y al día" />
-            <Captura archivo="gastos" alto={875} ancho={1400} alt="Gastos comunes del mes con cobros pagados, pendientes y comprobantes por revisar" />
-          </div>
-          <div className="mt-6 flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-8">
-            <Captura archivo="panel-movil" alto={1082} ancho={500} alt="El panel de Edificia en el celular" className="max-w-[14rem] shrink-0" />
-            <p className="max-w-sm text-center text-sm text-gray-600 sm:text-left">
-              También funciona en el celular: revisas comprobantes y vencimientos desde donde estés.
-            </p>
-          </div>
-          <p className="mt-4 text-center text-xs text-gray-500">Capturas con datos ficticios de un edificio de ejemplo.</p>
-        </section>
+        <SeccionRoles maquetaResidente={<MaquetaWhatsApp />} />
 
         <section aria-label="Cómo funciona" className="mx-auto max-w-3xl px-5 pb-12">
           <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
@@ -274,12 +246,29 @@ export default function LandingPage() {
 
         <section aria-label="Precio" className="border-y border-gray-200 bg-white">
           <div className="mx-auto max-w-3xl px-5 py-12 text-center">
-            <h2 className="text-2xl font-bold">Desde $65.000 CLP + IVA al mes por edificio</h2>
-            <p className="mx-auto mt-3 max-w-xl text-gray-600">
-              Si administras 5 edificios o más, hacemos una evaluación especial. Cuéntanos cuántos y cuántas unidades
-              tiene cada uno, y te respondemos con una propuesta por WhatsApp.
+            <h2 className="text-2xl font-bold">Desde $65.000 CLP + IVA / mes por edificio</h2>
+            <dl className="mx-auto mt-6 grid max-w-xl gap-3 text-left sm:grid-cols-2">
+              <div className="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                <dt className="text-sm font-semibold">1 a 4 edificios</dt>
+                <dd className="mt-1 text-sm text-gray-600">Desde $65.000 CLP + IVA al mes por cada edificio.</dd>
+              </div>
+              <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+                <dt className="text-sm font-semibold">5 o más edificios</dt>
+                <dd className="mt-1 text-sm text-gray-600">Evaluación especial: cuéntanos tu cartera y armamos la propuesta.</dd>
+              </div>
+            </dl>
+            <p className="mx-auto mt-4 max-w-xl text-sm text-gray-600">
+              Te confirmamos el valor exacto en la propuesta, que te respondemos por WhatsApp.
             </p>
-            <BotonContacto className="mx-auto mt-6 w-full sm:w-auto">Pedir cotización</BotonContacto>
+            <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <BotonContacto className="w-full sm:w-auto">Pedir cotización</BotonContacto>
+              <Link
+                to="/ver-por-dentro"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-gray-300 bg-white px-6 font-medium text-gray-800 sm:w-auto"
+              >
+                <Eye size={20} /> Ver la demo
+              </Link>
+            </div>
           </div>
         </section>
 
