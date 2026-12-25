@@ -146,6 +146,24 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **Verificado:** `esbuild` compila todo `src/`, `eslint` sin errores, `node --test pruebas/demo.test.mjs` 6/6.
   **No verificado:** `vite build` y la vista en navegador real hasta que corra la vista previa del PR; el e2e
   `probar:ui` (se ajustó para entrar por Inicio) no se corrió.
+- **Al fusionar main (PR #55, menú lateral de otra sesión):** quedan dos menús hechos en paralelo. Esta rama conserva
+  el propio (`components/layout/LayoutPanel.jsx`), que además trae Inicio, Reportes, alertas de los tres módulos y la
+  hoja "Más" en el teléfono, y borra `components/panel/LayoutPanel.jsx` y `hooks/useObligacionesSinRespaldo.js`.
+  Si se prefiere el menú de #55, se revierte este commit de fusión y se rehace sobre ese.
+
+### 25-dic-2026: menú lateral unificado en `/panel/*`
+
+- Nuevo `LayoutPanel` (`src/components/panel/LayoutPanel.jsx`): menú lateral fijo en escritorio, barra inferior en el
+  teléfono, y arriba el edificio activo con su selector. Lo usan las 6 pantallas del panel (Panel, Ley 21.442, Gastos
+  comunes, Reglamento, Usuarios y Mi área del Comité); se eliminaron sus encabezados propios y los "Volver al panel".
+- El menú depende del rol (Administrador: 5 entradas; Comité: 3). Es solo navegación: los permisos siguen en
+  `firestore.rules`. El contador de la Ley 21.442 sale del hook nuevo `useObligacionesSinRespaldo`.
+- Verificado en navegador real contra emuladores, con datos sembrados: las 5 pantallas del Administrador a 1280 y
+  390 px, y el Comité a 1280 px; sin errores de consola. `probar:ui` 14/14, `probar:logica` 135/135, eslint limpio.
+- Comité a 390 px revisado: el menú inferior funciona; el segundo filtro de la lista (equipos) se corta a la derecha, ya
+  pasaba antes y no se tocó. **No verificado:** producción con una cuenta real.
+- `tituloDefecto` del Comité sigue "Dashboard Area" si el edificio no carga; el h1 de cada página es ahora el nombre del
+  edificio (antes Usuarios tenía su propio h1, ahora es h2).
 
 ### 24-dic-2026 (5): landing de Edificia reescrita para convertir
 
