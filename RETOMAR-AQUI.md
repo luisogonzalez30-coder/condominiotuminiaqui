@@ -134,7 +134,8 @@ falla: eso significa configuración rota, no configuración pendiente.
   `firestore.rules`. El contador de la Ley 21.442 sale del hook nuevo `useObligacionesSinRespaldo`.
 - Verificado en navegador real contra emuladores, con datos sembrados: las 5 pantallas del Administrador a 1280 y
   390 px, y el Comité a 1280 px; sin errores de consola. `probar:ui` 14/14, `probar:logica` 135/135, eslint limpio.
-- **No verificado:** el Comité a 390 px (se tomó la captura pero no se revisó); producción con una cuenta real.
+- Comité a 390 px revisado: el menú inferior funciona; el segundo filtro de la lista (equipos) se corta a la derecha, ya
+  pasaba antes y no se tocó. **No verificado:** producción con una cuenta real.
 - `tituloDefecto` del Comité sigue "Dashboard Area" si el edificio no carga; el h1 de cada página es ahora el nombre del
   edificio (antes Usuarios tenía su propio h1, ahora es h2).
 
