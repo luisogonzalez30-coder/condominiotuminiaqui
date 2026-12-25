@@ -27,6 +27,22 @@ import { CONTACTO } from '../utils/contacto'
 // estado de un reporte; el reporte en sí se crea desde el formulario web. No hay cifras de
 // clientes ni precios inventados: el precio se cotiza por número de unidades.
 
+// Capturas reales del panel con datos ficticios. Se regeneran con `npm run capturas:landing`
+// cuando cambie el diseño del panel (ver RETOMAR-AQUI.md).
+function Captura({ archivo, ancho, alto, alt, className = '' }) {
+  return (
+    <img
+      src={`/capturas/${archivo}.webp`}
+      width={ancho}
+      height={alto}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={`h-auto w-full rounded-xl border border-gray-200 shadow-md ${className}`}
+    />
+  )
+}
+
 const DOLORES = [
   {
     icono: MessagesSquare,
@@ -215,6 +231,25 @@ export default function LandingPage() {
               </div>
             ))}
           </div>
+        </section>
+
+        <section aria-label="Así se ve por dentro" className="mx-auto max-w-5xl px-5 pb-12">
+          <h2 className="text-center text-2xl font-bold">Así se ve por dentro</h2>
+          <p className="mx-auto mt-2 max-w-xl text-center text-sm text-gray-600">
+            Lo primero que ves al entrar: qué requiere tu atención hoy, sin buscar en planillas ni chats.
+          </p>
+          <Captura archivo="panel" alto={875} ancho={1400} alt="Panel de administración de Edificia con los pendientes del día" className="mt-6" />
+          <div className="mt-6 grid gap-6 sm:grid-cols-2">
+            <Captura archivo="ley" alto={875} ancho={1400} alt="Cumplimiento de la Ley 21.442 con obligaciones vencidas y al día" />
+            <Captura archivo="gastos" alto={875} ancho={1400} alt="Gastos comunes del mes con cobros pagados, pendientes y comprobantes por revisar" />
+          </div>
+          <div className="mt-6 flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-8">
+            <Captura archivo="panel-movil" alto={1082} ancho={500} alt="El panel de Edificia en el celular" className="max-w-[14rem] shrink-0" />
+            <p className="max-w-sm text-center text-sm text-gray-600 sm:text-left">
+              También funciona en el celular: revisas comprobantes y vencimientos desde donde estés.
+            </p>
+          </div>
+          <p className="mt-4 text-center text-xs text-gray-500">Capturas con datos ficticios de un edificio de ejemplo.</p>
         </section>
 
         <section aria-label="Cómo funciona" className="mx-auto max-w-3xl px-5 pb-12">
