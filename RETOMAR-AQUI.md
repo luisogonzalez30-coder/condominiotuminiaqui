@@ -133,6 +133,10 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **Panel:** `components/layout/LayoutPanel.jsx` (menú lateral en escritorio, barra inferior + "Más" en celular, según
   rol) en Inicio, Reportes, Gastos comunes, Ley 21.442, Reglamento, Usuarios y el panel del Comité. Página nueva
   `/panel/inicio` (`InicioPanelPage.jsx`): indicadores de los tres módulos y "Para hoy". El administrador entra ahí.
+- **Al fusionar main (PR #51 y #52):** `contacto.js` queda con la versión de esta rama (número fijo, sin variable).
+  El bloque "Atención hoy" de #52 se integró en "Para hoy" de Inicio con la misma lógica (`utils/atencionHoy.js`,
+  `suscribirCobrosPendientes`), así que ahora también salen los cobros vencidos de meses anteriores. Se borró el
+  componente `AtencionHoy.jsx`, que habría repetido lo mismo arriba de Reportes.
 - **Demo:** 4 vistas (Residente, Administración con Gastos/Reportes, Ley 21.442, Reglamento) y recorrido de 8 pasos:
   pago simulado, reporte de punta a punta y registro de la obligación vencida. Pruebas nuevas en `pruebas/demo.test.mjs`.
 - **Textos:** fuera los restos municipales ("Sin dirección de referencia" → `lugarDeSolicitud()` en `utils/unidades.js`),
@@ -149,11 +153,21 @@ falla: eso significa configuración rota, no configuración pendiente.
   sección de dolores, beneficios, cómo empezamos, bloque de cotización, FAQ y barra de contacto fija en móvil.
 - **Contacto:** la variable `VITE_DEMO_CONTACTO_URL` SÍ está definida en GitHub (comprobado en producción: el botón
   apunta a `wa.me/56998803719`). La variable manda; el número del bot (`WHATSAPP_COMERCIAL`) solo se usa si la
-  variable desaparece. Pendiente: el texto prellenado de esa variable aún dice "CondominioAquí"; cambiarlo a
-  "Edificia" en Settings → Variables del repositorio.
+  variable desaparece. El texto prellenado ya NO depende de la
+  variable: `src/utils/contacto.js` lo fija ("...demo de Edificia...") para la portada y la demo.
 - Sin precios ni cifras de clientes: se cotiza por unidades. Los montos los define el usuario.
 - Verificado: eslint, build, capturas en 1280 y 390 px sin desborde horizontal; landing nueva publicada en `edificia.web.app`. No verificado: `probar:ui`.
 - Siguiente: panel interno (barra lateral y pantalla "Atención hoy").
+
+### 24-dic-2026 (6): panel con "Atención hoy"
+
+- Nuevo bloque `AtencionHoy` arriba del panel del administrador: comprobantes de pago por revisar, cobros vencidos
+  (con monto) y obligaciones de la Ley 21.442 sin respaldo. Solo muestra lo que tiene algo pendiente; cada tarjeta
+  lleva a su pantalla. Lógica pura en `src/utils/atencionHoy.js` con 5 pruebas (`probar:logica`: 135/135).
+- Usa `suscribirCobrosPendientes` (ya existía, acotada por deuda real): una suscripción más por sesión del admin.
+- Verificado: eslint, build, `probar:logica`, `probar:ui` 14/14. **No verificado:** cómo se ve con datos reales en el
+  navegador (la prueba de UI no recorre el panel del administrador).
+- No hecho: barra lateral fija. Cada página de `/panel/*` tiene su propio encabezado; unificarlas es un PR aparte.
 
 ### 24-dic-2026 (4): dominio gratis `edificia.web.app`
 

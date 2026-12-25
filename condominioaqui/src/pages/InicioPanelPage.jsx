@@ -18,12 +18,13 @@ import { useCondominio } from '../hooks/useCondominio'
 import { useAccionUnica } from '../hooks/useAccionUnica'
 import { suscribirSolicitudes } from '../services/solicitudesService'
 import { suscribirMantenciones } from '../services/mantencionesService'
-import { suscribirCobrosDelPeriodo } from '../services/gastosComunesService'
+import { suscribirCobrosDelPeriodo, suscribirCobrosPendientes } from '../services/gastosComunesService'
 import { ESTADO_MANTENCION, planMantenciones, resumenCumplimiento, textoVencimiento } from '../utils/mantenciones'
 import { etiquetaPeriodo, formatearMonto, hoyISO, periodoDe, resumenCobros } from '../utils/gastosComunes'
 import { etiquetaCategoria } from '../utils/categorias'
 import { lugarDeSolicitud } from '../utils/unidades'
 import { generarReporteGerencial } from '../utils/reporteGerencial'
+import { resumenAtencion } from '../utils/atencionHoy'
 import LayoutPanel from '../components/layout/LayoutPanel'
 import Spinner from '../components/common/Spinner'
 
@@ -77,6 +78,8 @@ export default function InicioPanelPage() {
   const [solicitudes, setSolicitudes] = useState(null)
   const [mantenciones, setMantenciones] = useState(null)
   const [cobros, setCobros] = useState(null)
+  // Cobros sin pagar de CUALQUIER período: el del mes no alcanza para ver deuda vencida antigua.
+  const [cobrosPendientes, setCobrosPendientes] = useState(null)
 
   useEffect(() => {
     if (!condominio?.id) return
@@ -93,6 +96,11 @@ export default function InicioPanelPage() {
     return suscribirCobrosDelPeriodo(condominio.id, periodo, setCobros)
   }, [condominio?.id, periodo])
 
+  useEffect(() => {
+    if (!condominio?.id) return
+    return suscribirCobrosPendientes(condominio.id, setCobrosPendientes)
+  }, [condominio?.id])
+
   const reportes = useMemo(() => {
     const lista = solicitudes || []
     const pendientes = lista.filter((s) => s.estado === 'Pendiente')
@@ -104,6 +112,10 @@ export default function InicioPanelPage() {
   const plan = useMemo(() => planMantenciones(condominio || {}, mantenciones || {}), [condominio, mantenciones])
   const cumplimiento = useMemo(() => resumenCumplimiento(plan), [plan])
   const gastos = useMemo(() => resumenCobros(cobros || [], hoy), [cobros, hoy])
+  const atencion = useMemo(() => {
+    const items = resumenAtencion({ cobrosPendientes: cobrosPendientes || [], hoy })
+    return Object.fromEntries(items.map((i) => [i.id, i]))
+  }, [cobrosPendientes, hoy])
 
   const [descargarInforme, generando] = useAccionUnica(async () => {
     try {
@@ -129,7 +141,7 @@ export default function InicioPanelPage() {
     )
   }
 
-  const cargandoDatos = solicitudes === null || mantenciones === null || cobros === null
+  const cargandoDatos = solicitudes === null || mantenciones === null || cobros === null || cobrosPendientes === null
   const sinRespaldo = cumplimiento[ESTADO_MANTENCION.VENCIDA] + cumplimiento[ESTADO_MANTENCION.SIN_REGISTRO]
 
   // "Para hoy": lo que tiene plazo o multa primero. Una obligación vencida puede costar una
@@ -146,14 +158,24 @@ export default function InicioPanelPage() {
         titulo: o.nombre,
         detalle: textoVencimiento(o),
       })),
-    ...(gastos.cantidadEnRevision > 0
+    ...(atencion.comprobantes
       ? [{
           clave: 'comprobantes',
           to: '/panel/gastos-comunes',
           icono: Wallet,
           tono: 'text-blue-600',
-          titulo: `${gastos.cantidadEnRevision} comprobante${gastos.cantidadEnRevision === 1 ? '' : 's'} de pago por revisar`,
-          detalle: `${formatearMonto(gastos.enRevision)} esperando tu confirmación`,
+          titulo: `${atencion.comprobantes.cantidad} comprobante${atencion.comprobantes.cantidad === 1 ? '' : 's'} de pago por revisar`,
+          detalle: 'Confirma el pago o recházalo',
+        }]
+      : []),
+    ...(atencion.vencidos
+      ? [{
+          clave: 'vencidos',
+          to: '/panel/gastos-comunes',
+          icono: Wallet,
+          tono: 'text-red-600',
+          titulo: `${atencion.vencidos.cantidad} ${atencion.vencidos.cantidad === 1 ? 'cobro vencido' : 'cobros vencidos'}`,
+          detalle: `${formatearMonto(atencion.vencidos.monto)} sin cobrar`,
         }]
       : []),
     ...reportes.urgentes.map((s) => ({
@@ -185,7 +207,7 @@ export default function InicioPanelPage() {
       subtitulo={new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' })}
       alertas={{
         reportes: reportes.pendientes.length,
-        gastos: gastos.cantidadEnRevision,
+        gastos: atencion.comprobantes?.cantidad || 0,
         cumplimiento: sinRespaldo,
       }}
       acciones={
