@@ -153,6 +153,17 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **Al fusionar main (PR #56):** la sección "Así se ve por dentro" quedó en la portada nueva, después de las funciones.
   **Las capturas son del panel anterior** (menú del PR #55 y pantalla "Panel"); hay que regenerarlas con
   `npm run capturas:landing` después de fusionar este PR, porque el menú y la entrada por Inicio cambian.
+- **Al fusionar main (PR #57):** el precio "desde $65.000 CLP + IVA al mes por edificio" quedó en la banda de precio y en
+  la pregunta "¿Cuánto cuesta?" de la portada nueva. Los filtros ya decían "Todos los equipos" y "Todas las áreas" aquí.
+  Las capturas de #57 siguen siendo del panel anterior.
+
+### 25-dic-2026 (3): precio publicado en la landing y "Todos los equipos"
+
+- La landing publica el precio que definió el dueño: **desde $65.000 CLP + IVA al mes por edificio**, con evaluación
+  especial desde 5 edificios (sección Precio y pregunta frecuente "¿Cuánto cuesta?"). No cambiarlo sin que él lo indique.
+- Corregido "Todas las equipos" → "Todos los equipos" en los filtros del panel del Administrador y del Comité; capturas
+  regeneradas con `npm run capturas:landing`.
+- Pendiente menor, sin tocar: el filtro vecino dice "Todos las áreas" (debería ser "Todas las áreas").
 
 ### 25-dic-2026 (2): capturas reales del panel en la landing
 

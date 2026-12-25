@@ -31,8 +31,10 @@ import MarcaEdificia from '../components/common/MarcaEdificia'
 //   2. El residente o el equipo que ya es cliente: enlaces discretos al pie. Cada condominio
 //      reparte su propio link /:condominioSlug; esta página NO manda a ninguno en particular.
 //
-// Lo que se promete acá es lo que el producto hace hoy. No hay cifras de clientes, testimonios
-// ni precios inventados: el precio se cotiza por número de unidades. La comparación es contra
+// Lo que se promete acá es lo que el producto hace hoy. No hay cifras de clientes ni testimonios
+// inventados. El precio "desde $65.000 CLP + IVA al mes por edificio" (evaluación especial desde 5
+// edificios) lo definió el dueño del producto el 25-dic-2026; no cambiarlo sin que él lo indique.
+// La comparación es contra
 // la forma de trabajar de hoy (grupo de WhatsApp + Excel), no contra otro software: lo que
 // otra empresa ofrece cambia y no se puede afirmar sin verificarlo en su sitio.
 
@@ -121,7 +123,7 @@ const PREGUNTAS = [
   },
   {
     p: '¿Cuánto cuesta?',
-    r: 'Se cotiza según el número de unidades del edificio. Escríbenos por WhatsApp y te respondemos con una propuesta.',
+    r: 'Desde $65.000 CLP + IVA al mes por edificio. Desde 5 edificios hacemos una evaluación especial. Escríbenos por WhatsApp y te respondemos con una propuesta.',
   },
   {
     p: '¿Qué pasa con los datos de los residentes?',
@@ -443,10 +445,10 @@ export default function LandingPage() {
         {/* Precio */}
         <section aria-label="Precio" className="px-5 pb-16">
           <div className="mx-auto max-w-4xl rounded-3xl bg-gradient-to-br from-primary to-primary-dark px-6 py-12 text-center text-white shadow-xl shadow-primary/20">
-            <h2 className="text-2xl font-bold sm:text-3xl">Se cotiza según el tamaño de tu edificio</h2>
+            <h2 className="text-2xl font-bold sm:text-3xl">Desde $65.000 CLP + IVA al mes por edificio</h2>
             <p className="mx-auto mt-3 max-w-xl text-white/85">
-              El precio depende del número de unidades. Cuéntanos cuántas tiene tu condominio y te respondemos con una
-              propuesta por WhatsApp.
+              Si administras 5 edificios o más, hacemos una evaluación especial. Cuéntanos cuántos y cuántas unidades
+              tiene cada uno, y te respondemos con una propuesta por WhatsApp.
             </p>
             <a
               href={CONTACTO_COTIZACION}
