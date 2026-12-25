@@ -1,0 +1,158 @@
+# Vigila que Edificia (CondominioAquí) siga funcionando, y avisa si no.
+#
+# Es el gemelo de vigilar.yml, que vigila TuMuniAquí. Hasta el 24-dic-2026 nada
+# vigilaba Edificia: vigilar.yml revisa solo el sitio del municipio y el bot de
+# Render, y la revisión diaria tampoco mira este producto. Los avisos de
+# "Vigilar el servicio" que llegaban por correo eran de TuMuniAquí.
+#
+# Cómo avisa: igual que vigilar.yml, abriendo un issue (etiqueta propia
+# edificia-caido, para no pelear con el aviso de TuMuniAquí). GitHub manda el
+# correo solo.
+#
+# Qué revisa:
+#   1. El sitio de Edificia en Firebase Hosting (siempre).
+#   2. /salud del bot de Vercel, solo si existe la variable BOT_URL (la misma que
+#      usa barrido-whatsapp.yml). Mientras el bot no esté desplegado, se omite y
+#      se avisa en el resumen, sin dejar la corrida en rojo.
+
+name: Vigilar Edificia
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: vigilar-condominioaqui
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Revisar el sitio y el bot
+        id: revisar
+        env:
+          # Mismo proyecto que usa desplegar-condominioaqui.yml.
+          URL_SITIO: https://${{ vars.FIREBASE_PROJECT_ID_CONDOMINIO || 'condominioaqui-7be45' }}.web.app/
+          BOT_URL: ${{ vars.BOT_URL }}
+        shell: bash
+        run: |
+          fallas=""
+
+          # --- El sitio ---
+          # No basta con un 200: Firebase Hosting contesta 200 con su página
+          # genérica si el sitio existe pero no tiene nada publicado. Se exige que
+          # venga el index de la app (lleva <div id="root">).
+          codigo=$(curl -s -o sitio.html -w '%{http_code}' --max-time 25 "$URL_SITIO") || true
+          if [ "$codigo" != "200" ]; then
+            fallas="${fallas}- El sitio de Edificia no responde (HTTP $codigo en $URL_SITIO)"$'\n'
+          elif ! grep -q 'id="root"' sitio.html; then
+            fallas="${fallas}- El sitio responde 200 pero no sirve la app de Edificia (falta el index publicado en $URL_SITIO)"$'\n'
+          fi
+
+          # --- El bot (solo si ya está configurado) ---
+          if [ -z "$BOT_URL" ]; then
+            echo "Bot de Edificia sin configurar (falta la variable BOT_URL): solo se revisó el sitio." >> "$GITHUB_STEP_SUMMARY"
+          else
+            cuerpo=$(curl -s --max-time 45 -w '\n%{http_code}' "${BOT_URL%/}/api/salud") || true
+            estado=$(echo "$cuerpo" | tail -n1)
+            [ -z "$estado" ] && estado="000"
+            informe=$(echo "$cuerpo" | sed '$d')
+            if [ "$estado" = "000" ]; then
+              fallas="${fallas}- El bot de Edificia no responde (sin conexión a $BOT_URL)"$'\n'
+            elif [ "$estado" != "200" ]; then
+              # /api/salud contesta 503 con {"problemas":[...]} cuando los avisos no salen.
+              detalle=$(echo "$informe" | grep -o '"problemas":\[[^]]*\]' || echo "$informe" | tr '\n' ' ' | sed 's/<[^>]*>/ /g' | tr -s ' ' | cut -c1-200)
+              fallas="${fallas}- El bot de Edificia responde HTTP $estado: $detalle"$'\n'
+            fi
+          fi
+
+          if [ -n "$fallas" ]; then
+            {
+              echo "hay=si"
+              echo "detalle<<FIN"
+              echo "$fallas"
+              echo "FIN"
+            } >> "$GITHUB_OUTPUT"
+            echo "::warning::Se detectaron problemas en Edificia."
+            echo "$fallas"
+          else
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+            echo "Edificia en orden."
+          fi
+
+      - name: Avisar o dar por superado
+        uses: actions/github-script@v7
+        env:
+          HAY_FALLAS: ${{ steps.revisar.outputs.hay }}
+          DETALLE: ${{ steps.revisar.outputs.detalle }}
+        with:
+          script: |
+            const ETIQUETA = 'edificia-caido'
+            const TITULO = 'Edificia no está respondiendo bien'
+            const hayFallas = process.env.HAY_FALLAS === 'si'
+
+            let issue = null
+            try {
+              const { data: abiertos } = await github.rest.issues.listForRepo({
+                owner: context.repo.owner, repo: context.repo.repo,
+                state: 'open', labels: ETIQUETA,
+              })
+              issue = abiertos[0] || null
+            } catch (error) {
+              core.warning(`No se pudo buscar avisos abiertos (${error.message}); se asume que no hay.`)
+            }
+
+            if (hayFallas) {
+              const cuerpo = [
+                'La revisión automática de Edificia encontró esto:',
+                '',
+                process.env.DETALLE,
+                '',
+                `Comprobado: ${new Date().toISOString()}`,
+                '',
+                'Dónde mirar:',
+                '- Últimas corridas de "Desplegar CondominioAquí" en Actions',
+                '- Firebase Hosting del proyecto condominioaqui-7be45',
+                '- Si falla el bot: registros del proyecto en Vercel y estado de las plantillas en Meta',
+                '',
+                'Este aviso se cierra solo cuando la siguiente revisión salga bien.',
+              ].join('\n')
+
+              if (issue) {
+                const { data: comentarios } = await github.rest.issues.listComments({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  issue_number: issue.number, per_page: 100,
+                })
+                const ultimo = comentarios[comentarios.length - 1]
+                if (!ultimo || !ultimo.body.includes(process.env.DETALLE.trim())) {
+                  await github.rest.issues.createComment({
+                    owner: context.repo.owner, repo: context.repo.repo,
+                    issue_number: issue.number, body: cuerpo,
+                  })
+                }
+                core.setFailed('Edificia sigue con problemas.')
+              } else {
+                await github.rest.issues.create({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  title: TITULO, labels: [ETIQUETA], body: cuerpo,
+                })
+                core.setFailed('Edificia tiene problemas; se abrió un aviso.')
+              }
+            } else if (issue) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: issue.number,
+                body: `Superado. La revisión de ${new Date().toISOString()} salió bien.`,
+              })
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: issue.number, state: 'closed',
+              })
+            }

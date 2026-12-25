@@ -61,12 +61,22 @@ jobs:
             exit 0
           fi
 
-          hora_chile=$(TZ=America/Santiago date +%H)
-          if [ "$hora_chile" = "09" ]; then
+          # No se mira la hora a la que ARRANCA la corrida: GitHub retrasa los
+          # cron horas cuando hay carga, y con la comparación exacta contra las
+          # 09 de Chile se omitieron todas las corridas de dic-2026 (arrancaban
+          # entre las 13 y las 18). Se mira QUÉ cron la disparó: con Chile en
+          # UTC-3 vale la de las 12 UTC, con UTC-4 la de las 13 UTC. Así sale
+          # exactamente una revisión al día, llegue cuando llegue.
+          desfase=$(TZ=America/Santiago date +%z)
+          case "$desfase" in
+            -0300) cron_valido='0 12 * * *' ;;
+            *)     cron_valido='0 13 * * *' ;;
+          esac
+          if [ "${{ github.event.schedule }}" = "$cron_valido" ]; then
             echo "corresponde=si" >> "$GITHUB_OUTPUT"
           else
             echo "corresponde=no" >> "$GITHUB_OUTPUT"
-            echo "En Chile son las $hora_chile:00, no las 09:00. Esta es la corrida del otro huso; se omite."
+            echo "Chile está en UTC$desfase; esta corrida es la del otro huso (${{ github.event.schedule }}); se omite."
           fi
 
       - name: Descargar el código
