@@ -20,6 +20,7 @@ import PanelIndicadores from '../components/panel/PanelIndicadores'
 import PanelEvolucion from '../components/panel/PanelEvolucion'
 import ResumenGastoMensual from '../components/panel/ResumenGastoMensual'
 import EstadisticasRapidas from '../components/panel/EstadisticasRapidas'
+import AtencionHoy from '../components/panel/AtencionHoy'
 import EncabezadoCondominio from '../components/common/EncabezadoCondominio'
 import Spinner from '../components/common/Spinner'
 import { useAuth } from '../context/AuthContext'
@@ -264,6 +265,8 @@ export default function PanelAdministracionPage() {
       </header>
 
       <main className="flex-1">
+        <AtencionHoy condominioId={condominio.id} sinRespaldoLey={obligacionesSinRespaldo} />
+
         <PanelIndicadores
           solicitudes={solicitudes}
           condominioId={condominio.id}
