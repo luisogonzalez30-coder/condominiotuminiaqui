@@ -307,6 +307,9 @@ export function suscribirSolicitudes(callback, estado = null, condominioId = nul
     },
     (error) => {
       console.error('[solicitudesService] Error al escuchar solicitudes:', error)
+      // Lista vacía y no silencio: sin esto, una pantalla que espera la primera respuesta
+      // (el Inicio del panel) quedaría cargando para siempre.
+      callback([])
     }
  )
 }

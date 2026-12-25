@@ -39,3 +39,33 @@ describe('demo: nada vencido', () => {
     assert.deepEqual(crearDatosDemo(hoy), crearDatosDemo(hoy))
   })
 })
+
+// La Ley 21.442 y los reportes de la demo se arman relativos a HOY: el semáforo tiene que
+// mostrar siempre sus cuatro estados, abra quien abra la demo y el día que sea.
+import { CONDOMINIO_DEMO, crearRegistrosMantencionDemo, crearReportesDemo, folioDemo } from '../src/data/demoDatos.js'
+import { ESTADO_MANTENCION, planMantenciones } from '../src/utils/mantenciones.js'
+import { CATEGORIA_POR_VALOR } from '../src/utils/categorias.js'
+
+describe('demo: Ley 21.442 y reportes', () => {
+  const dias = Array.from({ length: 366 }, (_, i) => new Date(2028, 0, 1 + i, 12))
+
+  it('el semáforo muestra siempre los cuatro estados', () => {
+    for (const hoy of dias) {
+      const plan = planMantenciones(CONDOMINIO_DEMO, crearRegistrosMantencionDemo(hoy), hoy)
+      const estados = new Set(plan.map((o) => o.estado))
+      for (const e of Object.values(ESTADO_MANTENCION)) assert.ok(estados.has(e), `día ${hoyISO(hoy)}: falta "${e}"`)
+      assert.equal(plan.filter((o) => o.estado === ESTADO_MANTENCION.VENCIDA).length, 1, `día ${hoyISO(hoy)}`)
+    }
+  })
+
+  it('los reportes usan categorías reales del catálogo y folios de 6 dígitos', () => {
+    const reportes = crearReportesDemo(new Date(2028, 5, 15, 12))
+    for (const r of reportes) {
+      assert.ok(CATEGORIA_POR_VALOR[r.categoria], `categoría desconocida: ${r.categoria}`)
+      assert.match(r.folio, /^\d{3} \d{3}$/)
+    }
+    assert.equal(new Set(reportes.map((r) => r.folio)).size, reportes.length, 'folios repetidos')
+    assert.ok(reportes.some((r) => r.propio), 'el residente de la demo tiene al menos un reporte')
+    assert.match(folioDemo(99), /^\d{3} \d{3}$/)
+  })
+})

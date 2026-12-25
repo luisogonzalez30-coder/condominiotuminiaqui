@@ -1,11 +1,11 @@
 {
   "name": "Edificia",
-  "short_name": "Condominio",
+  "short_name": "Edificia",
   "description": "Reporta lo que pasa en tu condominio y sigue en qué va, sin instalar nada.",
   "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
-  "theme_color": "#0F766E",
+  "theme_color": "#1D4ED8",
   "orientation": "portrait",
   "icons": [
     {

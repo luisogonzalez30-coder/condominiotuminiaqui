@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { AlertTriangle, CheckCircle2, ChevronLeft, Eye, EyeOff, FileText, Upload } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Eye, EyeOff, FileText, Upload } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useCondominio } from '../hooks/useCondominio'
 import { cambiarVisibilidad, guardarReglamento, obtenerReglamento } from '../services/reglamentoService'
@@ -8,7 +7,7 @@ import { partirArticulos, verificarArticulos } from '../utils/reglamento'
 import { formatearFechaISO } from '../utils/gastosComunes'
 import Boton from '../components/common/Boton'
 import Spinner from '../components/common/Spinner'
-import EncabezadoCondominio from '../components/common/EncabezadoCondominio'
+import LayoutPanel from '../components/layout/LayoutPanel'
 
 // Carga del reglamento de copropiedad: "/panel/reglamento" (solo ADMINISTRADOR).
 //
@@ -100,18 +99,13 @@ export default function ReglamentoAdminPage() {
   const al = existe && actual.actualizado_en?.toDate?.()
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-borde bg-white/85 backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <EncabezadoCondominio condominio={condominio} tituloDefecto="Reglamento" conSelector />
-          <Link to="/panel" className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-tinta hover:bg-tinta-fuerte/5">
-            <ChevronLeft size={16} /> Volver al panel
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
-        <h2 className="text-lg font-bold text-tinta-fuerte">Reglamento de copropiedad</h2>
+    <LayoutPanel
+      condominio={condominio}
+      titulo="Reglamento"
+      subtitulo="El reglamento de copropiedad que consultan los residentes"
+      anchoMax="max-w-3xl"
+    >
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
         <p className="text-sm text-tinta-suave">
           Los residentes lo consultan desde <strong>{`/${condominio.id}/reglamento`}</strong> y reciben el artículo exacto,
           copiado tal cual. El asistente no redacta ni interpreta: si no hay un artículo que corresponda, dice que no encontró nada.
@@ -223,7 +217,7 @@ export default function ReglamentoAdminPage() {
             </Boton>
           </section>
         )}
-      </main>
-    </div>
+      </div>
+    </LayoutPanel>
   )
 }

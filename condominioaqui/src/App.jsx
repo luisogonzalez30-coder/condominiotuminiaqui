@@ -16,6 +16,7 @@ import { useSincronizacionOffline } from './hooks/useSincronizacionOffline'
 // del residente (/:condominioSlug), justo lo que queremos evitar para
 // adopción rural con señal débil y celulares de gama baja.
 const PanelAdministracionPage = lazy(() => import('./pages/PanelAdministracionPage'))
+const InicioPanelPage = lazy(() => import('./pages/InicioPanelPage'))
 const PanelComitePage = lazy(() => import('./pages/PanelComitePage'))
 const GestionUsuariosPage = lazy(() => import('./pages/GestionUsuariosPage'))
 // El diferenciador del producto: el calendario de obligaciones de la Ley 21.442.
@@ -46,7 +47,7 @@ const conSuspenso = (elemento) => (
 function RedirectorDashboard() {
   const { perfil } = useAuth()
 
-  if (perfil.rol === 'ADMINISTRADOR') return <Navigate to="/panel/administracion" replace />
+  if (perfil.rol === 'ADMINISTRADOR') return <Navigate to="/panel/inicio" replace />
   if (perfil.rol === 'COMITE') return <Navigate to="/panel/area" replace />
   if (perfil.rol === 'CONSERJERIA') return <Navigate to="/conserjeria" replace />
 
@@ -87,6 +88,15 @@ function App() {
             element={
               <RutaProtegida>
                 <RedirectorDashboard />
+              </RutaProtegida>
+            }
+          />
+          {/* Inicio del administrador: resumen de reportes, gastos comunes y Ley 21.442. */}
+          <Route
+            path="/panel/inicio"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR']}>
+                {conSuspenso(<InicioPanelPage />)}
               </RutaProtegida>
             }
           />

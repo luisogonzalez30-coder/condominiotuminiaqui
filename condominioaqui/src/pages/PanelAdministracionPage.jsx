@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Users, Download, Search, LogOut, ListChecks, BarChart3, FileDown, Loader2, ShieldCheck, Wallet, BookOpen } from 'lucide-react'
+import { Download, Search, ListChecks, BarChart3, FileDown, Loader2 } from 'lucide-react'
 import { suscribirSolicitudes } from '../services/solicitudesService'
 import { suscribirUsuarios } from '../services/usuariosService'
 import { useCondominio } from '../hooks/useCondominio'
@@ -20,7 +19,7 @@ import PanelIndicadores from '../components/panel/PanelIndicadores'
 import PanelEvolucion from '../components/panel/PanelEvolucion'
 import ResumenGastoMensual from '../components/panel/ResumenGastoMensual'
 import EstadisticasRapidas from '../components/panel/EstadisticasRapidas'
-import EncabezadoCondominio from '../components/common/EncabezadoCondominio'
+import LayoutPanel from '../components/layout/LayoutPanel'
 import Spinner from '../components/common/Spinner'
 import { useAuth } from '../context/AuthContext'
 
@@ -53,7 +52,7 @@ export default function PanelAdministracionPage() {
   const [filtroArea, setFiltroArea] = useState('Todas')
   const [filtroTexto, setFiltroTexto] = useState('')
   const [vista, setVista] = useState('solicitudes')
-  const { perfil, cerrarSesion } = useAuth()
+  const { perfil } = useAuth()
   const { condominio, cargando, noEncontrado } = useCondominio(perfil?.condominio_id)
 
   useEffect(() => {
@@ -112,7 +111,7 @@ export default function PanelAdministracionPage() {
   if (noEncontrado) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4 text-center text-tinta-suave">
-        Tu usuario no tiene un condominio válida asociada (condominio_id). Contacta al administrador.
+        Tu usuario no tiene un condominio asociado. Escríbenos para revisarlo.
       </div>
    )
   }
@@ -154,94 +153,31 @@ export default function PanelAdministracionPage() {
     setFiltroTexto('')
   }
 
-  // La página hace scroll normal (min-h-screen), NO se fija a la altura de la
-  // pantalla. El bloque mapa+lista tiene una altura acotada y DEBAJO va un pie
-  // real: antes el mapa era el último elemento y ocupaba el viewport completo,
-  // así que al bajar la página parecía cortada a la mitad, sin final.
+  const totalPendientes = solicitudes.filter((inc) => inc.estado === 'Pendiente').length
+  const totalEnCurso = solicitudes.filter((inc) => inc.estado === 'En Proceso').length
+
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-borde bg-white/85 backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <EncabezadoCondominio condominio={condominio} tituloDefecto="Panel del Administrador" conSelector />
-
-          {perfil && (
-            <div className="flex items-center gap-1">
-              {/* "Botón del Administrador": informe de gestión listo para una reunión,
-                  en un clic. Solo en escritorio — se genera para imprimir o
-                  adjuntar, no para mirarlo en el teléfono. */}
-              <button
-                onClick={descargarReporte}
-                disabled={generandoPdf}
-                className="hidden items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm font-medium text-white shadow-tarjeta transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60 md:flex"
-              >
-                {generandoPdf
-                  ? <Loader2 size={16} className="animate-spin" />
-                  : <FileDown size={16} />}
-                {generandoPdf ? 'Generando…' : 'Reporte de gestión'}
-              </button>
-              {/* El contador va en el encabezado y no dentro del panel de
-                  cumplimiento: una certificación vencida es lo único de esta app
-                  con multa asociada, y no puede depender de que el administrador
-                  se acuerde de entrar a mirarla. */}
-              <Link
-                to="/panel/cumplimiento"
-                className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
-              >
-                <ShieldCheck size={16} /> Ley 21.442
-                {obligacionesSinRespaldo > 0 && (
-                  <span className="rounded-full bg-red-100 px-1.5 text-xs font-bold text-red-700">
-                    {obligacionesSinRespaldo}
-                  </span>
-               )}
-              </Link>
-              <Link
-                to="/panel/gastos-comunes"
-                className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
-              >
-                <Wallet size={16} /> Gastos comunes
-              </Link>
-              <Link
-                to="/panel/reglamento"
-                className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
-              >
-                <BookOpen size={16} /> Reglamento
-              </Link>
-              <Link
-                to="/panel/usuarios"
-                className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
-              >
-                <Users size={16} /> Usuarios
-              </Link>
-              <Link
-                to="/panel/cumplimiento"
-                className="toque relative rounded-xl text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:hidden"
-                aria-label={`Cumplimiento Ley 21.442${obligacionesSinRespaldo > 0 ? `: ${obligacionesSinRespaldo} sin respaldo vigente` : ''}`}
-              >
-                <ShieldCheck size={19} />
-                {obligacionesSinRespaldo > 0 && (
-                  <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
-               )}
-              </Link>
-              <Link to="/panel/gastos-comunes" className="toque rounded-xl text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:hidden" aria-label="Gastos comunes">
-                <Wallet size={19} />
-              </Link>
-              <Link to="/panel/usuarios" className="toque rounded-xl text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:hidden" aria-label="Usuarios">
-                <Users size={19} />
-              </Link>
-              <button
-                onClick={cerrarSesion}
-                className="toque rounded-xl text-tinta-suave transition-colors hover:bg-tinta-fuerte/5 hover:text-estado-critico"
-                aria-label="Cerrar sesión"
-                title={`${perfil.nombre} — cerrar sesión`}
-              >
-                <LogOut size={19} />
-              </button>
-            </div>
-         )}
-        </div>
-
-        {/* Pestañas con indicador sutil bajo la activa, como una app nativa. */}
-        <div className="flex gap-1 px-4 sm:px-6">
+    <LayoutPanel
+      condominio={condominio}
+      anchoMax="max-w-none"
+      titulo="Reportes"
+      subtitulo={`${totalPendientes} esperando equipo · ${totalEnCurso} en curso`}
+      alertas={{ reportes: totalPendientes, cumplimiento: obligacionesSinRespaldo }}
+      acciones={
+        /* "Botón del Administrador": informe de gestión listo para una reunión, en un clic.
+           Solo en escritorio: se genera para imprimir o adjuntar, no para mirarlo en el teléfono. */
+        <button
+          onClick={descargarReporte}
+          disabled={generandoPdf}
+          className="hidden items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm font-medium text-white shadow-tarjeta transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60 md:flex"
+        >
+          {generandoPdf ? <Loader2 size={16} className="animate-spin" /> : <FileDown size={16} />}
+          {generandoPdf ? 'Generando…' : 'Informe de gestión'}
+        </button>
+      }
+      // Pestañas con indicador sutil bajo la activa, como una app nativa.
+      bajoTitulo={
+        <div className="-mx-3 flex gap-1">
           {PESTANAS.map((tab) => {
             const activa = vista === tab.id
             return (
@@ -261,9 +197,8 @@ export default function PanelAdministracionPage() {
            )
           })}
         </div>
-      </header>
-
-      <main className="flex-1">
+      }
+    >
         <PanelIndicadores
           solicitudes={solicitudes}
           condominioId={condominio.id}
@@ -296,7 +231,7 @@ export default function PanelAdministracionPage() {
                     type="text"
                     value={filtroTexto}
                     onChange={(e) => setFiltroTexto(e.target.value)}
-                    placeholder="Buscar por ticket, dirección o categoría"
+                    placeholder="Buscar por folio, lugar o categoría"
                     className="min-h-[40px] w-full rounded-xl bg-tinta-fuerte/[0.03] py-2 pl-9 pr-3 text-sm text-tinta ring-1 ring-borde transition-shadow placeholder:text-tinta-tenue focus:bg-white focus:outline-none focus:ring-2 focus:ring-primary/40"
                   />
                 </div>
@@ -330,14 +265,14 @@ export default function PanelAdministracionPage() {
                 </select>
 
                 <select value={filtroEquipo} onChange={(e) => setFiltroEquipo(e.target.value)} className={CLASE_SELECT}>
-                  <option value="Todas">Todas las equipos</option>
+                  <option value="Todas">Todos los equipos</option>
                   {equiposCondominio.map((c) => (
                     <option key={c} value={c}>{c}</option>
                  ))}
                 </select>
 
                 <select value={filtroArea} onChange={(e) => setFiltroArea(e.target.value)} className={CLASE_SELECT}>
-                  <option value="Todas">Todos las áreas</option>
+                  <option value="Todas">Todas las áreas</option>
                   {AREAS.map((dep) => (
                     <option key={dep} value={dep}>{dep}</option>
                  ))}
@@ -406,27 +341,6 @@ export default function PanelAdministracionPage() {
             </div>
           </section>
        )}
-      </main>
-
-      {/* El final de la página. Sin esto, el mapa era el último elemento y al
-          bajar no había forma de saber que ya no venía nada más. */}
-      <footer className="border-t border-borde bg-white px-4 py-6 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-tinta-suave">
-          <p>
-            {condominio.nombre} · Panel del Administrador
-            {perfil && <span className="text-tinta-tenue"> · {perfil.nombre}</span>}
-          </p>
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            <Link to="/panel/cumplimiento" className="hover:text-primary hover:underline">Cumplimiento Ley 21.442</Link>
-            <Link to="/panel/gastos-comunes" className="hover:text-primary hover:underline">Gastos comunes</Link>
-            <Link to="/panel/reglamento" className="hover:text-primary hover:underline">Reglamento</Link>
-            <Link to={`/${condominio.id}`} className="hover:text-primary hover:underline">Ver como residente</Link>
-          </div>
-        </div>
-        <p className="mt-3 text-[11px] text-tinta-tenue">
-          Los datos se actualizan solos, en tiempo real. Edificia.
-        </p>
-      </footer>
 
       {seleccionada && (
         <PanelAsignacion
@@ -435,6 +349,6 @@ export default function PanelAdministracionPage() {
           onCerrar={() => setSeleccionadaId(null)}
         />
      )}
-    </div>
+    </LayoutPanel>
  )
 }

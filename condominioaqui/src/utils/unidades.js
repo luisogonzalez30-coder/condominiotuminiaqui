@@ -2,8 +2,8 @@ import { normalizarTexto } from './busqueda'
 
 // Ubicación dentro de un condominio (vertical Edificia).
 //
-// En un condominio la ubicación es una coordenada: el problema puede estar en
-// cualquier punto de un condominio de 300 km². En un condominio el terreno
+// En una comuna la ubicación es una coordenada: el problema puede estar en
+// cualquier punto de un territorio de 300 km². En un condominio el terreno
 // completo cabe en una manzana y la pregunta es otra — "¿qué torre, qué piso,
 // qué unidad?" — que un GPS con 15 metros de error no puede responder: no
 // distingue el piso 3 del piso 12, ni el estacionamiento 40 del 41.
@@ -102,6 +102,15 @@ export function etiquetaUbicacion(ubicacion) {
   if (ubicacion.tipo === TIPO_COMUN) return ubicacion.espacio_comun || ''
   if (ubicacion.torre && ubicacion.unidad) return `${ubicacion.torre} · ${ubicacion.unidad}`
   return ubicacion.etiqueta || ''
+}
+
+// Dónde ocurre una solicitud, en una línea corta para listas y tarjetas: la ubicación
+// estructurada (torre · unidad o espacio común) y, si la hay, la referencia que escribió
+// el residente. Reemplaza al "Sin dirección de referencia" heredado del producto
+// municipal: en un condominio nadie piensa en direcciones.
+export function lugarDeSolicitud(solicitud) {
+  const partes = [solicitud?.ubicacion?.etiqueta, solicitud?.direccion_texto].filter(Boolean)
+  return partes.length ? partes.join(' · ') : 'Sin ubicación registrada'
 }
 
 export function ubicacionValida(ubicacion) {

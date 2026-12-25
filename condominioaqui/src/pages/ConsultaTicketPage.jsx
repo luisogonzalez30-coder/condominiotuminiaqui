@@ -283,8 +283,8 @@ export default function ConsultaTicketPage() {
         <div className="mt-6 flex items-start gap-2 rounded-2xl bg-primary/5 p-4 text-sm text-gray-700">
           <MessageSquare size={18} className="mt-0.5 shrink-0 text-primary" />
           <span>
-            <strong>¿Perdiste tu número?</strong> Escríbele <strong>"mis reportes"</strong> por WhatsApp
-            a el condominio desde el mismo teléfono con el que reportaste, y te reenviamos tus
+            <strong>¿Perdiste tu número?</strong> Escribe <strong>"mis reportes"</strong> al WhatsApp
+            del condominio desde el mismo teléfono con el que reportaste, y te reenviamos tus
             números con el estado de cada uno.
           </span>
         </div>

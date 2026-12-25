@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
 import { formatearDuracion, formatearFecha, promedioHoras } from '../../utils/tiempo'
 import ModalDetalleIndicador from './ModalDetalleIndicador'
+import { lugarDeSolicitud } from '../../utils/unidades'
 
 const formatoCLP = new Intl.NumberFormat('es-CL', {
   style: 'currency',
@@ -220,7 +221,7 @@ export default function PanelEvolucion({ solicitudes, onSeleccionarSolicitud }) 
           titulo={`Reportes recibidos en ${nombreMes}`}
           descripcion="todo lo que entró en el mes"
           solicitudes={actual.listaRecibidas}
-          lineaApoyo={(i) => `${i.estado} · ${i.direccion_texto || 'sin dirección'}`}
+          lineaApoyo={(i) => `${i.estado} · ${lugarDeSolicitud(i)}`}
           onSeleccionar={onSeleccionarSolicitud}
           onCerrar={() => setDetalle(null)}
         />

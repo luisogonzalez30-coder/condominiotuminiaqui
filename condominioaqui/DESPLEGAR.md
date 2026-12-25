@@ -208,24 +208,15 @@ Alternativa sin Actions: baja el XML desde la BCN y corre
 El texto es el consolidado a la fecha de consulta (queda en el archivo). Si la ley se modifica,
 vuelve a correr el workflow.
 
-## 12. Botón de contacto de la demo (opcional)
+## 12. WhatsApp de ventas
 
-El recorrido `/ver-por-dentro` termina con "Quiero esto en mi condominio" solo si el sitio se compila
-con `VITE_DEMO_CONTACTO_URL`. El workflow la lee de una **variable** de GitHub (no un secreto: la
-URL queda en el JavaScript público).
+El número y el texto del WhatsApp comercial viven en el código, en `src/utils/contacto.js`
+(`WHATSAPP_COMERCIAL`, hoy +56 9 8654 1306). Lo usan la portada, el recorrido `/ver-por-dentro` y
+el pie de página. Para cambiar el número se edita ese archivo y se publica como cualquier cambio.
 
-1. GitHub → Settings → Secrets and variables → Actions → pestaña **Variables** → *New repository variable*.
-2. Nombre: `VITE_DEMO_CONTACTO_URL`. Valor, con tu número en formato internacional **sin** `+`
-   ni espacios (Chile: `569` y los 8 dígitos):
-
-```
-https://wa.me/569XXXXXXXX?text=Hola%2C%20prob%C3%A9%20la%20demo%20de%20CondominioAqu%C3%AD%20y%20quiero%20m%C3%A1s%20informaci%C3%B3n
-```
-
-3. Se aplica en el próximo despliegue (re-ejecuta el último workflow o haz un push a `main`).
-
-El texto va con codificación de URL (`%20` = espacio, `%C3%A9` = é). Sin variable, o si no empieza con
-`https://` o `mailto:`, el botón no aparece.
+Antes se configuraba con la variable de GitHub `VITE_DEMO_CONTACTO_URL`, y esa variable terminó
+pisando al código con un número y una marca viejos. El sitio ya no la lee: se puede borrar en
+GitHub → Settings → Secrets and variables → Actions → Variables.
 
 ## 13. Avisos de WhatsApp y IA (Vercel, sin Blaze)
 

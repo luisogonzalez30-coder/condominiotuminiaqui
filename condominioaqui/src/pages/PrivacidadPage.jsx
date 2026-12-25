@@ -73,7 +73,7 @@ export default function PrivacidadPage() {
 
           <Seccion titulo="Para qué los usamos">
             <ul className="list-disc space-y-1 pl-5">
-              <li>Asignar tu reporte a la dirección del condominio que corresponde y a un equipo.</li>
+              <li>Asignar tu reporte al área del condominio que corresponde y a un equipo.</li>
               <li>Contactarte por WhatsApp para coordinar la visita o preguntarte lo que falte.</li>
               <li>Avisarte cuando tu reporte se recibe, cuando se asigna y cuando queda resuelto.</li>
               <li>Detectar que varios residentes están reportando el mismo problema, para atenderlo como uno solo.</li>

@@ -125,6 +125,24 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 25-dic-2026: Edificia fase 1 — panel con menú, Inicio, demo completa y portada nueva (rama `claude/edificia-fase1`)
+
+- **WhatsApp de ventas fijo en el código** (`condominioaqui/src/utils/contacto.js`, +56 9 8654 1306, elegido por el
+  usuario el 25-dic). El sitio ya no lee `VITE_DEMO_CONTACTO_URL` (se quitó del workflow); esa variable de GitHub se
+  puede borrar. **Ojo:** el 1306 es el número del bot, así que a un prospecto que escriba le contesta el bot.
+- **Panel:** `components/layout/LayoutPanel.jsx` (menú lateral en escritorio, barra inferior + "Más" en celular, según
+  rol) en Inicio, Reportes, Gastos comunes, Ley 21.442, Reglamento, Usuarios y el panel del Comité. Página nueva
+  `/panel/inicio` (`InicioPanelPage.jsx`): indicadores de los tres módulos y "Para hoy". El administrador entra ahí.
+- **Demo:** 4 vistas (Residente, Administración con Gastos/Reportes, Ley 21.442, Reglamento) y recorrido de 8 pasos:
+  pago simulado, reporte de punta a punta y registro de la obligación vencida. Pruebas nuevas en `pruebas/demo.test.mjs`.
+- **Textos:** fuera los restos municipales ("Sin dirección de referencia" → `lugarDeSolicitud()` en `utils/unidades.js`),
+  "a el condominio", "Todas las equipos", "Dashboard", manifest `short_name`.
+- **Portada:** maqueta HTML del panel, 6 funciones reales, comparación contra "grupo de WhatsApp + Excel" (no contra otro
+  software: no se pudo verificar qué ofrece la competencia hoy), pie con LOG-IN SpA, correo y WhatsApp. Ingreso con marca.
+- **Verificado:** `esbuild` compila todo `src/`, `eslint` sin errores, `node --test pruebas/demo.test.mjs` 6/6.
+  **No verificado:** `vite build` y la vista en navegador real hasta que corra la vista previa del PR; el e2e
+  `probar:ui` (se ajustó para entrar por Inicio) no se corrió.
+
 ### 24-dic-2026 (5): landing de Edificia reescrita para convertir
 
 - `condominioaqui/src/pages/LandingPage.jsx`: hero con maqueta del bot de WhatsApp (textos reales de la demo),

@@ -2,6 +2,7 @@ import { MapPin, Clock } from 'lucide-react'
 import BadgeEstado from '../common/BadgeEstado'
 import BadgeGravedad from '../common/BadgeGravedad'
 import { etiquetaCategoria } from '../../utils/categorias'
+import { lugarDeSolicitud } from '../../utils/unidades'
 
 function formatearFecha(timestamp) {
   if (!timestamp?.toDate) return '—'
@@ -25,7 +26,7 @@ export default function TarjetaSolicitud({ solicitud, seleccionada, onClick }) {
 
       <div className="mt-2 flex items-center gap-1.5 text-sm text-gray-500">
         <MapPin size={14} />
-        <span className="truncate">{solicitud.direccion_texto || 'Sin dirección de referencia'}</span>
+        <span className="truncate">{lugarDeSolicitud(solicitud)}</span>
       </div>
 
       <div className="mt-1 flex items-center gap-1.5 text-xs text-gray-400">

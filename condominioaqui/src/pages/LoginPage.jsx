@@ -1,8 +1,18 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useLocation } from 'react-router-dom'
-import { LogIn, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { LogIn, AlertTriangle, CheckCircle2, ArrowLeft, ShieldCheck, Wallet, ClipboardList } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import Boton from '../components/common/Boton'
+import MarcaEdificia from '../components/common/MarcaEdificia'
+
+const CLASE_CAMPO =
+  'mb-4 min-h-[46px] w-full rounded-xl border border-gray-300 bg-white px-3 text-gray-900 transition-shadow placeholder:text-gray-400 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25'
+
+const PUNTOS = [
+  { icono: ClipboardList, texto: 'Reportes de los residentes con folio y responsable' },
+  { icono: Wallet, texto: 'Gastos comunes y comprobantes por revisar' },
+  { icono: ShieldCheck, texto: 'Calendario de cumplimiento de la Ley 21.442' },
+]
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -57,56 +67,93 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <form onSubmit={manejarSubmit} className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-sm">
-        <h1 className="mb-1 text-xl font-bold text-gray-900">Acceso Usuarios</h1>
-        <p className="mb-6 text-sm text-gray-500">Administración, Comité y Conserjería</p>
+    <div className="grid min-h-screen bg-gray-50 lg:grid-cols-[1fr_1.1fr]">
+      {/* Panel de marca: solo en escritorio. En el celular estorba entre la persona y el formulario. */}
+      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-primary to-primary-dark p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <MarcaEdificia clara />
+        <div>
+          <h2 className="max-w-md text-3xl font-bold leading-tight">Tu edificio al día, sin perseguir a nadie.</h2>
+          <ul className="mt-8 space-y-4">
+            {PUNTOS.map(({ icono: Icono, texto }) => (
+              <li key={texto} className="flex items-center gap-3 text-white/90">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/15"><Icono size={18} /></span>
+                {texto}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-sm text-white/60">Edificia · LOG-IN Soluciones Integrales SpA</p>
+      </aside>
 
-        <label className="mb-1 block text-sm font-medium text-gray-700">Correo</label>
-        <input
-          type="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className="mb-4 w-full rounded-lg border border-gray-300 p-2.5"
-        />
+      <div className="flex flex-col px-4 py-6 sm:px-8">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="flex min-h-[40px] items-center gap-1.5 text-sm text-gray-500 hover:text-primary">
+            <ArrowLeft size={16} /> Volver al inicio
+          </Link>
+          <span className="lg:hidden"><MarcaEdificia enlace={null} /></span>
+        </div>
 
-        <label className="mb-1 block text-sm font-medium text-gray-700">Contraseña</label>
-        <input
-          type="password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="mb-4 w-full rounded-lg border border-gray-300 p-2.5"
-        />
+        <div className="flex flex-1 items-center justify-center py-8">
+          <form onSubmit={manejarSubmit} className="w-full max-w-sm">
+            <h1 className="text-2xl font-bold text-gray-900">Ingresa a tu panel</h1>
+            <p className="mb-7 mt-1 text-sm text-gray-500">Para administración, comité y conserjería.</p>
 
-        {error && (
-          <div className="mb-4 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">
-            <AlertTriangle size={18} className="mt-0.5 shrink-0" />
-            <span>{error}</span>
-          </div>
-       )}
+            <label htmlFor="correo" className="mb-1.5 block text-sm font-medium text-gray-700">Correo</label>
+            <input
+              id="correo"
+              type="email"
+              required
+              autoComplete="username"
+              placeholder="tu@correo.cl"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={CLASE_CAMPO}
+            />
 
-        {aviso && (
-          <div className="mb-4 flex items-start gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800">
-            <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
-            <span>{aviso}</span>
-          </div>
-       )}
+            <label htmlFor="clave" className="mb-1.5 block text-sm font-medium text-gray-700">Contraseña</label>
+            <input
+              id="clave"
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={CLASE_CAMPO}
+            />
 
-        <Boton type="submit" className="w-full" cargando={cargando}>
-          <LogIn size={18} />
-          Ingresar
-        </Boton>
+            {error && (
+              <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">
+                <AlertTriangle size={18} className="mt-0.5 shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
 
-        <button
-          type="button"
-          onClick={manejarRecuperar}
-          className="mt-4 w-full text-center text-sm font-medium text-primary hover:underline"
-        >
-          Olvidé mi contraseña
-        </button>
-      </form>
+            {aviso && (
+              <div role="status" className="mb-4 flex items-start gap-2 rounded-xl bg-green-50 p-3 text-sm text-green-800">
+                <CheckCircle2 size={18} className="mt-0.5 shrink-0" />
+                <span>{aviso}</span>
+              </div>
+            )}
+
+            <Boton type="submit" className="w-full" cargando={cargando}>
+              <LogIn size={18} />
+              Ingresar
+            </Boton>
+
+            <button
+              type="button"
+              onClick={manejarRecuperar}
+              className="mt-4 min-h-[40px] w-full text-center text-sm font-medium text-primary hover:underline"
+            >
+              Olvidé mi contraseña
+            </button>
+
+            <p className="mt-8 text-center text-xs text-gray-400">
+              ¿Eres residente? No necesitas cuenta: usa el enlace que te entregó tu administración.
+            </p>
+          </form>
+        </div>
+      </div>
     </div>
- )
+  )
 }

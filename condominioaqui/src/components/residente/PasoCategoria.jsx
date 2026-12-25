@@ -54,7 +54,7 @@ export default function PasoCategoria({ categoria, direccionTexto, detallesAdici
           <p className="mt-1 flex items-start gap-1.5 text-xs text-primary">
             <Wand2 size={13} className="mt-0.5 shrink-0" />
             <span>
-              La completamos con la dirección del punto que marcaste. Corrígela si no calza, y agrégale una
+              La completamos con el lugar que elegiste. Corrígela si no calza, y agrégale una
               referencia.
             </span>
           </p>

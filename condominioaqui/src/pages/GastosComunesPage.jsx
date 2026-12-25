@@ -22,12 +22,12 @@ import {
 import { descargarCsv } from '../utils/descargarCsv'
 import Spinner from '../components/common/Spinner'
 import Boton from '../components/common/Boton'
-import EncabezadoCondominio from '../components/common/EncabezadoCondominio'
 import ResumenGastos from '../components/gastos/ResumenGastos'
 import FilaCobro from '../components/gastos/FilaCobro'
 import ModalCobro from '../components/gastos/ModalCobro'
 import ModalGenerarCobros from '../components/gastos/ModalGenerarCobros'
 import PanelUnidades from '../components/gastos/PanelUnidades'
+import LayoutPanel from '../components/layout/LayoutPanel'
 
 // Gastos comunes: lo que se cobra a cada unidad, mes a mes.
 //
@@ -133,22 +133,16 @@ export default function GastosComunesPage() {
     : [['cobros', 'Cobros']]
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-borde bg-white/85 backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <EncabezadoCondominio condominio={condominio} tituloDefecto="Gastos comunes" conSelector />
-          <Link
-            to="/panel"
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5"
-          >
-            <ChevronLeft size={16} /> Volver al panel
-          </Link>
-        </div>
-      </header>
-
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
+    <LayoutPanel
+      condominio={condominio}
+      titulo="Gastos comunes"
+      subtitulo={`${etiquetaPeriodo(periodo)} · ${resumen.porcentajeCobrado}% cobrado`}
+      anchoMax="max-w-5xl"
+      alertas={{ gastos: resumen.cantidadEnRevision }}
+    >
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-tinta-fuerte">Gastos comunes</h2>
+          <p className="text-sm text-tinta-suave">Cobros del mes, comprobantes por revisar y códigos de acceso de cada unidad.</p>
           {pestanas.length > 1 && (
             <div role="tablist" className="flex rounded-2xl bg-tinta-fuerte/[0.06] p-1">
               {pestanas.map(([id, texto]) => (
@@ -286,7 +280,7 @@ export default function GastosComunesPage() {
             )}
           </>
         )}
-      </main>
+      </div>
 
       {abierto && (
         <ModalCobro cobro={abierto} hoy={hoy} puedeEditar={puedeEditar} uid={perfil.uid} onCerrar={() => setAbierto(null)} />
@@ -302,6 +296,6 @@ export default function GastosComunesPage() {
           onCerrar={() => setGenerando(false)}
         />
       )}
-    </div>
+    </LayoutPanel>
   )
 }

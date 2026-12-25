@@ -7,6 +7,7 @@ import { esDelMesActual, formatearDuracion, formatearFecha, horasDesde, promedio
 import Modal from '../common/Modal'
 import ModalDetalleIndicador from './ModalDetalleIndicador'
 import { MAX_SOLICITUDES_PANEL } from '../../services/solicitudesService'
+import { lugarDeSolicitud } from '../../utils/unidades'
 
 // Mismo formato que ResumenGastoMensual y ModalDetalleGasto: el Administrador ve la
 // misma cifra escrita igual en los tres lugares.
@@ -371,7 +372,7 @@ export default function PanelIndicadores({ solicitudes, condominioId, onSeleccio
           descripcion="pendientes y en ejecución"
           solicitudes={[...datos.pendientes, ...datos.enProceso]}
           lineaApoyo={(i) =>
-            `${i.estado} · ${i.equipo_asignado || 'sin equipo'} · ${i.direccion_texto || 'sin dirección'}`
+            `${i.estado} · ${i.equipo_asignado || 'sin equipo'} · ${lugarDeSolicitud(i)}`
           }
           onSeleccionar={onSeleccionarSolicitud}
           onCerrar={() => setDetalle(null)}
@@ -386,7 +387,7 @@ export default function PanelIndicadores({ solicitudes, condominioId, onSeleccio
           agruparPor={(i) => i.equipo_asignado}
           // Acá lo que importa no es la gravedad sino cuánto lleva el equipo
           // con el trabajo encima: es la pregunta de "¿por qué no está listo?".
-          lineaApoyo={(i) => `${i.equipo_asignado || 'sin equipo'} · ${i.direccion_texto || 'sin dirección'}`}
+          lineaApoyo={(i) => `${i.equipo_asignado || 'sin equipo'} · ${lugarDeSolicitud(i)}`}
           datoDerecha={(i) => `${formatearHoras(horasDesde(i.fecha_asignacion)) || '—'} en obra`}
           onSeleccionar={onSeleccionarSolicitud}
           onCerrar={() => setDetalle(null)}
@@ -426,7 +427,7 @@ export default function PanelIndicadores({ solicitudes, condominioId, onSeleccio
           descripcion={`${datos.equiposEnTerreno} con trabajo en ejecución`}
           solicitudes={datos.enProceso}
           agruparPor={(i) => i.equipo_asignado}
-          lineaApoyo={(i) => `${i.equipo_asignado || 'sin equipo'} · ${i.direccion_texto || 'sin dirección'}`}
+          lineaApoyo={(i) => `${i.equipo_asignado || 'sin equipo'} · ${lugarDeSolicitud(i)}`}
           datoDerecha={(i) => `${formatearHoras(horasDesde(i.fecha_asignacion)) || '—'} en obra`}
           onSeleccionar={onSeleccionarSolicitud}
           onCerrar={() => setDetalle(null)}

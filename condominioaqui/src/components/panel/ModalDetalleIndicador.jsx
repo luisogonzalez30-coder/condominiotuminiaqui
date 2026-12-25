@@ -3,6 +3,7 @@ import Modal from '../common/Modal'
 import { etiquetaCategoria } from '../../utils/categorias'
 import { COLOR_POR_GRAVEDAD } from '../../utils/gravedad'
 import { horasDesde, horasEntre } from '../../utils/tiempo'
+import { lugarDeSolicitud } from '../../utils/unidades'
 
 // Cuántos reportes se listan. Un indicador puede tener cientos detrás; el
 // Administrador no va a leerlos todos y renderizarlos cuesta. Se muestran los más
@@ -126,7 +127,7 @@ export default function ModalDetalleIndicador({
                     <span className="block truncate text-xs text-tinta-suave">
                       {lineaApoyo
                         ? lineaApoyo(inc)
-                        : `${inc.nivel_gravedad} · ${inc.direccion_texto || 'Sin dirección de referencia'}`}
+                        : `${inc.nivel_gravedad} · ${lugarDeSolicitud(inc)}`}
                     </span>
                   </span>
 
