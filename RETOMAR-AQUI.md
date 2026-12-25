@@ -125,6 +125,14 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 25-dic-2026 (3): precio publicado en la landing y "Todos los equipos"
+
+- La landing publica el precio que definió el dueño: **desde $65.000 CLP + IVA al mes por edificio**, con evaluación
+  especial desde 5 edificios (sección Precio y pregunta frecuente "¿Cuánto cuesta?"). No cambiarlo sin que él lo indique.
+- Corregido "Todas las equipos" → "Todos los equipos" en los filtros del panel del Administrador y del Comité; capturas
+  regeneradas con `npm run capturas:landing`.
+- Pendiente menor, sin tocar: el filtro vecino dice "Todos las áreas" (debería ser "Todas las áreas").
+
 ### 25-dic-2026 (2): capturas reales del panel en la landing
 
 - La landing tiene una sección nueva "Así se ve por dentro" con 4 capturas del panel real (Panel, Ley 21.442, Gastos
