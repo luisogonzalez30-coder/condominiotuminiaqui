@@ -15,6 +15,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import { restaurarTemaPorDefecto } from '../utils/tema'
+import { CONTACTO } from '../utils/contacto'
 
 // Portada de Edificia. Tiene DOS públicos y los atiende en este orden:
 //   1. El administrador que evalúa comprar: el dolor que tiene hoy, cómo se ve el producto,
@@ -25,17 +26,6 @@ import { restaurarTemaPorDefecto } from '../utils/tema'
 // Lo que se promete acá es lo que el producto hace hoy. El bot de WhatsApp avisa y consulta el
 // estado de un reporte; el reporte en sí se crea desde el formulario web. No hay cifras de
 // clientes ni precios inventados: el precio se cotiza por número de unidades.
-
-const MENSAJE_CONTACTO = 'Hola, quiero una demo de Edificia para mi edificio.'
-
-// Mismo criterio que VerPorDentroPage: solo https:// o mailto:, nada de javascript: ni datos.
-// VITE_DEMO_CONTACTO_URL manda si está definida; si no, se usa el WhatsApp comercial de abajo,
-// para que la portada NUNCA se publique sin una forma de contacto.
-const CONTACTO_CRUDO = import.meta.env.VITE_DEMO_CONTACTO_URL
-const WHATSAPP_COMERCIAL = '56986541306'
-const CONTACTO = /^(https:\/\/|mailto:)/.test(CONTACTO_CRUDO ?? '')
-  ? CONTACTO_CRUDO
-  : `https://wa.me/${WHATSAPP_COMERCIAL}?text=${encodeURIComponent(MENSAJE_CONTACTO)}`
 
 const DOLORES = [
   {

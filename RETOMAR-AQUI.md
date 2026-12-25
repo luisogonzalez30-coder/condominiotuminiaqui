@@ -131,8 +131,8 @@ falla: eso significa configuración rota, no configuración pendiente.
   sección de dolores, beneficios, cómo empezamos, bloque de cotización, FAQ y barra de contacto fija en móvil.
 - **Contacto:** la variable `VITE_DEMO_CONTACTO_URL` SÍ está definida en GitHub (comprobado en producción: el botón
   apunta a `wa.me/56998803719`). La variable manda; el número del bot (`WHATSAPP_COMERCIAL`) solo se usa si la
-  variable desaparece. Pendiente: el texto prellenado de esa variable aún dice "CondominioAquí"; cambiarlo a
-  "Edificia" en Settings → Variables del repositorio.
+  variable desaparece. El texto prellenado ya NO depende de la
+  variable: `src/utils/contacto.js` lo fija ("...demo de Edificia...") para la portada y la demo.
 - Sin precios ni cifras de clientes: se cotiza por unidades. Los montos los define el usuario.
 - Verificado: eslint, build, capturas en 1280 y 390 px sin desborde horizontal; landing nueva publicada en `edificia.web.app`. No verificado: `probar:ui`.
 - Siguiente: panel interno (barra lateral y pantalla "Atención hoy").
