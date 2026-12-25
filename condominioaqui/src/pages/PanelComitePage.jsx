@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Users, Download, Search, Wallet } from 'lucide-react'
+import { Users, Download, Search } from 'lucide-react'
 import { suscribirSolicitudes } from '../services/solicitudesService'
 import { useCondominio } from '../hooks/useCondominio'
 import { ORDEN_GRAVEDAD } from '../utils/gravedad'
@@ -10,7 +9,7 @@ import { coincideTexto } from '../utils/busqueda'
 import ListaSolicitudes from '../components/panel/ListaSolicitudes'
 import PanelGestionArea from '../components/panel/PanelGestionArea'
 import ModalPersonalDeArea from '../components/panel/ModalPersonalDeArea'
-import EncabezadoCondominio from '../components/common/EncabezadoCondominio'
+import LayoutPanel from '../components/panel/LayoutPanel'
 import Spinner from '../components/common/Spinner'
 import { useAuth } from '../context/AuthContext'
 
@@ -28,7 +27,7 @@ export default function PanelComitePage() {
   const [filtroEquipo, setFiltroEquipo] = useState('Todas')
   const [filtroTexto, setFiltroTexto] = useState('')
   const [mostrarEquipo, setMostrarEquipo] = useState(false)
-  const { perfil, cerrarSesion } = useAuth()
+  const { perfil } = useAuth()
   const { condominio, cargando, noEncontrado } = useCondominio(perfil?.condominio_id)
 
   useEffect(() => {
@@ -76,28 +75,20 @@ export default function PanelComitePage() {
 
   return (
     // Scroll natural, igual que el Dashboard General (ver el comentario allá).
+    <LayoutPanel
+      condominio={condominio}
+      tituloDefecto="Dashboard Area"
+      subtitulo={ve_todo ? 'Todo el condominio' : perfil.area}
+      acciones={
+        <button
+          onClick={() => setMostrarEquipo(true)}
+          className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5"
+        >
+          <Users size={16} /> Mi equipo
+        </button>
+      }
+    >
     <div className="min-h-screen bg-gray-50">
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 bg-white/95 px-4 py-3 backdrop-blur">
-        <div>
-          <EncabezadoCondominio condominio={condominio} tituloDefecto="Dashboard Area" />
-          <p className="text-sm text-gray-500">{ve_todo ? 'Todo el condominio' : perfil.area}</p>
-        </div>
-        {perfil && (
-          <div className="flex flex-wrap items-center gap-3 text-sm text-gray-500">
-            <button
-              onClick={() => setMostrarEquipo(true)}
-              className="flex items-center gap-1 text-primary hover:underline"
-            >
-              <Users size={16} /> Mi equipo
-            </button>
-            <Link to="/panel/gastos-comunes" className="flex items-center gap-1 text-primary hover:underline">
-              <Wallet size={16} /> Gastos comunes
-            </Link>
-            <span>{perfil.nombre} ({perfil.rol})</span>
-            <button onClick={cerrarSesion} className="text-primary hover:underline">Cerrar sesión</button>
-          </div>
-       )}
-      </header>
 
       {/* Sin mapa: el Comité revisa su área como cola de trabajo, no como
           territorio. Todas las solicitudes del condominio comparten dirección. */}
@@ -192,5 +183,6 @@ export default function PanelComitePage() {
         />
      )}
     </div>
- )
+    </LayoutPanel>
+  )
 }

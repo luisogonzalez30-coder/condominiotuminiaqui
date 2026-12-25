@@ -22,7 +22,7 @@ import {
 import { descargarCsv } from '../utils/descargarCsv'
 import Spinner from '../components/common/Spinner'
 import Boton from '../components/common/Boton'
-import EncabezadoCondominio from '../components/common/EncabezadoCondominio'
+import LayoutPanel from '../components/panel/LayoutPanel'
 import ResumenGastos from '../components/gastos/ResumenGastos'
 import FilaCobro from '../components/gastos/FilaCobro'
 import ModalCobro from '../components/gastos/ModalCobro'
@@ -133,18 +133,8 @@ export default function GastosComunesPage() {
     : [['cobros', 'Cobros']]
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-borde bg-white/85 backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <EncabezadoCondominio condominio={condominio} tituloDefecto="Gastos comunes" conSelector />
-          <Link
-            to="/panel"
-            className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5"
-          >
-            <ChevronLeft size={16} /> Volver al panel
-          </Link>
-        </div>
-      </header>
+    <LayoutPanel condominio={condominio} tituloDefecto="Gastos comunes">
+    <div className="flex flex-col">
 
       <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -303,5 +293,6 @@ export default function GastosComunesPage() {
         />
       )}
     </div>
+    </LayoutPanel>
   )
 }

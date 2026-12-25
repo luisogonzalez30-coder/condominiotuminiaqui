@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Users, Download, Search, LogOut, ListChecks, BarChart3, FileDown, Loader2, ShieldCheck, Wallet, BookOpen } from 'lucide-react'
+import { Download, Search, ListChecks, BarChart3, FileDown, Loader2 } from 'lucide-react'
 import { suscribirSolicitudes } from '../services/solicitudesService'
 import { suscribirUsuarios } from '../services/usuariosService'
 import { useCondominio } from '../hooks/useCondominio'
-import { suscribirMantenciones } from '../services/mantencionesService'
-import { ESTADO_MANTENCION, planMantenciones, resumenCumplimiento } from '../utils/mantenciones'
+import { useObligacionesSinRespaldo } from '../hooks/useObligacionesSinRespaldo'
 import { ORDEN_GRAVEDAD } from '../utils/gravedad'
 import { AREAS } from '../utils/areas'
 import { CATEGORIAS, agruparCategorias } from '../utils/categorias'
@@ -21,7 +20,7 @@ import PanelEvolucion from '../components/panel/PanelEvolucion'
 import ResumenGastoMensual from '../components/panel/ResumenGastoMensual'
 import EstadisticasRapidas from '../components/panel/EstadisticasRapidas'
 import AtencionHoy from '../components/panel/AtencionHoy'
-import EncabezadoCondominio from '../components/common/EncabezadoCondominio'
+import LayoutPanel from '../components/panel/LayoutPanel'
 import Spinner from '../components/common/Spinner'
 import { useAuth } from '../context/AuthContext'
 
@@ -47,15 +46,15 @@ export default function PanelAdministracionPage() {
   const [solicitudes, setSolicitudes] = useState([])
   const [usuarios, setUsuarios] = useState([])
   const [seleccionadaId, setSeleccionadaId] = useState(null)
-  const [mantenciones, setMantenciones] = useState({})
   const [filtroGravedad, setFiltroGravedad] = useState('Todas')
   const [filtroCategoria, setFiltroCategoria] = useState('Todas')
   const [filtroEquipo, setFiltroEquipo] = useState('Todas')
   const [filtroArea, setFiltroArea] = useState('Todas')
   const [filtroTexto, setFiltroTexto] = useState('')
   const [vista, setVista] = useState('solicitudes')
-  const { perfil, cerrarSesion } = useAuth()
+  const { perfil } = useAuth()
   const { condominio, cargando, noEncontrado } = useCondominio(perfil?.condominio_id)
+  const obligacionesSinRespaldo = useObligacionesSinRespaldo(condominio)
 
   useEffect(() => {
     if (!condominio) return
@@ -72,11 +71,6 @@ export default function PanelAdministracionPage() {
     if (!condominio) return
     return suscribirUsuarios(setUsuarios, condominio.id)
   }, [condominio])
-
-  useEffect(() => {
-    if (!condominio?.id) return
-    return suscribirMantenciones(condominio.id, setMantenciones)
-  }, [condominio?.id])
 
   // Al saltar desde el detalle de un indicador, el reporte elegido tiene que
   // verse en el mapa — si el Administrador estaba en Estadísticas, se vuelve solo.
@@ -118,12 +112,6 @@ export default function PanelAdministracionPage() {
    )
   }
 
-  // Cumplimiento Ley 21.442: son 14 documentos como máximo, así que la
-  // suscripción no pesa, y es lo que alimenta el contador del encabezado.
-  const cumplimiento = resumenCumplimiento(planMantenciones(condominio || {}, mantenciones))
-  const obligacionesSinRespaldo =
-    cumplimiento[ESTADO_MANTENCION.VENCIDA] + cumplimiento[ESTADO_MANTENCION.SIN_REGISTRO]
-
   // Los filtros acotan las dos columnas a la vez. Las métricas de Estadísticas
   // son a propósito independientes de estos filtros: comparan TODAS las áreas.
   const solicitudesFiltradas = solicitudes
@@ -160,87 +148,29 @@ export default function PanelAdministracionPage() {
   // real: antes el mapa era el último elemento y ocupaba el viewport completo,
   // así que al bajar la página parecía cortada a la mitad, sin final.
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-borde bg-white/85 backdrop-blur-md">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <EncabezadoCondominio condominio={condominio} tituloDefecto="Panel del Administrador" conSelector />
-
-          {perfil && (
-            <div className="flex items-center gap-1">
-              {/* "Botón del Administrador": informe de gestión listo para una reunión,
-                  en un clic. Solo en escritorio — se genera para imprimir o
-                  adjuntar, no para mirarlo en el teléfono. */}
-              <button
-                onClick={descargarReporte}
-                disabled={generandoPdf}
-                className="hidden items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm font-medium text-white shadow-tarjeta transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60 md:flex"
-              >
-                {generandoPdf
-                  ? <Loader2 size={16} className="animate-spin" />
-                  : <FileDown size={16} />}
-                {generandoPdf ? 'Generando…' : 'Reporte de gestión'}
-              </button>
-              {/* El contador va en el encabezado y no dentro del panel de
-                  cumplimiento: una certificación vencida es lo único de esta app
-                  con multa asociada, y no puede depender de que el administrador
-                  se acuerde de entrar a mirarla. */}
-              <Link
-                to="/panel/cumplimiento"
-                className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
-              >
-                <ShieldCheck size={16} /> Ley 21.442
-                {obligacionesSinRespaldo > 0 && (
-                  <span className="rounded-full bg-red-100 px-1.5 text-xs font-bold text-red-700">
-                    {obligacionesSinRespaldo}
-                  </span>
-               )}
-              </Link>
-              <Link
-                to="/panel/gastos-comunes"
-                className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
-              >
-                <Wallet size={16} /> Gastos comunes
-              </Link>
-              <Link
-                to="/panel/reglamento"
-                className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
-              >
-                <BookOpen size={16} /> Reglamento
-              </Link>
-              <Link
-                to="/panel/usuarios"
-                className="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:flex"
-              >
-                <Users size={16} /> Usuarios
-              </Link>
-              <Link
-                to="/panel/cumplimiento"
-                className="toque relative rounded-xl text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:hidden"
-                aria-label={`Cumplimiento Ley 21.442${obligacionesSinRespaldo > 0 ? `: ${obligacionesSinRespaldo} sin respaldo vigente` : ''}`}
-              >
-                <ShieldCheck size={19} />
-                {obligacionesSinRespaldo > 0 && (
-                  <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-red-500" aria-hidden="true" />
-               )}
-              </Link>
-              <Link to="/panel/gastos-comunes" className="toque rounded-xl text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:hidden" aria-label="Gastos comunes">
-                <Wallet size={19} />
-              </Link>
-              <Link to="/panel/usuarios" className="toque rounded-xl text-tinta transition-colors hover:bg-tinta-fuerte/5 sm:hidden" aria-label="Usuarios">
-                <Users size={19} />
-              </Link>
-              <button
-                onClick={cerrarSesion}
-                className="toque rounded-xl text-tinta-suave transition-colors hover:bg-tinta-fuerte/5 hover:text-estado-critico"
-                aria-label="Cerrar sesión"
-                title={`${perfil.nombre} — cerrar sesión`}
-              >
-                <LogOut size={19} />
-              </button>
-            </div>
-         )}
-        </div>
-
+    <LayoutPanel
+      condominio={condominio}
+      tituloDefecto="Panel del Administrador"
+      acciones={
+        <>
+          {/* "Botón del Administrador": informe de gestión listo para una reunión,
+              en un clic. Solo en escritorio — se genera para imprimir o
+              adjuntar, no para mirarlo en el teléfono. */}
+          <button
+            onClick={descargarReporte}
+            disabled={generandoPdf}
+            className="hidden items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-sm font-medium text-white shadow-tarjeta transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-60 md:flex"
+          >
+            {generandoPdf
+              ? <Loader2 size={16} className="animate-spin" />
+              : <FileDown size={16} />}
+            {generandoPdf ? 'Generando…' : 'Reporte de gestión'}
+          </button>
+        </>
+      }
+    >
+    <div className="flex flex-col">
+      <div className="border-b border-borde bg-white">
         {/* Pestañas con indicador sutil bajo la activa, como una app nativa. */}
         <div className="flex gap-1 px-4 sm:px-6">
           {PESTANAS.map((tab) => {
@@ -262,7 +192,7 @@ export default function PanelAdministracionPage() {
            )
           })}
         </div>
-      </header>
+      </div>
 
       <main className="flex-1">
         <AtencionHoy condominioId={condominio.id} sinRespaldoLey={obligacionesSinRespaldo} />
@@ -439,5 +369,6 @@ export default function PanelAdministracionPage() {
         />
      )}
     </div>
+    </LayoutPanel>
  )
 }
