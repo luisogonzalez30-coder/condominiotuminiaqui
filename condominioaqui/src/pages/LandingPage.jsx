@@ -10,6 +10,7 @@ import {
   Eye,
   FileDown,
   FileSpreadsheet,
+  Home,
   LogIn,
   Mail,
   MessageCircle,
@@ -24,6 +25,7 @@ import {
 import { restaurarTemaPorDefecto } from '../utils/tema'
 import { CORREO_CONTACTO, EMPRESA, MENSAJE_COTIZACION, enlaceWhatsApp } from '../utils/contacto'
 import MarcaEdificia from '../components/common/MarcaEdificia'
+import SeccionRoles from '../components/landing/SeccionRoles'
 
 // Portada de Edificia. Tiene DOS públicos y los atiende en este orden:
 //   1. El administrador que evalúa comprar: el dolor que tiene hoy, cómo se ve el producto,
@@ -141,22 +143,6 @@ const ENLACES_PIE = [
   { to: '/login', texto: 'Acceso del equipo' },
   { to: '/privacidad', texto: 'Privacidad' },
 ]
-
-// Capturas reales del panel con datos ficticios. Se regeneran con `npm run capturas:landing`
-// cuando cambie el diseño del panel (ver RETOMAR-AQUI.md).
-function Captura({ archivo, ancho, alto, alt, className = '' }) {
-  return (
-    <img
-      src={`/capturas/${archivo}.webp`}
-      width={ancho}
-      height={alto}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      className={`h-auto w-full rounded-xl border border-gray-200 shadow-md ${className}`}
-    />
-  )
-}
 
 function BotonContacto({ className = '', href = CONTACTO, children = 'Agendar demo por WhatsApp' }) {
   return (
@@ -278,6 +264,9 @@ export default function LandingPage() {
             <a href="#preguntas" className="hover:text-primary">Preguntas</a>
           </nav>
           <div className="flex items-center gap-4">
+            <Link to="/estado" className="flex min-h-[40px] items-center gap-1 text-sm font-medium text-gray-700 hover:text-primary">
+              <Home size={16} aria-hidden="true" /> Soy residente
+            </Link>
             <Link to="/login" className="hidden min-h-[40px] items-center gap-1 text-sm text-gray-500 hover:text-primary sm:flex">
               <LogIn size={16} /> Acceso del equipo
             </Link>
@@ -371,25 +360,8 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Capturas del panel real */}
-        <section aria-label="Así se ve por dentro" className="mx-auto max-w-5xl px-5 pb-16">
-          <h2 className="text-center text-2xl font-bold sm:text-3xl">Así se ve por dentro</h2>
-          <p className="mx-auto mt-3 max-w-xl text-center text-gray-600">
-            Lo primero que ves al entrar: qué requiere tu atención hoy, sin buscar en planillas ni chats.
-          </p>
-          <Captura archivo="panel" alto={875} ancho={1400} alt="Panel de administración de Edificia con los pendientes del día" className="mt-8" />
-          <div className="mt-6 grid gap-6 sm:grid-cols-2">
-            <Captura archivo="ley" alto={875} ancho={1400} alt="Cumplimiento de la Ley 21.442 con obligaciones vencidas y al día" />
-            <Captura archivo="gastos" alto={875} ancho={1400} alt="Gastos comunes del mes con cobros pagados, pendientes y comprobantes por revisar" />
-          </div>
-          <div className="mt-6 flex flex-col items-center gap-4 sm:flex-row sm:justify-center sm:gap-8">
-            <Captura archivo="panel-movil" alto={1082} ancho={500} alt="El panel de Edificia en el celular" className="max-w-[14rem] shrink-0" />
-            <p className="max-w-sm text-center text-sm text-gray-600 sm:text-left">
-              También funciona en el celular: revisas comprobantes y vencimientos desde donde estés.
-            </p>
-          </div>
-          <p className="mt-4 text-center text-xs text-gray-500">Capturas con datos ficticios de un edificio de ejemplo.</p>
-        </section>
+        {/* Qué resuelve para cada rol, con capturas del panel */}
+        <SeccionRoles maquetaResidente={<MaquetaWhatsApp />} />
 
         {/* Comparación con la forma de trabajar de hoy */}
         <section id="comparacion" aria-label="Por qué Edificia" className="scroll-mt-20 border-y border-gray-100 bg-gray-50">
@@ -445,19 +417,36 @@ export default function LandingPage() {
         {/* Precio */}
         <section aria-label="Precio" className="px-5 pb-16">
           <div className="mx-auto max-w-4xl rounded-3xl bg-gradient-to-br from-primary to-primary-dark px-6 py-12 text-center text-white shadow-xl shadow-primary/20">
-            <h2 className="text-2xl font-bold sm:text-3xl">Desde $65.000 CLP + IVA al mes por edificio</h2>
-            <p className="mx-auto mt-3 max-w-xl text-white/85">
-              Si administras 5 edificios o más, hacemos una evaluación especial. Cuéntanos cuántos y cuántas unidades
-              tiene cada uno, y te respondemos con una propuesta por WhatsApp.
+            <h2 className="text-2xl font-bold sm:text-3xl">Desde $65.000 CLP + IVA / mes por edificio</h2>
+            <dl className="mx-auto mt-7 grid max-w-xl gap-3 text-left sm:grid-cols-2">
+              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/20">
+                <dt className="text-sm font-semibold">1 a 4 edificios</dt>
+                <dd className="mt-1 text-sm text-white/85">Desde $65.000 CLP + IVA al mes por cada edificio.</dd>
+              </div>
+              <div className="rounded-2xl bg-white/15 p-4 ring-1 ring-white/40">
+                <dt className="text-sm font-semibold">5 o más edificios</dt>
+                <dd className="mt-1 text-sm text-white/85">Evaluación especial: cuéntanos tu cartera y armamos la propuesta.</dd>
+              </div>
+            </dl>
+            <p className="mx-auto mt-4 max-w-xl text-sm text-white/85">
+              Te confirmamos el valor exacto en la propuesta, que te respondemos por WhatsApp.
             </p>
-            <a
-              href={CONTACTO_COTIZACION}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mx-auto mt-7 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold text-primary transition hover:bg-white/90 active:scale-[0.98] sm:w-max"
-            >
-              <MessageCircle size={20} /> Pedir cotización
-            </a>
+            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <a
+                href={CONTACTO_COTIZACION}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold text-primary transition hover:bg-white/90 active:scale-[0.98] sm:w-max"
+              >
+                <MessageCircle size={20} /> Pedir cotización
+              </a>
+              <Link
+                to="/ver-por-dentro"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 font-medium text-white ring-1 ring-white/50 transition hover:bg-white/10 sm:w-max"
+              >
+                <Eye size={20} /> Ver la demo
+              </Link>
+            </div>
           </div>
         </section>
 

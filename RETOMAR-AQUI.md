@@ -156,6 +156,22 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **Al fusionar main (PR #57):** el precio "desde $65.000 CLP + IVA al mes por edificio" quedó en la banda de precio y en
   la pregunta "¿Cuánto cuesta?" de la portada nueva. Los filtros ya decían "Todos los equipos" y "Todas las áreas" aquí.
   Las capturas de #57 siguen siendo del panel anterior.
+- **Al fusionar main (PR #59):** las pestañas por rol (`SeccionRoles`) reemplazan la sección de capturas, después de
+  las funciones; los tramos de precio y "Ver la demo" quedaron en la banda de precio; "Soy residente" en el encabezado.
+
+### 25-dic-2026 (5): landing con pestañas por rol, tramos de precio y acceso "Soy residente"
+
+- **Pestañas Administrador / Comité / Residente** (`components/landing/SeccionRoles.jsx`), con
+  las capturas existentes. Solo se monta el panel activo; teclado y ARIA completos.
+- **Precio:** ancla "Desde $65.000 CLP + IVA / mes por edificio" + tramos **por cantidad de
+  edificios** (1 a 4 / 5 o más = evaluación especial) + CTA a WhatsApp y a la demo. No hay
+  tramos por unidades porque no se han definido: no se inventaron.
+- **Header:** enlace "Soy residente" a `/estado` (la landing no conoce el slug del condominio).
+- Typos en capturas: revisadas, sin "Todos las áreas" ni "Todas las equipos"; no hizo falta regenerar.
+- Verificado: eslint, build, `probar:logica`, `probar:ui`, `probar:reglas` OK. **No hay
+  `tsconfig`** (proyecto JS), así que `tsc --noEmit` no aplica.
+- Límites: la pestaña Comité reutiliza pantallas del administrador (se avisa en la nota); no hay
+  captura de Residente, se usa la maqueta de WhatsApp.
 
 ### 25-dic-2026 (4): concordancia de género y número en el panel
 
