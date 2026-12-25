@@ -125,6 +125,14 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 25-dic-2026 (4): concordancia de género y número en el panel
+
+- "Todos las áreas" → "Todas las áreas" (filtro del Administrador y resumen de gasto mensual). "Vencida" en el
+  contador de Ley 21.442 ahora es "Vencidas" cuando no es 1. "1 históricos" y "1 calificaciones" ahora van en singular.
+- Auditadas las etiquetas, opciones, placeholders y textos de las pantallas del Administrador y del Comité; no quedó
+  otro desajuste detectado. Capturas regeneradas. `probar:ui` 14/14, `probar:logica` 135/135, eslint limpio.
+- Por indicación del dueño: **no abrir más PRs de copy/capturas después de este.**
+
 ### 25-dic-2026 (3): precio publicado en la landing y "Todos los equipos"
 
 - La landing publica el precio que definió el dueño: **desde $65.000 CLP + IVA al mes por edificio**, con evaluación
