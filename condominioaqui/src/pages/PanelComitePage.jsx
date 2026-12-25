@@ -151,7 +151,7 @@ export default function PanelComitePage() {
                 onChange={(e) => setFiltroEquipo(e.target.value)}
                 className="flex-1 rounded-lg border border-gray-300 px-2 py-1.5 text-xs"
               >
-                <option value="Todas">Todas las equipos</option>
+                <option value="Todas">Todos los equipos</option>
                 {equiposCondominio.map((c) => (
                   <option key={c} value={c}>{c}</option>
                ))}

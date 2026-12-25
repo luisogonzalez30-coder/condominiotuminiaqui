@@ -263,7 +263,7 @@ export default function PanelAdministracionPage() {
                 </select>
 
                 <select value={filtroEquipo} onChange={(e) => setFiltroEquipo(e.target.value)} className={CLASE_SELECT}>
-                  <option value="Todas">Todas las equipos</option>
+                  <option value="Todas">Todos los equipos</option>
                   {equiposCondominio.map((c) => (
                     <option key={c} value={c}>{c}</option>
                  ))}

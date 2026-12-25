@@ -25,7 +25,8 @@ import { CONTACTO } from '../utils/contacto'
 //
 // Lo que se promete acá es lo que el producto hace hoy. El bot de WhatsApp avisa y consulta el
 // estado de un reporte; el reporte en sí se crea desde el formulario web. No hay cifras de
-// clientes ni precios inventados: el precio se cotiza por número de unidades.
+// clientes inventadas. El precio "desde $65.000 CLP + IVA al mes por edificio" (evaluación especial desde 5
+// edificios) lo definió el dueño del producto el 25-dic-2026; no cambiarlo sin que él lo indique.
 
 // Capturas reales del panel con datos ficticios. Se regeneran con `npm run capturas:landing`
 // cuando cambie el diseño del panel (ver RETOMAR-AQUI.md).
@@ -96,7 +97,7 @@ const PREGUNTAS = [
   },
   {
     p: '¿Cuánto cuesta?',
-    r: 'Se cotiza según el número de unidades del edificio. Escríbenos por WhatsApp y te respondemos con una propuesta.',
+    r: 'Desde $65.000 CLP + IVA al mes por edificio. Desde 5 edificios hacemos una evaluación especial. Escríbenos por WhatsApp y te respondemos con una propuesta.',
   },
   {
     p: '¿Qué pasa con los datos de los residentes?',
@@ -273,10 +274,10 @@ export default function LandingPage() {
 
         <section aria-label="Precio" className="border-y border-gray-200 bg-white">
           <div className="mx-auto max-w-3xl px-5 py-12 text-center">
-            <h2 className="text-2xl font-bold">Se cotiza según el tamaño de tu edificio</h2>
+            <h2 className="text-2xl font-bold">Desde $65.000 CLP + IVA al mes por edificio</h2>
             <p className="mx-auto mt-3 max-w-xl text-gray-600">
-              El precio depende del número de unidades. Cuéntanos cuántas tiene tu condominio y te respondemos con una
-              propuesta por WhatsApp.
+              Si administras 5 edificios o más, hacemos una evaluación especial. Cuéntanos cuántos y cuántas unidades
+              tiene cada uno, y te respondemos con una propuesta por WhatsApp.
             </p>
             <BotonContacto className="mx-auto mt-6 w-full sm:w-auto">Pedir cotización</BotonContacto>
           </div>
