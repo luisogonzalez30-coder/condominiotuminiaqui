@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowLeft, KeyRound, LogOut, MapPinOff } from 'lucide-re
 import { useCondominio } from '../hooks/useCondominio'
 import { adjuntarComprobante, obtenerCobros, obtenerUnidadPorCodigo } from '../services/gastosComunesService'
 import { esCodigoValido, formatearCodigo, normalizarCodigo } from '../utils/codigoUnidad'
+import { guardarCodigo as guardar, leerCodigoGuardado as leerGuardado, olvidarCodigo as olvidar } from '../utils/codigoGuardado'
 import { formatearMonto, hoyISO, periodosVentana, resumenCobros } from '../utils/gastosComunes'
 import Boton from '../components/common/Boton'
 import Spinner from '../components/common/Spinner'
@@ -22,29 +23,8 @@ import TarjetaCobro from '../components/residente/TarjetaCobro'
 //   - Solo se guarda en este dispositivo si la persona lo permite, y "Salir" lo borra.
 //   - Un código inexistente y uno desactivado dan el mismo mensaje.
 
-const CLAVE = (slug) => `condominioaqui:cuenta:${slug}`
 const MESES_POR_VENTANA = 12
 const MAX_VENTANAS = 5 // hasta 5 años hacia atrás
-
-// localStorage puede fallar (modo privado, almacenamiento bloqueado): la app
-// tiene que funcionar igual, solo sin recordar el código.
-function leerGuardado(slug) {
-  try {
-    return normalizarCodigo(window.localStorage.getItem(CLAVE(slug)))
-  } catch {
-    return ''
-  }
-}
-function guardar(slug, codigo) {
-  try {
-    window.localStorage.setItem(CLAVE(slug), codigo)
-  } catch { /* sin almacenamiento: no se recuerda */ }
-}
-function olvidar(slug) {
-  try {
-    window.localStorage.removeItem(CLAVE(slug))
-  } catch { /* nada que borrar */ }
-}
 
 // "Estás al día" es una afirmación que solo la administración puede hacer. Si el
 // residente subió un comprobante y nadie lo ha confirmado, lo honesto es decir
