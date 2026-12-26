@@ -1,0 +1,88 @@
+# Publica las reglas de Firestore de Edificia (condominioaqui/firestore.rules).
+#
+# El workflow de hosting NO las publica: un cambio en firestore.rules llegaba a main
+# y quedaba sin aplicar hasta que alguien lo subía a mano. Este lo hace al fusionar,
+# después de pasar las pruebas de reglas contra el emulador.
+#
+# Credencial: reutiliza el secreto FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI.
+# Su cuenta de servicio necesita el rol "Firebase Rules Admin" (o Editor); el rol
+# de Hosting solo NO alcanza. Si falta el permiso, el paso de publicación falla con 403.
+#
+# Manual: Actions → "Publicar reglas de Firestore" → Run workflow.
+
+name: Publicar reglas de Firestore (Edificia)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'condominioaqui/firestore.rules'
+      - 'condominioaqui/firestore.indexes.json'
+      - '.github/workflows/publicar-reglas-condominioaqui.yml'
+  workflow_dispatch:
+
+# Dos publicaciones simultáneas de reglas se pisan: una a la vez, sin cancelar la en curso.
+concurrency:
+  group: publicar-reglas-condominioaqui
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  reglas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: condominioaqui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: condominioaqui/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Ver si hay credencial de publicación
+        id: credencial
+        env:
+          CUENTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI }}
+        run: |
+          if [ -z "$CUENTA" ]; then
+            echo "::warning::Falta el secreto FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI; no se publican las reglas."
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar dependencias
+        if: steps.credencial.outputs.hay == 'si'
+        run: npm ci
+
+      # Nada se publica si las reglas no pasan sus propias pruebas.
+      - name: Probar reglas contra el emulador
+        if: steps.credencial.outputs.hay == 'si'
+        run: npm run probar:reglas
+
+      - name: Publicar reglas e índices
+        if: steps.credencial.outputs.hay == 'si'
+        env:
+          CUENTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI }}
+          PROYECTO: ${{ vars.FIREBASE_PROJECT_ID_CONDOMINIO || 'condominioaqui-7be45' }}
+        run: |
+          set -euo pipefail
+          CRED="$RUNNER_TEMP/firebase-sa.json"
+          umask 077
+          printf '%s' "$CUENTA" > "$CRED"
+          export GOOGLE_APPLICATION_CREDENTIALS="$CRED"
+          trap 'rm -f "$CRED"' EXIT
+          npx --yes firebase-tools@latest deploy \
+            --only firestore:rules,firestore:indexes \
+            --project "$PROYECTO" --non-interactive
