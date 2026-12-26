@@ -125,6 +125,18 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 26-dic-2026 (5): Edificia fase 2, parte 3 — recordatorios de vencimiento por WhatsApp (rama `claude/recordatorios`)
+
+- El barrido diario manda al vecino "tu gasto común vence el…" (faltan 0 a 3 días) y, una sola vez, "venció el…"
+  (hace 1 a 3 días). Solo cobros `Pendiente` (no los pagados ni los con comprobante en revisión) y no a un cobro emitido
+  hace menos de 2 días (ya recibió el aviso de emisión). Una vez por cobro (libro de avisos). Solo entre 9 y 21 h.
+- Plantillas nuevas `ca_cobro_por_vencer` y `ca_cobro_vencido` (texto en `bot/src/plantillas.js`).
+- **APAGADO por defecto.** Para encenderlo, de Luis: (1) crear y aprobar las dos plantillas en WhatsApp Manager,
+  (2) en Vercel poner `AVISOS_RECORDATORIOS=on`. Opcionales: `RECORDATORIO_DIAS_ANTES`, `RECORDATORIO_DIAS_DESPUES`.
+- El cron de Vercel pasa de 09:17 a 13:17 UTC para no barrer a las 6 de la mañana de Chile.
+- Ley 21.442: el aviso al administrador sigue siendo el semáforo de Inicio (60 días antes); no hay WhatsApp al
+  administrador porque su usuario no guarda teléfono.
+- Verificado: `probar:bot` 188/188 (emulador).
 ### 26-dic-2026 (4): Edificia fase 2, parte 2 — comunicados de la administración (rama `claude/comunicados`)
 
 - **Panel** (`/panel/comunicados`, Administración y Comité): la administración escribe, marca urgente, publica,

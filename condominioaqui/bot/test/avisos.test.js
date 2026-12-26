@@ -265,3 +265,29 @@ describe('cobranza: gastos comunes', () => {
     assert.equal(await m.alActualizarCobro('c3', cobro({ estado: 'Pagado' }), cobro({ estado: 'Pendiente' })), null)
   })
 })
+
+describe('recordatorio de vencimiento (puro)', () => {
+  const { decidirRecordatorio, diasEntre } = require('../src/avisos')
+  const unidad = { activa: true, contacto_whatsapp: '+56911112222' }
+  const hoy = '2026-12-26'
+  const ahoraMs = Date.parse('2026-12-26T15:00:00Z')
+  const viejo = { estado: 'Pendiente', fecha_creacion: new Date(ahoraMs - 10 * 86_400_000) }
+
+  it('cuenta días calendario', () => {
+    assert.equal(diasEntre('2026-12-30', '2027-01-02'), 3)
+    assert.equal(diasEntre('2026-12-26', '2026-12-25'), -1)
+  })
+
+  it('decide por vencer, vencido o nada', () => {
+    const t = (venc, extra = {}) => decidirRecordatorio({ ...viejo, vencimiento: venc, ...extra }, unidad, { hoy, ahoraMs })?.tipo ?? null
+    assert.equal(t('2026-12-26'), 'por_vencer')
+    assert.equal(t('2026-12-29'), 'por_vencer')
+    assert.equal(t('2026-12-30'), null)
+    assert.equal(t('2026-12-25'), 'vencido')
+    assert.equal(t('2026-12-23'), 'vencido')
+    assert.equal(t('2026-12-22'), null)
+    assert.equal(t('2026-12-27', { estado: 'Pagado' }), null)
+    assert.equal(t('2026-12-27', { fecha_creacion: new Date(ahoraMs - 3_600_000) }), null, 'recién emitido')
+    assert.equal(t('mañana'), null)
+  })
+})

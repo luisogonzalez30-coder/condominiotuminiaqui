@@ -34,6 +34,11 @@ function leerConfig(env = process.env) {
     // Anti-abuso del aviso "recibimos tu reporte" (lo dispara un anónimo). 0 = sin tope.
     avisosMaxPorNumeroDia: numero(env.AVISOS_MAX_POR_NUMERO_DIA, 3),
     avisosMaxPorCondominioDia: numero(env.AVISOS_MAX_POR_CONDOMINIO_DIA, 150),
+    // Recordatorios de vencimiento: APAGADOS hasta que Meta apruebe ca_cobro_por_vencer y
+    // ca_cobro_vencido. Se encienden con AVISOS_RECORDATORIOS=on en Vercel.
+    recordatoriosCobro: String(env.AVISOS_RECORDATORIOS || '').trim().toLowerCase() === 'on',
+    recordatorioDiasAntes: numero(env.RECORDATORIO_DIAS_ANTES, 3),
+    recordatorioDiasDespues: numero(env.RECORDATORIO_DIAS_DESPUES, 3),
     iaModelo: env.IA_MODELO || 'claude-haiku-5-5',
     // El valor por defecto NO es 0: un tope olvidado es un gasto sin techo. 0 = sin tope.
     iaTopeUsd: tope > 0 ? tope : 0,

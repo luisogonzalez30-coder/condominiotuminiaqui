@@ -61,7 +61,7 @@ catalogo.json       COPIA GENERADA del catálogo de la app (node scripts/generar
 N horas (24 por defecto, `?horas=` entre 1 y 48) de reportes y cobros, y manda lo que el libro no
 tenga. Dos formas de dispararlo:
 
-- **Vercel Cron**, diario (`vercel.json`). El plan Hobby solo permite una vez al día.
+- **Vercel Cron**, diario (`vercel.json`, 13:17 UTC = 10:17 en Santiago en verano). El plan Hobby solo permite una vez al día. Los recordatorios de vencimiento solo salen entre las 9 y las 21 h de Santiago.
 - **GitHub Actions**, cada hora con ventana de 3 h (`.github/workflows/barrido-whatsapp.yml`):
   secretos `CRON_SECRET` y variable `BOT_URL` en GitHub. Si faltan, el workflow termina en verde.
 
@@ -90,6 +90,9 @@ barrido puede reenviar una vez el aviso de rechazo.
 | `ORIGENES_EXTRA` | No | Orígenes CORS adicionales, separados por coma |
 | `AVISOS_MAX_POR_NUMERO_DIA` | No | 3. Tope de avisos "recibimos tu reporte" por teléfono cada 24 h (0 = sin tope) |
 | `AVISOS_MAX_POR_CONDOMINIO_DIA` | No | 150. Mismo aviso, por condominio cada 24 h (0 = sin tope) |
+| `AVISOS_RECORDATORIOS` | No | `on` enciende los recordatorios de vencimiento. **Solo después** de que Meta apruebe `ca_cobro_por_vencer` y `ca_cobro_vencido` |
+| `RECORDATORIO_DIAS_ANTES` | No | 3. "Por vencer" sale cuando faltan entre 0 y estos días |
+| `RECORDATORIO_DIAS_DESPUES` | No | 3. "Vencido" sale una vez si venció hace entre 1 y estos días |
 
 En Vercel: **Root Directory = `condominioaqui/bot`**, Framework = Other. En GitHub (variable, no
 secreto): `VITE_URL_BOT` = URL base del proyecto en Vercel, **sin barra final y sin `/api`**, y
@@ -102,11 +105,13 @@ npm run probar:bot        # 140+ pruebas contra el emulador de Firestore
 npm run probar:bot:e2e    # los api/*.js reales por HTTP, emuladores de Firestore y Auth, Meta falso
 ```
 
-## Las 5 plantillas (se crean y aprueban en Meta; no se editan después)
+## Las 7 plantillas (se crean y aprueban en Meta; no se editan después)
 
 Categoría **Utilidad**, idioma **Spanish (CHL)** (`es_CL`). Textos exactos en `src/plantillas.js`
 (`textoEnMeta`), con una prueba que valida las reglas de Meta. Nombres: `ca_reporte_recibido`,
-`ca_reporte_resuelto`, `ca_cobro_emitido`, `ca_comprobante_aprobado`, `ca_comprobante_rechazado`.
+`ca_reporte_resuelto`, `ca_cobro_emitido`, `ca_comprobante_aprobado`, `ca_comprobante_rechazado`,
+y las dos de recordatorio, `ca_cobro_por_vencer` y `ca_cobro_vencido` (se usan solo con
+`AVISOS_RECORDATORIOS=on`; el barrido diario las manda una vez por cobro).
 Editar una plantilla aprobada reinicia su revisión y los envíos fallan (error 132005) mientras tanto.
 
 ## Avisos de cobranza

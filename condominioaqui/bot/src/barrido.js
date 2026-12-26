@@ -18,8 +18,22 @@ const crypto = require('crypto')
 const { Timestamp } = require('firebase-admin/firestore')
 const { revisionPrevia } = require('./notificar')
 const { json } = require('./http')
+const { hoyEnChile } = require('./textos')
+
+// Hora (0-23) en Santiago: los recordatorios no se mandan de madrugada.
+function horaEnChile(ms) {
+  return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Santiago', hour: '2-digit', hourCycle: 'h23' }).format(new Date(ms)))
+}
+const HORARIO_RECORDATORIOS = { desde: 9, hasta: 21 }
+
+function sumarDias(fechaISO, dias) {
+  const d = new Date(`${fechaISO}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + dias)
+  return d.toISOString().slice(0, 10)
+}
 
 const LIMITE_DOCUMENTOS = 300
+const LIMITE_RECORDATORIOS = 2000
 const HORAS_POR_DEFECTO = 24
 const HORAS_MAXIMAS = 48
 
@@ -65,6 +79,22 @@ function crearBarrido({ db, avisos, config, registro = console, ahora = () => Da
       if (antes) await aplicar(() => avisos.alActualizarCobro(d.id, antes, d.data()))
     }
 
+    // Recordatorios de vencimiento: no miran la ventana de horas sino la fecha de vencimiento.
+    // Rango sobre un solo campo (índice automático); el estado se filtra aquí para no pedir
+    // un índice compuesto que no se puede publicar solo.
+    const hora = horaEnChile(ahora())
+    if (config.recordatoriosCobro && hora >= HORARIO_RECORDATORIOS.desde && hora < HORARIO_RECORDATORIOS.hasta) {
+      const hoy = hoyEnChile(new Date(ahora()))
+      const desdeFecha = sumarDias(hoy, -(config.recordatorioDiasDespues ?? 3))
+      const hastaFecha = sumarDias(hoy, config.recordatorioDiasAntes ?? 3)
+      const snap = await db.collection('gastos_comunes')
+        .where('vencimiento', '>=', desdeFecha).where('vencimiento', '<=', hastaFecha)
+        .limit(LIMITE_RECORDATORIOS).get()
+      for (const d of snap.docs) {
+        if (d.data().estado === 'Pendiente') await aplicar(() => avisos.alRecordarCobro(d.id, d.data()))
+      }
+    }
+
     registro.log(`[barrido] ventana ${ventana} h: ${JSON.stringify(conteo)}`)
     return { ventana_horas: ventana, ...conteo }
   }
@@ -80,4 +110,4 @@ function crearBarrido({ db, avisos, config, registro = console, ahora = () => Da
   return { barrer, manejar }
 }
 
-module.exports = { crearBarrido, secretoValido, HORAS_POR_DEFECTO, HORAS_MAXIMAS }
+module.exports = { crearBarrido, secretoValido, horaEnChile, HORAS_POR_DEFECTO, HORAS_MAXIMAS }
