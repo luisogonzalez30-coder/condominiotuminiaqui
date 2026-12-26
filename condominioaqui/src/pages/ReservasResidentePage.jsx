@@ -214,7 +214,7 @@ function MisReservas({ condominioId, codigo, reservas, hoy, alCambiar }) {
           <li key={r.id} className="flex items-center gap-3 rounded-xl bg-tinta-fuerte/[0.03] px-3 py-2">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-tinta-fuerte">{r.espacio_nombre}</p>
-              <p className="text-xs capitalize text-tinta-suave">{fechaLarga(r.fecha)} · {r.inicio}–{r.fin}</p>
+              <p className="text-xs first-letter:uppercase text-tinta-suave">{fechaLarga(r.fecha)} · {r.inicio}–{r.fin}</p>
             </div>
             <Boton variante="secundario" onClick={() => cancelar(r)}>Cancelar</Boton>
           </li>
@@ -313,7 +313,7 @@ function NuevaReserva({ condominioId, codigo, espacios, hoy, alReservar }) {
       </div>
 
       <div>
-        <p className="mb-2 text-sm font-medium capitalize text-tinta">{fechaLarga(fecha)}</p>
+        <p className="mb-2 text-sm font-medium first-letter:uppercase text-tinta">{fechaLarga(fecha)}</p>
         {bloques === null ? (
           <div className="flex justify-center py-4"><Spinner /></div>
         ) : (

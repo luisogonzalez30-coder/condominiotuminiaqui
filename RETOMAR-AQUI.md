@@ -125,6 +125,24 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 26-dic-2026 (6): Edificia fase 2, parte 4 — pago en línea con Mercado Pago, apagado (rama `claude/pago-mercadopago`)
+
+- Fusionados el 26-dic por pedido de Luis ("Fusiona"): PR #63, #64, #65 y #66. Despliegue y reglas en verde; las
+  reglas se publican, los índices siguen pidiendo el rol "Cloud Datastore Index Admin".
+- **Pago:** `bot/src/pagos.js` + `api/pagos`. El vecino toca "Pagar en línea" en su estado de cuenta, el servidor
+  crea la preferencia de Checkout Pro con el monto de Firestore y lo manda a Mercado Pago. Al aprobarse, el webhook
+  (firma `x-signature` + consulta a `/v1/payments/{id}`) marca el cobro Pagado con `pago_en_linea`. Idempotente;
+  si el cobro ya estaba pagado por otro medio no lo pisa y deja el pago "para revisar devolución".
+- Registro `pagos_mp/{referencia}` (solo servidor; la referencia es aleatoria, el código no viaja a Mercado Pago).
+- Reglas: `pago_en_linea` solo lo escribe el servidor; `pagos_mp` cerrado al navegador.
+- **Apagado.** De Luis: aplicación en Mercado Pago Developers, `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `URL_BOT` en
+  Vercel, webhook a `URL_BOT/api/pagos?evento=mp` (evento Pagos), variable de GitHub `VITE_PAGOS_EN_LINEA=mercadopago`
+  y `condominios/{id}.pagos_en_linea = true` por edificio. Probar con credenciales y usuarios de prueba antes.
+- **Ojo de negocio:** con un solo token, el dinero de los edificios entra a esa cuenta. Para varios clientes, cada
+  administración necesita su propia cuenta conectada (OAuth de Mercado Pago): siguiente paso si se vende así.
+- No probado contra Mercado Pago real: las pruebas usan un Mercado Pago falso. `probar:bot` 211/211, `probar:reglas` 185/185.
+- Arreglo menor: las fechas de reservas ya no salen "Sábado 26 De Diciembre" (solo la primera letra en mayúscula).
+
 ### 26-dic-2026 (5): Edificia fase 2, parte 3 — recordatorios de vencimiento por WhatsApp (rama `claude/recordatorios`)
 
 - El barrido diario manda al vecino "tu gasto común vence el…" (faltan 0 a 3 días) y, una sola vez, "venció el…"

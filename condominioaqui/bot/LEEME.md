@@ -98,7 +98,25 @@ En Vercel: **Root Directory = `condominioaqui/bot`**, Framework = Other. En GitH
 secreto): `VITE_URL_BOT` = URL base del proyecto en Vercel, **sin barra final y sin `/api`**, y
 republicar el sitio.
 
-## Probar
+## Pago en línea con Mercado Pago (apagado hasta que estén las claves)
+
+`/api/pagos` arma el pago (Checkout Pro) y recibe el aviso de Mercado Pago cuando se aprueba; recién ahí el
+cobro queda Pagado. El monto sale de Firestore, el código de la unidad no viaja a Mercado Pago y la
+notificación se verifica con la firma `x-signature` y consultando el pago a la API.
+
+| Variable (Vercel) | Qué es |
+|---|---|
+| `MP_ACCESS_TOKEN` | Access Token de la aplicación en Mercado Pago Developers (primero el de prueba, después el de producción) |
+| `MP_WEBHOOK_SECRET` | La clave secreta que muestra Mercado Pago al configurar el webhook |
+| `URL_BOT` | La URL pública de este bot, sin barra final. El webhook es `URL_BOT/api/pagos?evento=mp` |
+
+Y en GitHub, la **variable** `VITE_PAGOS_EN_LINEA=mercadopago` para que la app muestre el botón.
+
+**Cada edificio se activa a mano:** `condominios/{id}.pagos_en_linea = true` en la consola de Firebase. Sin eso
+ese edificio no cobra en línea, porque el dinero entra a la cuenta de Mercado Pago del token. Para que cada
+administración cobre en su propia cuenta falta conectar la cuenta de cada una (OAuth de Mercado Pago).
+
+
 
 ```bash
 npm run probar:bot        # 140+ pruebas contra el emulador de Firestore

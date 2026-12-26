@@ -523,7 +523,7 @@ service cloud.firestore {
           'condominio_id', 'codigo_unidad', 'periodo', 'unidad_etiqueta', 'concepto', 'monto',
           'vencimiento', 'estado', 'link_pago', 'instrucciones_pago', 'comprobante_url',
           'comprobante_fecha', 'motivo_rechazo', 'pagado_el', 'fecha_creacion', 'creado_por',
-          'actualizado_en', 'actualizado_por'
+          'actualizado_en', 'actualizado_por', 'pago_en_linea'
         ]) &&
         d.keys().hasAll([
           'condominio_id', 'codigo_unidad', 'periodo', 'unidad_etiqueta', 'concepto', 'monto',
@@ -543,7 +543,10 @@ service cloud.firestore {
         (d.estado != 'Pendiente' || d.get('comprobante_url', null) == null) &&
         (d.estado != 'Comprobante enviado' ||
           (esUrlCloudinary(d.get('comprobante_url', null)) && d.get('comprobante_fecha', null) is timestamp)) &&
-        (d.estado != 'Pagado' || esFechaISO(d.get('pagado_el', null)));
+        (d.estado != 'Pagado' || esFechaISO(d.get('pagado_el', null))) &&
+        // Lo escribe solo el servidor (pago con Mercado Pago confirmado): el cliente puede
+        // conservarlo tal cual al editar el cobro, pero no crearlo ni cambiarlo.
+        d.get('pago_en_linea', null) == (resource == null ? null : resource.data.get('pago_en_linea', null));
     }
 
     // A qué unidad, condominio y período pertenece un cobro, y quién lo creó, no

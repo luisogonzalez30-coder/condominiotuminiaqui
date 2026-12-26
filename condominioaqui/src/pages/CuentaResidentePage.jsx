@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, KeyRound, LogOut, MapPinOff } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, KeyRound, LogOut, MapPinOff } from 'lucide-react'
 import { useCondominio } from '../hooks/useCondominio'
 import { adjuntarComprobante, obtenerCobros, obtenerUnidadPorCodigo } from '../services/gastosComunesService'
 import { esCodigoValido, formatearCodigo, normalizarCodigo } from '../utils/codigoUnidad'
@@ -9,6 +9,7 @@ import { formatearMonto, hoyISO, periodosVentana, resumenCobros } from '../utils
 import Boton from '../components/common/Boton'
 import Spinner from '../components/common/Spinner'
 import TarjetaCobro from '../components/residente/TarjetaCobro'
+import { pagarConMercadoPago, pagoEnLineaDisponible } from '../services/pagosService'
 
 // Estado de cuenta del residente: "/:condominioSlug/cuenta".
 //
@@ -65,6 +66,15 @@ export default function CuentaResidentePage() {
   const [cargandoCuenta, setCargandoCuenta] = useState(false)
   const [cargandoMas, setCargandoMas] = useState(false)
   const [errorCuenta, setErrorCuenta] = useState(null)
+  // Vuelta desde Mercado Pago: ?pago=ok|pendiente|error. Se lee una vez y se saca de la URL.
+  const [vueltaDePago] = useState(() => {
+    const v = params.get('pago')
+    return ['ok', 'pendiente', 'error'].includes(v) ? v : null
+  })
+
+  useEffect(() => {
+    if (vueltaDePago && !params.get('c')) window.history.replaceState(null, '', window.location.pathname)
+  }, [vueltaDePago, params])
 
   // El código de partida: el del enlace, o el que quedó guardado.
   useEffect(() => {
@@ -118,6 +128,24 @@ export default function CuentaResidentePage() {
     cargar()
     return () => { cancelado = true }
   }, [codigo, condominio, condominioSlug])
+
+  // Al volver de Mercado Pago el aviso del pago puede tardar unos segundos en llegar al
+  // servidor: se vuelven a leer los cobros una vez, pasado ese rato.
+  useEffect(() => {
+    if (vueltaDePago !== 'ok' || !codigo || cobros === null) return
+    const reloj = setTimeout(async () => {
+      try {
+        const lista = await obtenerCobros(codigo, periodosVentana(new Date(), MESES_POR_VENTANA, 0))
+        setCobros((previos) => {
+          const nuevos = new Map(lista.map((c) => [c.id, c]))
+          return previos.map((c) => nuevos.get(c.id) || c)
+        })
+      } catch { /* se queda con lo que ya mostraba */ }
+    }, 6000)
+    return () => clearTimeout(reloj)
+    // Solo una vez por vuelta: no depende de `cobros`, que cambia con esta misma lectura.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vueltaDePago, codigo, cobros === null])
 
   function entrar(evento) {
     evento.preventDefault()
@@ -269,6 +297,22 @@ export default function CuentaResidentePage() {
               )}
             </section>
 
+            {vueltaDePago && (
+              <div
+                role="status"
+                className={`flex items-start gap-2 rounded-xl p-3 text-sm ${
+                  vueltaDePago === 'error' ? 'bg-red-50 text-red-700' : 'bg-green-50 text-green-800'
+                }`}
+              >
+                {vueltaDePago === 'error' ? <AlertTriangle size={16} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 shrink-0" />}
+                <span>
+                  {vueltaDePago === 'ok' && 'Mercado Pago aprobó tu pago. En unos segundos el cobro aparecerá como pagado.'}
+                  {vueltaDePago === 'pendiente' && 'Tu pago quedó pendiente en Mercado Pago. Cuando se acredite, el cobro aparecerá como pagado.'}
+                  {vueltaDePago === 'error' && 'El pago no se completó y no se te cobró. Puedes intentarlo de nuevo.'}
+                </span>
+              </div>
+            )}
+
             {errorCuenta && (
               <div role="alert" className="flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-700">
                 <AlertTriangle size={16} className="mt-0.5 shrink-0" />
@@ -285,7 +329,13 @@ export default function CuentaResidentePage() {
             {cobros && cobros.length > 0 && (
               <ul className="flex flex-col gap-3">
                 {cobros.map((c) => (
-                  <TarjetaCobro key={c.id} cobro={c} hoy={hoy} onSubirComprobante={subirComprobante} />
+                  <TarjetaCobro
+                    key={c.id}
+                    cobro={c}
+                    hoy={hoy}
+                    onSubirComprobante={subirComprobante}
+                    onPagarEnLinea={pagoEnLineaDisponible ? pagarConMercadoPago : undefined}
+                  />
                 ))}
               </ul>
             )}

@@ -195,6 +195,9 @@ jobs:
           # URL de las funciones de IA (la `ia` que imprime `firebase deploy`). Variable, no secreto.
           # Sin ella la IA queda apagada en la app y todo funciona igual.
           VITE_URL_BOT: ${{ vars.VITE_URL_BOT }}
+          # "mercadopago" muestra el botón de pago en línea. Solo cuando las claves de Mercado Pago
+          # (MP_ACCESS_TOKEN, MP_WEBHOOK_SECRET, URL_BOT) ya están en Vercel.
+          VITE_PAGOS_EN_LINEA: ${{ vars.VITE_PAGOS_EN_LINEA }}
           VITE_RECAPTCHA_SITE_KEY: ${{ vars.VITE_RECAPTCHA_SITE_KEY }}
         run: npm run build
 
