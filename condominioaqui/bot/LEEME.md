@@ -98,25 +98,43 @@ En Vercel: **Root Directory = `condominioaqui/bot`**, Framework = Other. En GitH
 secreto): `VITE_URL_BOT` = URL base del proyecto en Vercel, **sin barra final y sin `/api`**, y
 republicar el sitio.
 
-## Pago en línea con Mercado Pago (apagado hasta que estén las claves)
+## Pago en línea con Mercado Pago (cada edificio con su propia cuenta)
 
-`/api/pagos` arma el pago (Checkout Pro) y recibe el aviso de Mercado Pago cuando se aprueba; recién ahí el
-cobro queda Pagado. El monto sale de Firestore, el código de la unidad no viaja a Mercado Pago y la
-notificación se verifica con la firma `x-signature` y consultando el pago a la API.
+Cada administración conecta **su** cuenta de Mercado Pago desde el panel (Gastos comunes → *Pagos en línea* →
+*Conectar Mercado Pago*). El dinero de los vecinos cae directo en esa cuenta: Edificia no recauda, no custodia
+fondos y no cobra comisión de marketplace.
+
+**Flujo (OAuth, Authorization Code + PKCE S256):** `POST /api/mp-oauth {accion:'iniciar'}` (solo ADMINISTRADOR del
+edificio, con su token de Firebase) devuelve la URL de consentimiento; Mercado Pago vuelve a
+`GET /api/mp-oauth?code&state`, el servidor canjea el código y redirige a
+`/panel/gastos-comunes?mp=conectado|error|cancelado`. El `state` es de un solo uso y vence a los 10 minutos.
+
+**Tokens:** `mp_conexiones/{condominioId}` guarda `access_token` y `refresh_token` cifrados (AES-256-GCM, con el
+edificio y el campo como dato autenticado: un texto cifrado no se puede mover a otro edificio). La colección
+no la lee ni escribe ningún navegador (`firestore.rules`); solo el servidor, con la clave `MP_TOKEN_KEY`.
+
+**Renovación:** el access token dura 180 días. Se renueva cuando faltan menos de 30 (al usarlo, y de forma
+proactiva en el barrido diario), con un candado de 60 s para que dos renovaciones no gasten el mismo refresh
+token. Si Mercado Pago responde 400/401 la conexión queda `revocada` y el panel pide reconectar.
+
+**Reembolsos:** el webhook trata `refunded` y `charged_back`: el cobro que ese pago había saldado vuelve a
+*Pendiente* (`pago_en_linea.estado` = `devuelto` | `contracargo`). Un reembolso parcial solo deja una marca
+`revisar`. Un cobro pagado por otro medio no se toca.
 
 | Variable (Vercel) | Qué es |
 |---|---|
-| `MP_ACCESS_TOKEN` | Access Token de la aplicación en Mercado Pago Developers (primero el de prueba, después el de producción) |
-| `MP_WEBHOOK_SECRET` | La clave secreta que muestra Mercado Pago al configurar el webhook |
-| `URL_BOT` | La URL pública de este bot, sin barra final. El webhook es `URL_BOT/api/pagos?evento=mp` |
+| `MP_CLIENT_ID` | App ID de la aplicación en Mercado Pago Developers |
+| `MP_CLIENT_SECRET` | Client Secret de esa aplicación |
+| `MP_TOKEN_KEY` | Clave de cifrado de 32 bytes (`openssl rand -base64 32`). **Si se pierde, hay que reconectar todas las cuentas** |
+| `MP_WEBHOOK_SECRET` | Clave secreta del webhook de la aplicación |
+| `URL_BOT` | URL pública de este bot, sin barra final |
+| `MP_TEST_TOKEN` | Opcional, solo pruebas: `on` pide credenciales de prueba al canjear el código |
 
-Y en GitHub, la **variable** `VITE_PAGOS_EN_LINEA=mercadopago` para que la app muestre el botón.
+`MP_ACCESS_TOKEN` ya no se usa. En Mercado Pago Developers: **Redirect URI** = `URL_BOT/api/mp-oauth` (exacta),
+PKCE activado, y webhook `URL_BOT/api/pagos?evento=mp` con el tema *Pagos*.
 
-**Cada edificio se activa a mano:** `condominios/{id}.pagos_en_linea = true` en la consola de Firebase. Sin eso
-ese edificio no cobra en línea, porque el dinero entra a la cuenta de Mercado Pago del token. Para que cada
-administración cobre en su propia cuenta falta conectar la cuenta de cada una (OAuth de Mercado Pago).
-
-
+En GitHub, la **variable** `VITE_PAGOS_EN_LINEA=mercadopago` (y `VITE_URL_BOT`) para que la app muestre el botón.
+Conectar la cuenta deja `condominios/{id}.pagos_en_linea = true`; desconectarla lo deja en `false`.
 
 ```bash
 npm run probar:bot        # 140+ pruebas contra el emulador de Firestore

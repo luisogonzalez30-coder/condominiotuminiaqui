@@ -9,8 +9,9 @@ const REQUERIDAS = {
   envio: ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'],
   // El webhook de Meta.
   webhook: ['WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'],
-  // El pago en línea con Mercado Pago. Sin estas tres, /api/pagos responde 503.
-  pagos: ['MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'URL_BOT'],
+  // El pago en línea con Mercado Pago (cada edificio cobra en SU cuenta, conectada por OAuth).
+  // Sin estas cinco, /api/pagos y /api/mp-oauth responden 503.
+  pagos: ['MP_CLIENT_ID', 'MP_CLIENT_SECRET', 'MP_WEBHOOK_SECRET', 'MP_TOKEN_KEY', 'URL_BOT'],
 }
 
 const numero = (valor, porDefecto) => {
@@ -45,7 +46,13 @@ function leerConfig(env = process.env) {
     // El valor por defecto NO es 0: un tope olvidado es un gasto sin techo. 0 = sin tope.
     iaTopeUsd: tope > 0 ? tope : 0,
     iaMaxTurnos: numero(env.IA_MAX_TURNOS, 6),
-    mpAccessToken: env.MP_ACCESS_TOKEN,
+    // Credenciales de la APLICACIÓN de Edificia en Mercado Pago (no de un edificio).
+    mpClientId: env.MP_CLIENT_ID,
+    mpClientSecret: env.MP_CLIENT_SECRET,
+    // 32 bytes (64 hex o base64): cifra los tokens de cada edificio en Firestore.
+    mpTokenKey: env.MP_TOKEN_KEY,
+    // 'on' pide tokens de sandbox (test_token) al conectar: solo para la Fase 1 de pruebas.
+    mpTestToken: String(env.MP_TEST_TOKEN || '').trim().toLowerCase() === 'on',
     mpWebhookSecret: env.MP_WEBHOOK_SECRET,
     mpApiBase: env.MP_API_BASE || 'https://api.mercadopago.com',
     // La URL pública de este mismo bot en Vercel (sin barra final): Mercado Pago avisa ahí.

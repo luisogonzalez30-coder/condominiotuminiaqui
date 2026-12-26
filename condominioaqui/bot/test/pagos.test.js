@@ -8,8 +8,11 @@ const { db, projectId } = iniciarDb('pagos')
 const AHORA = Date.parse('2026-12-26T15:00:00Z')
 const SECRETO = 'secreto-webhook'
 const COD = 'K7M2XQ9P4R3T'
-const config = { mpAccessToken: 'TEST-token', mpWebhookSecret: SECRETO, urlBot: 'https://bot.example', urlBase: 'https://edificia.web.app', mpApiBase: 'https://mp.falso' }
+const config = { mpWebhookSecret: SECRETO, urlBot: 'https://bot.example', urlBase: 'https://edificia.web.app', mpApiBase: 'https://mp.falso' }
 const permitidos = ['https://edificia.web.app']
+// Cada edificio cobra en SU cuenta: el módulo de conexiones entrega el token de ese edificio
+// (aquí uno falso; su cifrado y renovación se prueban en mp-conexiones.test.js).
+const conexiones = { tokenDe: async (cid) => (cid === 'alerces' ? { accessToken: 'TOKEN-alerces', userId: '9001' } : null) }
 
 // Mercado Pago falso: anota lo que se le pide y responde lo que diga `pagos`.
 function mpFalso() {
@@ -34,7 +37,7 @@ const peticion = ({ method = 'POST', body, query = {}, cabeceras = {} }) => ({
   method, body, query, ip: '1.2.3.4',
   get: (h) => ({ origin: 'https://edificia.web.app', ...cabeceras })[h.toLowerCase()],
 })
-const montar = (mp = mpFalso()) => ({ mp, manejar: crearPagos({ db, config, permitidos, http: mp.http, ahora: () => AHORA, registro: silencio }) })
+const montar = (mp = mpFalso()) => ({ mp, manejar: crearPagos({ db, config, permitidos, conexiones, http: mp.http, ahora: () => AHORA, registro: silencio }) })
 
 beforeEach(async () => {
   await limpiar(projectId)
@@ -73,9 +76,9 @@ describe('pagos: crear el enlace', () => {
     const pref = mp.llamadas[0].cuerpo
     assert.equal(pref.items[0].unit_price, 41500)
     assert.equal(pref.items[0].currency_id, 'CLP')
-    assert.equal(pref.notification_url, 'https://bot.example/api/pagos?evento=mp')
+    assert.equal(pref.notification_url, 'https://bot.example/api/pagos?evento=mp&cid=alerces')
     assert.ok(!JSON.stringify(pref).includes(COD), 'el código no viaja a Mercado Pago')
-    assert.equal(mp.llamadas[0].init.headers.Authorization, 'Bearer TEST-token')
+    assert.equal(mp.llamadas[0].init.headers.Authorization, 'Bearer TOKEN-alerces', 'se cobra con el token del edificio')
     const regs = await db.collection('pagos_mp').get()
     assert.equal(regs.size, 1)
     assert.equal(regs.docs[0].data().cobro_id, `${COD}_2026-12`)
@@ -86,6 +89,14 @@ describe('pagos: crear el enlace', () => {
     await db.doc('condominios/alerces').set({ nombre: 'Los Alerces' })
     assert.equal((await manejar(peticion({ body: { accion: 'crear', codigo: COD, periodo: '2026-12' } }))).codigo, 403)
     assert.equal(mp.llamadas.length, 0)
+  })
+
+  it('no cobra si el edificio no tiene su cuenta de Mercado Pago conectada (o está revocada)', async () => {
+    const mp = mpFalso()
+    const manejar = crearPagos({ db, config, permitidos, conexiones: { tokenDe: async () => null }, http: mp.http, ahora: () => AHORA, registro: silencio })
+    assert.equal((await manejar(peticion({ body: { accion: 'crear', codigo: COD, periodo: '2026-12' } }))).codigo, 403)
+    assert.equal(mp.llamadas.length, 0)
+    assert.equal((await db.collection('pagos_mp').get()).size, 0, 'no deja registros de pagos que no se pueden cobrar')
   })
 
   it('no crea pagos para códigos ajenos, cobros pagados o en revisión', async () => {
@@ -108,7 +119,7 @@ describe('pagos: notificación de Mercado Pago', () => {
     return ref
   }
   const avisar = (manejar, firma = firmar('555')) =>
-    manejar(peticion({ query: { evento: 'mp', type: 'payment', 'data.id': '555' }, body: { type: 'payment', data: { id: '555' } }, cabeceras: { 'x-signature': firma, 'x-request-id': 'req-1' } }))
+    manejar(peticion({ query: { evento: 'mp', cid: 'alerces', type: 'payment', 'data.id': '555' }, body: { type: 'payment', data: { id: '555' } }, cabeceras: { 'x-signature': firma, 'x-request-id': 'req-1' } }))
 
   it('marca el cobro pagado una sola vez', async () => {
     const { mp, manejar } = montar()
@@ -172,18 +183,75 @@ describe('pagos: notificación de Mercado Pago', () => {
     assert.equal(cobro.pago_en_linea, undefined)
   })
 
-  it('una devolución no se refleja sola en el cobro', async () => {
+  it('una devolución total reabre el cobro que el pago había saldado, y un aviso repetido no lo vuelve a tocar', async () => {
     const { mp, manejar } = montar()
-    await prepararPago(manejar, mp, { status: 'refunded' })
+    const ref = await prepararPago(manejar, mp)
     await avisar(manejar)
-    assert.equal((await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data().pago_en_linea, undefined)
+    assert.equal((await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data().estado, 'Pagado')
+    mp.pagos['555'].status = 'refunded'
+    assert.equal((await avisar(manejar)).codigo, 200)
+    const cobro = (await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data()
+    assert.equal(cobro.estado, 'Pendiente')
+    assert.equal(cobro.pagado_el, undefined)
+    assert.deepEqual(cobro.pago_en_linea, { proveedor: 'mercadopago', pago_id: '555', estado: 'devuelto' })
+    const reg = (await db.doc(`pagos_mp/${ref}`).get()).data()
+    assert.equal(reg.estado, 'devuelto')
+    // Un aviso viejo de "aprobado" no vuelve a pagar un cobro devuelto.
+    mp.pagos['555'].status = 'approved'
+    await avisar(manejar)
+    assert.equal((await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data().estado, 'Pendiente')
   })
 
-  it('reduce los estados de Mercado Pago a tres', () => {
+  it('un contracargo reabre el cobro y queda marcado como contracargo', async () => {
+    const { mp, manejar } = montar()
+    await prepararPago(manejar, mp)
+    await avisar(manejar)
+    mp.pagos['555'].status = 'charged_back'
+    await avisar(manejar)
+    const cobro = (await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data()
+    assert.equal(cobro.estado, 'Pendiente')
+    assert.equal(cobro.pago_en_linea.estado, 'contracargo')
+  })
+
+  it('una devolución no toca un cobro que se pagó por otro medio ni uno que este pago nunca saldó', async () => {
+    const { mp, manejar } = montar()
+    await prepararPago(manejar, mp, { status: 'refunded' })
+    await db.doc(`gastos_comunes/${COD}_2026-12`).update({ estado: 'Pagado', pagado_el: '2026-12-20' })
+    await avisar(manejar)
+    const cobro = (await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data()
+    assert.equal(cobro.estado, 'Pagado')
+    assert.equal(cobro.pagado_el, '2026-12-20')
+    assert.equal(cobro.pago_en_linea, undefined)
+  })
+
+  it('un reembolso parcial no reabre el cobro pero queda anotado para revisar', async () => {
+    const { mp, manejar } = montar()
+    const ref = await prepararPago(manejar, mp)
+    await avisar(manejar)
+    mp.pagos['555'].transaction_amount_refunded = 5000
+    await avisar(manejar)
+    assert.equal((await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data().estado, 'Pagado')
+    assert.match((await db.doc(`pagos_mp/${ref}`).get()).data().revisar, /parcial/)
+  })
+
+  it('descarta un aviso de otro edificio o de una cuenta cobradora distinta', async () => {
+    const { mp, manejar } = montar()
+    await prepararPago(manejar, mp, { collector_id: 7777 })
+    await avisar(manejar)
+    assert.equal((await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data().estado, 'Pendiente', 'otra cuenta cobradora')
+    mp.pagos['555'].collector_id = 9001
+    const r = await manejar(peticion({ query: { evento: 'mp', cid: 'otro-edificio', type: 'payment', 'data.id': '555' }, body: { type: 'payment', data: { id: '555' } }, cabeceras: { 'x-signature': firmar('555'), 'x-request-id': 'req-1' } }))
+    assert.equal(r.cuerpo.ignorado, true, 'sin cuenta conectada para ese edificio')
+    assert.equal((await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data().estado, 'Pendiente')
+  })
+
+  it('reduce los estados de Mercado Pago a los que ve la gente', () => {
     assert.equal(estadoPagoEnLinea('approved'), 'aprobado')
     for (const e of ['rejected', 'cancelled']) assert.equal(estadoPagoEnLinea(e), 'rechazado')
     for (const e of ['pending', 'in_process', 'in_mediation', 'authorized']) assert.equal(estadoPagoEnLinea(e), 'pendiente')
-    for (const e of ['refunded', 'charged_back', undefined, 'raro']) assert.equal(estadoPagoEnLinea(e), null)
+    assert.equal(estadoPagoEnLinea('refunded'), 'devuelto')
+    assert.equal(estadoPagoEnLinea('charged_back'), 'contracargo')
+    for (const e of [undefined, 'raro']) assert.equal(estadoPagoEnLinea(e), null)
   })
 
   it('ignora otros tipos de aviso', async () => {

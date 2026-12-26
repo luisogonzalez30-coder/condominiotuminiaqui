@@ -44,7 +44,7 @@ function secretoValido(recibido, esperado) {
   return crypto.timingSafeEqual(a, b)
 }
 
-function crearBarrido({ db, avisos, config, registro = console, ahora = () => Date.now() }) {
+function crearBarrido({ db, avisos, config, conexiones = null, registro = console, ahora = () => Date.now() }) {
   async function barrer({ horas = HORAS_POR_DEFECTO } = {}) {
     const ventana = Math.min(Math.max(Number(horas) || HORAS_POR_DEFECTO, 1), HORAS_MAXIMAS)
     const desde = Timestamp.fromMillis(ahora() - ventana * 3_600_000)
@@ -95,8 +95,18 @@ function crearBarrido({ db, avisos, config, registro = console, ahora = () => Da
       }
     }
 
-    registro.log(`[barrido] ventana ${ventana} h: ${JSON.stringify(conteo)}`)
-    return { ventana_horas: ventana, ...conteo }
+    // Tokens de Mercado Pago de cada edificio: se renuevan antes de los 180 días aunque nadie
+    // cobre en ese edificio. Un fallo acá no debe tumbar el barrido de avisos.
+    let mp
+    if (conexiones) {
+      mp = await conexiones.renovarProximas().catch((error) => {
+        registro.warn(`[barrido] renovación de tokens de Mercado Pago: ${error.message}`)
+        return { error: true }
+      })
+    }
+
+    registro.log(`[barrido] ventana ${ventana} h: ${JSON.stringify(conteo)}${mp ? ` mp: ${JSON.stringify(mp)}` : ''}`)
+    return { ventana_horas: ventana, ...conteo, ...(mp ? { mp } : {}) }
   }
 
   async function manejar(peticion) {

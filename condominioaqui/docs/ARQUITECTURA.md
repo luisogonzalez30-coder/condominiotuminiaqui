@@ -295,6 +295,14 @@ condominio— y exigen que todas fallen.
 El residente consulta pidiendo los últimos 12 meses por id, uno por uno (13
 lecturas). Una consulta no se puede: ver arriba.
 
+### Pagos en línea: la cuenta de cada edificio
+
+El cobro en línea usa Checkout Pro con el token **del propio edificio**, obtenido por OAuth (ver `bot/LEEME.md`).
+Tres decisiones: (1) los tokens viven cifrados en `mp_conexiones`, una colección con `allow read, write: if false`
+para todo cliente; (2) la notificación llega a `/api/pagos?evento=mp&cid={edificio}` y el servidor consulta el pago
+con el token de ese edificio y exige que `collector_id` sea la cuenta conectada; (3) un `refunded` o `charged_back`
+reabre el cobro, y `pagos_mp.estado = 'devuelto'` impide que una notificación vieja de "aprobado" lo vuelva a pagar.
+
 ### Lo que el residente puede escribir
 
 Una sola cosa: **adjuntar un comprobante a un cobro pendiente de su unidad.**

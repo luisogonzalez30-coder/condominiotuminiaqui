@@ -840,6 +840,32 @@ service cloud.firestore {
     }
 
     // =====================================================================
+    // MERCADO PAGO POR EDIFICIO (SOLO el servidor; ningún navegador, ni el administrador)
+    // =====================================================================
+    //
+    // mp_conexiones/{condominioId}: los tokens de la cuenta de Mercado Pago de cada edificio
+    // (access_token y refresh_token, además cifrados con MP_TOKEN_KEY en Vercel). Con ellos se
+    // cobra a nombre de la comunidad: ni siquiera el administrador del edificio debe poder
+    // leerlos desde el navegador. Para saber si está conectada, la app le pregunta al servidor
+    // (api/mp-oauth, acción "estado"), que responde sin secretos.
+    //
+    // mp_oauth_estados/{huella}: el `state` y el code_verifier (PKCE) de una conexión en curso.
+    // Quien los lea podría completar la conexión de otro: igual de cerrados.
+    //
+    // pagos_mp: el registro de cada intento de pago (referencia → cobro). Tampoco es de la app.
+    // Se dejan con `match` explícito en vez de depender del "sin match, se niega todo": si
+    // alguien agrega después una regla general, estas siguen cerradas.
+    match /mp_conexiones/{condominioId} {
+      allow read, write: if false;
+    }
+    match /mp_oauth_estados/{estado} {
+      allow read, write: if false;
+    }
+    match /pagos_mp/{referencia} {
+      allow read, write: if false;
+    }
+
+    // =====================================================================
     // AVISOS DE WHATSAPP (escribe SOLO el servidor)
     // =====================================================================
     //

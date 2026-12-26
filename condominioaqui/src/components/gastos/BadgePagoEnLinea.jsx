@@ -1,4 +1,4 @@
-import { CheckCircle2, Clock, XCircle } from 'lucide-react'
+import { CheckCircle2, Clock, RotateCcw, XCircle } from 'lucide-react'
 import { ESTADO_PAGO_EN_LINEA } from '../../utils/gastosComunes'
 
 // El estado del pago con Mercado Pago, siempre con ícono y palabra. Va aparte del estado del
@@ -7,6 +7,8 @@ const ESTILOS = {
   [ESTADO_PAGO_EN_LINEA.PENDIENTE]: { texto: 'Pago en línea pendiente', Icono: Clock, clases: 'bg-amber-100 text-amber-900' },
   [ESTADO_PAGO_EN_LINEA.APROBADO]: { texto: 'Pagado en línea', Icono: CheckCircle2, clases: 'bg-green-100 text-green-800' },
   [ESTADO_PAGO_EN_LINEA.RECHAZADO]: { texto: 'Pago en línea rechazado', Icono: XCircle, clases: 'bg-red-100 text-red-800' },
+  [ESTADO_PAGO_EN_LINEA.DEVUELTO]: { texto: 'Pago en línea devuelto', Icono: RotateCcw, clases: 'bg-amber-100 text-amber-900' },
+  [ESTADO_PAGO_EN_LINEA.CONTRACARGO]: { texto: 'Contracargo del pago', Icono: XCircle, clases: 'bg-red-100 text-red-800' },
 }
 
 export default function BadgePagoEnLinea({ estado }) {
