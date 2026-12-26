@@ -17,7 +17,7 @@ import LayoutPanel from '../components/layout/LayoutPanel'
 // Comunicados de la administración: "/panel/comunicados".
 //
 //   ADMINISTRADOR  escribe, publica, despublica y borra
-//   COMITE         lee (borradores incluidos)
+//   COMITE, CONSERJERIA  leen (borradores incluidos)
 //
 // Lo publicado aparece en la portada del edificio y en /{edificio}/avisos. Para el grupo de
 // WhatsApp, "Copiar para WhatsApp" arma el texto y el administrador lo pega él: un envío

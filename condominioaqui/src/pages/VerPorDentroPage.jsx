@@ -5,6 +5,7 @@ import {
   ArrowRight,
   BookOpen,
   Building2,
+  CalendarDays,
   CheckCircle2,
   ClipboardList,
   FlaskConical,
@@ -35,6 +36,7 @@ import BuscadorReglamento from '../components/reglamento/BuscadorReglamento'
 import DetalleCobroDemo from '../components/demo/DetalleCobroDemo'
 import { ReportesAdminDemo, ReportesResidenteDemo } from '../components/demo/ReportesDemo'
 import LeyDemo from '../components/demo/LeyDemo'
+import ReservasDemo, { crearReservasDemo } from '../components/demo/ReservasDemo'
 import MarcaEdificia from '../components/common/MarcaEdificia'
 
 // "Ver por dentro": recorrido guiado de Edificia con datos ficticios.
@@ -51,7 +53,7 @@ import MarcaEdificia from '../components/common/MarcaEdificia'
 // El recorrido muestra las tres cosas que vende la portada, en el orden en que un
 // administrador las vive: el gasto común (pago y aprobación), un reporte de punta a
 // punta (el vecino reporta, la administración lo resuelve, el vecino recibe el aviso)
-// y el semáforo de la Ley 21.442. Cierra con el reglamento.
+// y el semáforo de la Ley 21.442. Cierra con la reserva del quincho y el reglamento.
 
 const CONTACTO = enlaceWhatsApp(MENSAJE_DESDE_DEMO)
 
@@ -59,6 +61,7 @@ const VISTAS = [
   { id: 'residente', texto: 'Residente', icono: User },
   { id: 'administrador', texto: 'Administración', icono: Building2 },
   { id: 'ley', texto: 'Ley 21.442', icono: ShieldCheck },
+  { id: 'reservas', texto: 'Reservas', icono: CalendarDays },
   { id: 'reglamento', texto: 'Reglamento', icono: BookOpen },
 ]
 
@@ -113,6 +116,13 @@ const PASOS = [
     pista: 'Falta registrar la obligación vencida.',
   },
   {
+    vista: 'reservas',
+    titulo: 'El quincho se reserva solo',
+    texto: 'Elige un día y toca un horario libre: queda reservado para Torre A · 101 y la conserjería lo ve al instante. Nadie más puede tomar ese turno.',
+    cumplido: (d) => d.reservaPropia,
+    pista: 'Falta reservar un horario libre.',
+  },
+  {
     vista: 'reglamento',
     titulo: 'El reglamento responde con el artículo exacto',
     texto: 'Pregunta como lo haría un vecino: "¿puedo tener un perro?" o "hasta qué hora puedo hacer ruido". Muestra el texto textual del artículo; no inventa ni resume. En el sistema real también consulta la Ley 21.442.',
@@ -139,6 +149,8 @@ export default function VerPorDentroPage() {
   const [paso, setPaso] = useState(0)
   const [guiado, setGuiado] = useState(true)
   const [abierto, setAbierto] = useState(null)
+  const [reservas, setReservas] = useState(() => crearReservasDemo(hoyISO()))
+  const [fechaReserva, setFechaReserva] = useState(() => hoyISO())
 
   const reglamento = useMemo(() => partirArticulos(REGLAMENTO_DEMO).articulos, [])
   const fuentes = useMemo(() => [{
@@ -210,6 +222,8 @@ export default function VerPorDentroPage() {
     setDatos(crearDatosDemo())
     setReportes(crearReportesDemo())
     setRegistros(crearRegistrosMantencionDemo())
+    setReservas(crearReservasDemo(hoy))
+    setFechaReserva(hoy)
     setPaso(0)
     setVista('residente')
     setSubAdmin('gastos')
@@ -224,7 +238,7 @@ export default function VerPorDentroPage() {
   }
 
   const actual = PASOS[paso]
-  const listo = actual.cumplido({ propio, reporteNuevo, vencidas })
+  const listo = actual.cumplido({ propio, reporteNuevo, vencidas, reservaPropia: reservas.some((r) => r.unidad === UNIDAD_RESIDENTE_DEMO) })
 
   return (
     <div className="flex min-h-screen flex-col bg-gray-50">
@@ -384,6 +398,18 @@ export default function VerPorDentroPage() {
         )}
 
         {vista === 'ley' && <LeyDemo registros={registros} hoy={ahora} onRegistrar={registrarMantencion} />}
+
+        {vista === 'reservas' && (
+          <ReservasDemo
+            hoy={hoy}
+            reservas={reservas}
+            fecha={fechaReserva}
+            onFecha={setFechaReserva}
+            unidadPropia={UNIDAD_RESIDENTE_DEMO}
+            onReservar={(fecha, bloque) =>
+              setReservas((lista) => [...lista, { id: `propia-${fecha}-${bloque}`, fecha, bloque, unidad: UNIDAD_RESIDENTE_DEMO }])}
+          />
+        )}
 
         {vista === 'reglamento' && (
           <div className="mx-auto max-w-md" data-demo="vista-reglamento">

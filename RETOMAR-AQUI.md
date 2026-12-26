@@ -135,9 +135,29 @@ falla: eso significa configuración rota, no configuración pendiente.
   por eso); el personal lee borradores; escribe solo la Administración con forma validada; `creado_en` no se reescribe.
 - **Envío masivo por WhatsApp desde Edificia: no está.** Necesita una plantilla aprobada por Meta (de Luis) y decidir
   quién paga los mensajes. Por ahora el administrador copia y pega.
-- Pendiente al fusionar junto con el PR de reservas: enlace "Comunicados" para la conserjería (su menú vive en ese PR)
-  y la tarjeta en la portada general.
+- Al fusionar con reservas: la conserjería también ve Comunicados (menú y ruta). Queda pendiente la tarjeta en la
+  portada general.
 - Verificado: eslint, `vite build`, `probar:logica` 141/141, `probar:reglas` 173/173. Sin prueba en navegador.
+### 26-dic-2026 (3): Edificia fase 2, parte 1 — reservas de espacios comunes (rama `claude/reservas`)
+
+- **Residente** (`/:edificio/reservas`, enlace en la portada del edificio): entra con el mismo código de unidad del
+  estado de cuenta (si lo recordó, entra directo; `utils/codigoGuardado.js` lo comparten ambas pantallas), elige
+  espacio, día y turno, y ve "Mis reservas" con las cancelaciones de la administración y su motivo.
+- **Panel** (`/panel/reservas`): Administración configura espacios (nombre, turnos "12:00-16:00, 18:00-23:00",
+  días de anticipación 1-90, máximo de reservas vigentes por unidad 1-10, pausar) y cancela con motivo.
+  Comité y Conserjería solo miran; la conserjería tiene enlace "Reservas" en su pantalla.
+- **Servidor** (`bot/src/reservas.js`, `api/reservas`): disponibilidad, crear (transacción: dos vecinos no toman el
+  mismo turno), mis reservas y cancelar. Id determinístico `{edificio}__{espacio}__{fecha}__{turno}`. La reserva
+  guarda la huella del código (sha256), nunca el código. Límites: 120 llamadas/hora por IP y 10 reservas/día por unidad.
+- **Reglas:** `espacios_reservables` lectura pública, escritura solo Administración con forma validada; `reservas`
+  la lee el personal del edificio, la Administración solo puede pasarla a Cancelada con motivo, nadie crea ni borra
+  desde el navegador. Consultas sin índice compuesto (igualdad + `in` por mes).
+- **Portada y demo:** tarjeta "Reservas sin planilla" (+ "Conserjería al día", grilla de 4 columnas), fila nueva en la
+  comparación y paso "El quincho se reserva solo" en "Ver por dentro".
+- Verificado: eslint, `vite build`, `probar:logica` 142/142, `probar:bot` 193/193, `probar:reglas` 176/176 (emulador).
+  No probado en un navegador: aquí no hay Chromium para Playwright.
+- **Para que funcione en producción:** el bot de Vercel se despliega con el código nuevo y `VITE_URL_BOT` ya apunta a él;
+  las reglas nuevas se publican con el workflow "Publicar reglas" al fusionar. Nada nuevo que configurar.
 
 ### 25-dic-2026: Edificia fase 1 — panel con menú, Inicio, demo completa y portada nueva (rama `claude/edificia-fase1`)
 
@@ -177,6 +197,17 @@ falla: eso significa configuración rota, no configuración pendiente.
   de WhatsApp en Residente. Los archivos de `public/capturas/` siguen en el repo; para volver a mostrarlas, primero
   regenerarlas con `npm run capturas:landing` (ajustar el script para entrar por `/panel/inicio`).
 
+### 26-dic-2026 (2): primera corrida de "Publicar reglas": reglas OK, índices con 403
+
+- La primera corrida en `main` (run 51976763013) **sí publicó las reglas** (las 166 pruebas pasaron). Lo que falló
+  fue crear los 6 índices: 403 "The caller does not have permission". La cuenta de servicio no tiene permiso
+  para índices de Firestore.
+- Arreglo: `scripts/publicar-reglas.mjs` sale con código 3 cuando lo único que falla es ese permiso, y el
+  workflow lo convierte en un aviso (no en rojo) que dice qué rol falta. Cualquier otro error sigue en rojo.
+- **Pendiente del usuario:** en Google Cloud > IAM del proyecto `condominioaqui-7be45`, darle a la cuenta de
+  servicio de `FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI` el rol **Cloud Datastore Index Admin**
+  (`roles/datastore.indexAdmin`). Mientras tanto los índices se crean solo a mano en la consola.
+
 ### 26-dic-2026: workflow para publicar `firestore.rules`
 
 - Nuevo `.github/workflows/publicar-reglas-condominioaqui.yml`: al fusionar a `main` un cambio en
@@ -184,6 +215,7 @@ falla: eso significa configuración rota, no configuración pendiente.
   También manual (`workflow_dispatch`). Antes las reglas no las publicaba nadie automáticamente.
 - **Pendiente del usuario:** la cuenta de servicio de `FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI`
   necesita el rol "Firebase Rules Admin" (el de Hosting solo no alcanza). Sin él falla con 403.
+  (Ya lo tiene: la primera corrida publicó las reglas; ver la entrada de arriba.)
 - No probado en GitHub Actions: solo validé la sintaxis YAML.
 
 ### 25-dic-2026 (5): landing con pestañas por rol, tramos de precio y acceso "Soy residente"

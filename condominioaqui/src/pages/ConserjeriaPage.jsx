@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { suscribirSolicitudes } from '../services/solicitudesService'
 import { useCondominio } from '../hooks/useCondominio'
 import TarjetaTarea from '../components/conserjeria/TarjetaTarea'
@@ -47,7 +48,11 @@ export default function ConserjeriaPage() {
           <h1 className="font-bold text-gray-900">Mis Tareas — {condominio.nombre}</h1>
           {perfil && <p className="text-xs text-gray-400">{perfil.nombre}</p>}
         </div>
-        <button onClick={cerrarSesion} className="text-sm text-primary hover:underline">Cerrar sesión</button>
+        <div className="flex items-center gap-4">
+          {/* Quién reservó el quincho hoy: la conserjería es quien lo entrega. */}
+          <Link to="/panel/reservas" className="text-sm font-medium text-primary hover:underline">Reservas</Link>
+          <button onClick={cerrarSesion} className="text-sm text-primary hover:underline">Cerrar sesión</button>
+        </div>
       </header>
 
       <div className="flex flex-col gap-3 p-4">

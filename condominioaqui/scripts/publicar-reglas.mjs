@@ -58,13 +58,26 @@ console.log(`✓ Reglas publicadas (${nombreConjunto.split('/').pop()})`)
 // --- Índices ----------------------------------------------------------------
 const { indexes = [] } = JSON.parse(readFileSync('./firestore.indexes.json', 'utf-8'))
 let fallos = 0
+let sinPermiso = 0
 for (const ix of indexes) {
   const url = `https://firestore.googleapis.com/v1/projects/${PROYECTO}/databases/(default)/collectionGroups/${ix.collectionGroup}/indexes`
   const r = await api('POST', url, { queryScope: ix.queryScope || 'COLLECTION', fields: ix.fields })
   const etiqueta = `${ix.collectionGroup} (${ix.fields.map((f) => f.fieldPath).join(', ')})`
   if (r.ok) console.log(`✓ Índice en construcción: ${etiqueta}`)
   else if (r.status === 409) console.log(`= Índice ya existía: ${etiqueta}`)
-  else { fallos++; console.error(`✖ ${etiqueta}: ${JSON.stringify(r.data).slice(0, 200)}`) }
+  else {
+    fallos++
+    if (r.status === 403) sinPermiso++
+    console.error(`✖ ${etiqueta}: ${JSON.stringify(r.data).slice(0, 200)}`)
+  }
+}
+// Las reglas ya quedaron publicadas arriba. Si lo único que falló es el permiso para crear
+// índices, se sale con 3 (no con 1) para que el workflow lo distinga de un error real: falta
+// darle a la cuenta de servicio el rol "Cloud Datastore Index Admin" (roles/datastore.indexAdmin).
+if (fallos && fallos === sinPermiso) {
+  console.error('✖ La cuenta de servicio no puede crear índices. Las reglas SÍ quedaron publicadas.')
+  console.error('  Dale el rol "Cloud Datastore Index Admin" en Google Cloud > IAM, o crea los índices en la consola.')
+  process.exit(3)
 }
 if (fallos) process.exit(1)
 console.log('Los índices nuevos tardan unos minutos en quedar listos (consola > Firestore > Índices).')

@@ -27,6 +27,9 @@ const CuentaResidentePage = lazy(() => import('./pages/CuentaResidentePage'))
 // Asistente de reglamento y Ley 21.442: busca y cita el artículo textual, sin IA generativa.
 const AsistenteReglamentoPage = lazy(() => import('./pages/AsistenteReglamentoPage'))
 const ReglamentoAdminPage = lazy(() => import('./pages/ReglamentoAdminPage'))
+// Reservas de espacios comunes: el personal las ve y configura; el residente reserva con su código.
+const ReservasAdminPage = lazy(() => import('./pages/ReservasAdminPage'))
+const ReservasResidentePage = lazy(() => import('./pages/ReservasResidentePage'))
 // Comunicados: el diario mural del edificio. La administración publica; el vecino lee sin cuenta.
 const ComunicadosAdminPage = lazy(() => import('./pages/ComunicadosAdminPage'))
 const AvisosResidentePage = lazy(() => import('./pages/AvisosResidentePage'))
@@ -135,6 +138,16 @@ function App() {
               </RutaProtegida>
             }
           />
+          {/* Reservas: la administración configura y cancela; el Comité y la conserjería miran
+              (la conserjería entrega el espacio). La distinción real está en firestore.rules. */}
+          <Route
+            path="/panel/reservas"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE', 'CONSERJERIA']}>
+                {conSuspenso(<ReservasAdminPage />)}
+              </RutaProtegida>
+            }
+          />
           <Route
             path="/panel/reglamento"
             element={
@@ -143,11 +156,11 @@ function App() {
               </RutaProtegida>
             }
           />
-          {/* Comunicados: la administración publica; el Comité lee. */}
+          {/* Comunicados: la administración publica; el Comité y la conserjería leen. */}
           <Route
             path="/panel/comunicados"
             element={
-              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE']}>
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE', 'CONSERJERIA']}>
                 {conSuspenso(<ComunicadosAdminPage />)}
               </RutaProtegida>
             }
@@ -200,6 +213,7 @@ function App() {
           <Route path="/:condominioSlug/cuenta" element={conSuspenso(<CuentaResidentePage />)} />
           <Route path="/:condominioSlug/avisos" element={conSuspenso(<AvisosResidentePage />)} />
           <Route path="/:condominioSlug/reglamento" element={conSuspenso(<AsistenteReglamentoPage />)} />
+          <Route path="/:condominioSlug/reservas" element={conSuspenso(<ReservasResidentePage />)} />
 
           {/* Formulario de reporte propiamente tal — antes vivía directo en
               "/:condominioSlug"; se corrió acá para que esa ruta pueda mostrar

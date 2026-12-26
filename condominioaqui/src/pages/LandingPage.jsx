@@ -4,9 +4,11 @@ import {
   ArrowRight,
   BellRing,
   BookOpen,
+  CalendarDays,
   Camera,
   Check,
   CheckCheck,
+  ConciergeBell,
   Eye,
   FileDown,
   FileSpreadsheet,
@@ -93,6 +95,15 @@ const FUNCIONES = [
     icono: Users,
     titulo: 'Comité con acceso de lectura',
     texto: 'El Comité de Administración fiscaliza todo en tiempo real, sin poder modificar nada.',
+  },  {
+    icono: CalendarDays,
+    titulo: 'Reservas sin planilla',
+    texto: 'El vecino ve qué horarios del quincho o la sala están libres y reserva con el código de su unidad. Sin dobles reservas.',
+  },
+  {
+    icono: ConciergeBell,
+    titulo: 'Conserjería al día',
+    texto: 'La conserjería ve sus tareas asignadas y quién reservó cada espacio, desde el celular.',
   },
 ]
 
@@ -100,6 +111,7 @@ const COMPARACION = [
   { tema: 'Reportes', antes: 'Se pierden en el grupo y nadie sabe en qué van', ahora: 'Folio, foto, responsable y estado visible' },
   { tema: 'Gastos comunes', antes: 'Transferencias y comprobantes revisados a mano', ahora: 'Cada hogar ve su cuenta y sube su comprobante' },
   { tema: 'Ley 21.442', antes: 'Fechas de vencimiento en la memoria o en un Excel', ahora: 'Semáforo y alerta 60 días antes' },
+  { tema: 'Espacios comunes', antes: 'Un cuaderno en conserjería y reservas que chocan', ahora: 'Horarios libres a la vista y reserva en línea' },
   { tema: 'Comité', antes: 'Pide informes y espera la asamblea', ahora: 'Mira el panel cuando quiera, en modo lectura' },
   { tema: 'Residentes', antes: 'Una app más que nadie instala', ahora: 'Un enlace y WhatsApp, lo que ya usan' },
 ]
@@ -188,7 +200,7 @@ function MaquetaWhatsApp() {
 // cualquier pantalla y no hay que regenerar imágenes cada vez que cambia el diseño. Reproduce la
 // estructura real del panel —menú lateral, indicadores y cola del día— con datos ficticios.
 function MaquetaPanel() {
-  const menu = ['Inicio', 'Reportes', 'Gastos comunes', 'Ley 21.442', 'Reglamento', 'Usuarios']
+  const menu = ['Inicio', 'Reportes', 'Gastos comunes', 'Ley 21.442', 'Reservas', 'Reglamento', 'Usuarios']
   const reportes = [
     { folio: '482 173', texto: 'Ascensor detenido · Torre B', estado: 'En curso', tono: 'bg-blue-50 text-blue-700' },
     { folio: '391 820', texto: 'Filtración en subterráneo', estado: 'Pendiente', tono: 'bg-amber-50 text-amber-800' },
@@ -342,7 +354,7 @@ export default function LandingPage() {
           <h2 className="mx-auto mt-2 max-w-2xl text-center text-2xl font-bold sm:text-3xl">
             Una herramienta para la administración, el comité y los vecinos
           </h2>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {FUNCIONES.map(({ icono: Icono, titulo, texto }) => (
               <div key={titulo} className="rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-primary/40 hover:shadow-md">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">

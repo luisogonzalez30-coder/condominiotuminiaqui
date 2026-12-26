@@ -12,6 +12,7 @@ const { crearManejadorIa, origenesPermitidos } = require('./rutas-ia')
 const { crearNotificador } = require('./notificar')
 const { crearAltaCondominio } = require('./condominios')
 const { crearBarrido } = require('./barrido')
+const { crearReservas } = require('./reservas')
 const { diagnostico } = require('./salud')
 const { aPeticion, responder, json } = require('./http')
 
@@ -24,6 +25,7 @@ const REQUISITOS = {
   notificar: [...REQUERIDAS.base, ...REQUERIDAS.envio],
   condominios: [...REQUERIDAS.base],
   barrido: [...REQUERIDAS.base, ...REQUERIDAS.envio],
+  reservas: [...REQUERIDAS.base],
 }
 
 let memo = null
@@ -60,6 +62,7 @@ function construir(env = process.env) {
       notificar: crearNotificador({ db, auth, avisos, permitidos }),
       condominios: crearAltaCondominio({ db, auth, permitidos }),
       barrido: crearBarrido({ db, avisos, config }).manejar,
+      reservas: crearReservas({ db, permitidos }),
       salud: async () => {
         const informe = await diagnostico(db)
         return json(informe.ok ? 200 : 503, informe)
