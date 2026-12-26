@@ -1,7 +1,7 @@
 const { describe, it, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 const { crearManejadores } = require('../src/avisos')
-const { crearBarrido, secretoValido, HORAS_MAXIMAS } = require('../src/barrido')
+const { crearBarrido, secretoValido, horaEnChile, HORAS_MAXIMAS } = require('../src/barrido')
 const { iniciarDb, limpiar, waFalso, errorTransitorio, silencio } = require('./ayudas')
 
 const { db, projectId } = iniciarDb('barrido')
@@ -121,5 +121,51 @@ describe('barrido: quién puede pedirlo', () => {
     const { barrido } = montar()
     assert.equal((await barrido.manejar(peticion('Bearer secreto-cron', 'GET', { horas: '3' }))).cuerpo.ventana_horas, 3)
     assert.equal((await barrido.manejar(peticion('Bearer secreto-cron', 'DELETE'))).codigo, 405)
+  })
+})
+
+// AHORA = 11-dic-2026, 12:00 en Santiago. Cobros viejos (emitidos hace 10 días) para que el
+// aviso de emisión quede fuera de la ventana y solo hable el recordatorio.
+describe('barrido: recordatorios de vencimiento', () => {
+  const viejo = (extra) => cob({ fecha_creacion: hace(240), ...extra })
+  const conRecordatorios = { ...config, recordatoriosCobro: true, recordatorioDiasAntes: 3, recordatorioDiasDespues: 3 }
+
+  it('no se mandan de madrugada', async () => {
+    await db.doc('gastos_comunes/K7M2XQ9P4R3T_2026-12').set(viejo({ vencimiento: '2026-12-13' }))
+    const temprano = Date.parse('2026-12-11T09:30:00Z') // 06:30 en Santiago
+    const wa = waFalso()
+    const avisos2 = crearManejadores({ db, wa, config: conRecordatorios, leer, ahora: () => temprano, registro: silencio })
+    await crearBarrido({ db, avisos: avisos2, config: conRecordatorios, registro: silencio, ahora: () => temprano }).barrer()
+    assert.equal(wa.templates.filter((t) => t.template === 'ca_cobro_por_vencer').length, 0)
+    assert.equal(horaEnChile(temprano), 6)
+  })
+
+  it('apagados por defecto: sin AVISOS_RECORDATORIOS no sale nada', async () => {
+    await db.doc('gastos_comunes/K7M2XQ9P4R3T_2026-12').set(viejo({ vencimiento: '2026-12-13' }))
+    const { wa, barrido } = montar()
+    await barrido.barrer()
+    assert.equal(wa.templates.length, 0)
+  })
+
+  it('avisa "por vencer" y "vencido" una sola vez cada uno', async () => {
+    await db.doc('cuentas_unidad/Z9Y8X7W6V5U4').set({ condominio_id: 'parque-demo', activa: true, contacto_whatsapp: '+56933334444' })
+    await db.doc('gastos_comunes/K7M2XQ9P4R3T_2026-12').set(viejo({ vencimiento: '2026-12-13' }))
+    await db.doc('gastos_comunes/Z9Y8X7W6V5U4_2026-11').set(viejo({ codigo_unidad: 'Z9Y8X7W6V5U4', periodo: '2026-11', vencimiento: '2026-12-09' }))
+    const { wa, barrido } = montar({ cfg: conRecordatorios })
+    await barrido.barrer()
+    assert.deepEqual(wa.templates.map((t) => t.template).sort(), ['ca_cobro_por_vencer', 'ca_cobro_vencido'])
+    await barrido.barrer()
+    assert.equal(wa.templates.length, 2, 'el segundo barrido no repite')
+  })
+
+  it('no recuerda lo pagado, lo que está en revisión, lo lejano ni lo recién emitido', async () => {
+    await db.doc('gastos_comunes/a').set(viejo({ vencimiento: '2026-12-12', estado: 'Pagado' }))
+    await db.doc('gastos_comunes/b').set(viejo({ vencimiento: '2026-12-12', estado: 'Comprobante enviado' }))
+    await db.doc('gastos_comunes/c').set(viejo({ vencimiento: '2026-12-20' }))
+    await db.doc('gastos_comunes/d').set(viejo({ vencimiento: '2026-11-30' }))
+    await db.doc('gastos_comunes/e').set(cob({ vencimiento: '2026-12-12', fecha_creacion: hace(30) }))
+    const { wa, barrido } = montar({ cfg: conRecordatorios })
+    await barrido.barrer({ horas: 1 })
+    assert.equal(wa.templates.filter((t) => t.template.startsWith('ca_cobro_') && t.template !== 'ca_cobro_emitido').length, 0)
   })
 })

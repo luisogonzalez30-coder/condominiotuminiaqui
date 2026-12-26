@@ -10,6 +10,6 @@
     { "source": "/ia/:ruta", "destination": "/api/ia?ruta=:ruta" }
   ],
   "crons": [
-    { "path": "/api/barrido", "schedule": "17 9 * * *" }
+    { "path": "/api/barrido", "schedule": "17 13 * * *" }
   ]
 }

@@ -7,7 +7,7 @@
 //   - una variable no puede ir al comienzo ni al final del cuerpo
 //   - los parámetros no admiten saltos de línea ni 4+ espacios (textos.limpiarParametro)
 //   - tocar el texto de una plantilla aprobada reinicia su revisión: mientras está "En
-//     revisión" los envíos fallan (error 132005). Por eso son 5 y no se editan.
+//     revisión" los envíos fallan (error 132005). Por eso no se editan: se crean nuevas.
 //   - un solo juego de plantillas sirve para todos los condominios: el nombre y los
 //     enlaces son VARIABLES, no texto fijo (así no hay que re-aprobar por cada cliente).
 //
@@ -48,6 +48,22 @@ const PLANTILLAS = {
     textoEnMeta:
       'Aviso de {{1}}: la administración no pudo validar tu comprobante del gasto común de {{2}} para ' +
       '{{3}}. Motivo: {{4}}. Puedes subir otro en {{5}}. Gracias.',
+  },
+  // Recordatorios de vencimiento (barrido diario). Salen solo con AVISOS_RECORDATORIOS=on, que se
+  // enciende DESPUÉS de que Meta apruebe estas dos plantillas: antes, cada envío fallaría.
+  cobroPorVencer: {
+    nombre: 'ca_cobro_por_vencer',
+    variables: ['condominio', 'período', 'unidad', 'monto', 'vencimiento', 'enlace de la cuenta'],
+    textoEnMeta:
+      'Aviso de {{1}}: el gasto común de {{2}} de {{3}} por {{4}} vence el {{5}}. Si ya pagaste, no ' +
+      'hace falta que hagas nada. Detalle y pago en {{6}}. Mensaje automático de tu cuenta.',
+  },
+  cobroVencido: {
+    nombre: 'ca_cobro_vencido',
+    variables: ['condominio', 'período', 'unidad', 'monto', 'vencimiento', 'enlace de la cuenta'],
+    textoEnMeta:
+      'Aviso de {{1}}: el gasto común de {{2}} de {{3}} por {{4}} venció el {{5}} y figura sin pago. ' +
+      'Si ya pagaste, sube tu comprobante en {{6}}. Mensaje automático de tu cuenta.',
   },
 }
 

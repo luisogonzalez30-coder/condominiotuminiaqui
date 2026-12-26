@@ -5,6 +5,8 @@
 //   gastos_comunes (cobro creado)             → "nuevo gasto común"
 //   gastos_comunes (comprobante aprobado)     → "tu pago fue confirmado"
 //   gastos_comunes (comprobante rechazado)    → "no pudimos validar tu comprobante"
+//   gastos_comunes (barrido diario)           → "tu gasto común vence el…" / "venció el…"
+//                                               (solo con AVISOS_RECORDATORIOS=on)
 //
 // Se separan dos cosas a propósito:
 //   - las DECISIONES (¿se avisa? ¿a quién? ¿por qué no?) son funciones puras, probadas
@@ -79,6 +81,31 @@ function decidirComprobante(antes, despues, unidad) {
   else if (despues.estado === 'Pendiente') tipo = 'rechazado'
   if (!tipo) return null
   return { tipo, decision: decidirContactoDeUnidad(unidad) }
+}
+
+// Días de `desde` a `hasta` (fechas AAAA-MM-DD): positivo si `hasta` es después.
+function diasEntre(desde, hasta) {
+  return Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86_400_000)
+}
+
+// Recordatorio de vencimiento de un cobro, o null si hoy no toca ninguno.
+//   por_vencer: faltan entre 0 y `diasAntes` días. No si el cobro se emitió hace menos de
+//               2 días: el vecino acaba de recibir "se emitió el cobro" con la misma fecha.
+//   vencido:    venció hace entre 1 y `diasDespues` días. Un solo aviso: insistir todos los
+//               días es cobranza, y eso lo decide la administración, no un robot.
+// Cada uno sale una vez por cobro (la clave del libro no lleva fecha).
+function decidirRecordatorio(cobro, unidad, { hoy, ahoraMs, diasAntes = 3, diasDespues = 3 }) {
+  if (!cobro || cobro.estado !== 'Pendiente' || !/^\d{4}-\d{2}-\d{2}$/.test(String(cobro.vencimiento || ''))) return null
+  const faltan = diasEntre(hoy, cobro.vencimiento)
+  let tipo = null
+  if (faltan >= 0 && faltan <= diasAntes) {
+    const creado = aMillis(cobro.fecha_creacion)
+    if (creado != null && ahoraMs - creado < 2 * 86_400_000) return null
+    tipo = 'por_vencer'
+  } else if (faltan < 0 && -faltan <= diasDespues) {
+    tipo = 'vencido'
+  }
+  return tipo ? { tipo, decision: decidirContactoDeUnidad(unidad) } : null
 }
 
 // ───────────────────────── Entrega ─────────────────────────
@@ -223,6 +250,37 @@ function crearManejadores({ db, wa, config, leer, ahora = () => Date.now(), regi
       })
     },
 
+    async alRecordarCobro(id, c) {
+      const ahoraMs = ahora()
+      const r = decidirRecordatorio(c, null, {
+        hoy: hoyEnChile(new Date(ahoraMs)),
+        ahoraMs,
+        diasAntes: config.recordatorioDiasAntes ?? 3,
+        diasDespues: config.recordatorioDiasDespues ?? 3,
+      })
+      if (!r) return null
+      const unidad = await leer.unidad(c.codigo_unidad)
+      const decision = decidirContactoDeUnidad(unidad)
+      const nombre = decision.accion === 'enviar' ? await nombreDe(c.condominio_id) : ''
+      const u = urls(config.urlBase, c.condominio_id)
+      return entregar(ctx(), {
+        clave: `cobro_${r.tipo}_${id}`,
+        tipo: `cobro_${r.tipo}`,
+        ref: `gastos_comunes/${id}`,
+        condominioId: c.condominio_id,
+        decision,
+        plantilla: r.tipo === 'por_vencer' ? PLANTILLAS.cobroPorVencer : PLANTILLAS.cobroVencido,
+        parametros: () => [
+          nombre,
+          etiquetaPeriodo(c.periodo),
+          c.unidad_etiqueta,
+          formatearMonto(c.monto),
+          formatearFechaISO(c.vencimiento),
+          u.cuenta,
+        ],
+      })
+    },
+
     async alActualizarCobro(id, antes, despues) {
       if (!antes || antes.estado !== 'Comprobante enviado' || despues.estado === 'Comprobante enviado') return null
       const unidad = await leer.unidad(despues.codigo_unidad)
@@ -267,6 +325,8 @@ module.exports = {
   decidirContactoDeUnidad,
   decidirCobroEmitido,
   decidirComprobante,
+  decidirRecordatorio,
+  diasEntre,
   entregar,
   crearManejadores,
 }
