@@ -125,6 +125,21 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 26-dic-2026 (9): estado del pago en línea visible (rama `claude/pagos-estado-visible`)
+
+- **Lo que ya existía** (parte 4, #-anterior): Checkout Pro de Mercado Pago, webhook firmado, `pagos_mp`, opt-in por
+  edificio (`pagos_en_linea`). Sigue **apagado** hasta que Luis cargue `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET`, `URL_BOT`
+  y la variable `VITE_PAGOS_EN_LINEA=mercadopago`. No hay "suscripción" de Edificia cobrada por pasarela: no existe.
+- **Nuevo:** `cobro.pago_en_linea.estado` = `pendiente` | `aprobado` | `rechazado`, escrito solo por el servidor
+  (`bot/src/pagos.js`). Pendiente/rechazado **no** cambian el cobro; aprobado lo marca Pagado como antes. Devolución o
+  contracargo no se reflejan solos (solo quedan en `pagos_mp`).
+- **Se ve:** chip en la fila y en el detalle del cobro (Administrador/Comité) y aviso en la tarjeta del Residente.
+  `estadoPagoEnLinea()` ignora el dato si no es coherente (cobro reabierto o pagado por otro medio).
+- **Conciliación manual intacta:** un pago en línea aprobado sobre un cobro ya Pagado a mano no lo pisa y queda para
+  revisar devolución. Sin cambios en `firestore.rules` (las reglas ya dejaban `pago_en_linea` solo al servidor).
+- **Verificado:** probar:logica 183/183, probar:bot 215/215, probar:reglas 185/185, probar:ui 14/14, eslint y build.
+  **No probado contra Mercado Pago real** (las pruebas usan uno falso).
+
 ### 26-dic-2026 (8): conciliación bancaria por cartola CSV
 
 - **Qué hay:** pestaña **Conciliar** en Gastos comunes (solo Administrador). Se sube o pega la cartola del

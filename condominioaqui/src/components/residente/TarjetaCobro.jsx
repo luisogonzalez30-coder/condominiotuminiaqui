@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { AlertTriangle, ChevronDown, CreditCard, ExternalLink, Info, Upload } from 'lucide-react'
 import {
   ESTADO_VISIBLE,
+  ESTADO_PAGO_EN_LINEA,
+  estadoPagoEnLinea,
   estadoVisible,
   etiquetaPeriodo,
   formatearFechaISO,
@@ -34,6 +36,7 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEn
   const campoArchivo = useRef(null)
 
   const debe = estado === ESTADO_VISIBLE.POR_PAGAR || estado === ESTADO_VISIBLE.VENCIDO
+  const pagoEnLinea = estadoPagoEnLinea(cobro)
 
   async function elegirArchivo(evento) {
     const archivo = evento.target.files?.[0]
@@ -86,6 +89,20 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEn
           <span>
             La administración no pudo validar tu comprobante: <strong>{cobro.motivo_rechazo}</strong> Puedes subir otro.
           </span>
+        </p>
+      )}
+
+      {debe && pagoEnLinea === ESTADO_PAGO_EN_LINEA.PENDIENTE && (
+        <p role="status" className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <Info size={16} className="mt-0.5 shrink-0" />
+          <span>Tu pago en línea está pendiente de confirmación. Cuando Mercado Pago lo acredite, el cobro aparecerá como pagado.</span>
+        </p>
+      )}
+
+      {debe && pagoEnLinea === ESTADO_PAGO_EN_LINEA.RECHAZADO && (
+        <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          <span>Tu último intento de pago en línea fue rechazado. Mercado Pago no lo acreditó: puedes intentar de nuevo o pagar de otra forma.</span>
         </p>
       )}
 

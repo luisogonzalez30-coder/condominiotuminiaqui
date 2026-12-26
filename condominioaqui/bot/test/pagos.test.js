@@ -1,7 +1,7 @@
 const { describe, it, beforeEach } = require('node:test')
 const assert = require('node:assert/strict')
 const crypto = require('crypto')
-const { crearPagos, firmaValida, pagoSaldaCobro } = require('../src/pagos')
+const { crearPagos, estadoPagoEnLinea, firmaValida, pagoSaldaCobro } = require('../src/pagos')
 const { iniciarDb, limpiar, silencio } = require('./ayudas')
 
 const { db, projectId } = iniciarDb('pagos')
@@ -117,7 +117,7 @@ describe('pagos: notificación de Mercado Pago', () => {
     const cobro = (await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data()
     assert.equal(cobro.estado, 'Pagado')
     assert.equal(cobro.pagado_el, '2026-12-26')
-    assert.deepEqual(cobro.pago_en_linea, { proveedor: 'mercadopago', pago_id: '555' })
+    assert.deepEqual(cobro.pago_en_linea, { proveedor: 'mercadopago', pago_id: '555', estado: 'aprobado' })
     assert.equal((await avisar(manejar)).codigo, 200, 'repetir no rompe nada')
   })
 
@@ -146,6 +146,44 @@ describe('pagos: notificación de Mercado Pago', () => {
     await avisar(manejar)
     assert.equal((await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data().pagado_el, '2026-12-20')
     assert.match((await db.doc(`pagos_mp/${ref}`).get()).data().revisar, /devolución/)
+  })
+
+  it('refleja en el cobro un pago pendiente y luego uno rechazado, sin pagarlo', async () => {
+    const { mp, manejar } = montar()
+    await prepararPago(manejar, mp, { status: 'in_process' })
+    await avisar(manejar)
+    let cobro = (await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data()
+    assert.equal(cobro.estado, 'Pendiente')
+    assert.deepEqual(cobro.pago_en_linea, { proveedor: 'mercadopago', pago_id: '555', estado: 'pendiente' })
+    mp.pagos['555'].status = 'rejected'
+    await avisar(manejar)
+    cobro = (await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data()
+    assert.equal(cobro.estado, 'Pendiente')
+    assert.equal(cobro.pago_en_linea.estado, 'rechazado')
+  })
+
+  it('un aviso de rechazo tardío no toca un cobro que ya se pagó', async () => {
+    const { mp, manejar } = montar()
+    await prepararPago(manejar, mp, { status: 'rejected' })
+    await db.doc(`gastos_comunes/${COD}_2026-12`).update({ estado: 'Pagado', pagado_el: '2026-12-20' })
+    await avisar(manejar)
+    const cobro = (await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data()
+    assert.equal(cobro.estado, 'Pagado')
+    assert.equal(cobro.pago_en_linea, undefined)
+  })
+
+  it('una devolución no se refleja sola en el cobro', async () => {
+    const { mp, manejar } = montar()
+    await prepararPago(manejar, mp, { status: 'refunded' })
+    await avisar(manejar)
+    assert.equal((await db.doc(`gastos_comunes/${COD}_2026-12`).get()).data().pago_en_linea, undefined)
+  })
+
+  it('reduce los estados de Mercado Pago a tres', () => {
+    assert.equal(estadoPagoEnLinea('approved'), 'aprobado')
+    for (const e of ['rejected', 'cancelled']) assert.equal(estadoPagoEnLinea(e), 'rechazado')
+    for (const e of ['pending', 'in_process', 'in_mediation', 'authorized']) assert.equal(estadoPagoEnLinea(e), 'pendiente')
+    for (const e of ['refunded', 'charged_back', undefined, 'raro']) assert.equal(estadoPagoEnLinea(e), null)
   })
 
   it('ignora otros tipos de aviso', async () => {

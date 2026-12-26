@@ -21,6 +21,7 @@ import {
   armarCsv,
   enlaceDeCuenta,
   esPeriodoValido,
+  estadoPagoEnLinea,
   estadoVisible,
   etiquetaPeriodo,
   formatearFechaISO,
@@ -287,5 +288,31 @@ describe('Exportar', () => {
   test('el enlace de la cuenta lleva el código y no duplica barras', () => {
     assert.equal(enlaceDeCuenta('https://condominioaqui.cl/', 'almendros', 'K7M2XQ9P4R3T'), 'https://condominioaqui.cl/almendros/cuenta?c=K7M2XQ9P4R3T')
     assert.equal(enlaceDeCuenta('https://condominioaqui.cl', 'almendros', 'K7M2XQ9P4R3T'), 'https://condominioaqui.cl/almendros/cuenta?c=K7M2XQ9P4R3T')
+  })
+})
+
+describe('estadoPagoEnLinea', () => {
+  const base = { estado: 'Pendiente', monto: 41500 }
+  const pago = (estado) => ({ proveedor: 'mercadopago', pago_id: '555', ...(estado ? { estado } : {}) })
+
+  test('pendiente y rechazado se ven mientras el cobro sigue sin pagar', () => {
+    assert.equal(estadoPagoEnLinea({ ...base, pago_en_linea: pago('pendiente') }), 'pendiente')
+    assert.equal(estadoPagoEnLinea({ ...base, pago_en_linea: pago('rechazado') }), 'rechazado')
+  })
+  test('aprobado solo cuenta si el cobro está Pagado', () => {
+    assert.equal(estadoPagoEnLinea({ ...base, estado: 'Pagado', pago_en_linea: pago('aprobado') }), 'aprobado')
+    // Cobro reabierto a mano: el dato viejo no es un pago vigente.
+    assert.equal(estadoPagoEnLinea({ ...base, pago_en_linea: pago('aprobado') }), null)
+  })
+  test('un cobro pagado por otro medio no muestra un intento rechazado antiguo', () => {
+    assert.equal(estadoPagoEnLinea({ ...base, estado: 'Pagado', pago_en_linea: pago('rechazado') }), null)
+  })
+  test('un pago aprobado anterior a este campo (sin estado) se lee como aprobado', () => {
+    assert.equal(estadoPagoEnLinea({ ...base, estado: 'Pagado', pago_en_linea: pago() }), 'aprobado')
+  })
+  test('sin dato o con basura → null', () => {
+    assert.equal(estadoPagoEnLinea(base), null)
+    assert.equal(estadoPagoEnLinea(null), null)
+    assert.equal(estadoPagoEnLinea({ ...base, pago_en_linea: { estado: 'raro' } }), null)
   })
 })

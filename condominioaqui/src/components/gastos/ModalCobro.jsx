@@ -10,6 +10,7 @@ import {
 import {
   ESTADO_VISIBLE,
   esFechaISOValida,
+  estadoPagoEnLinea,
   estadoVisible,
   etiquetaPeriodo,
   formatearFechaISO,
@@ -19,6 +20,7 @@ import {
 import Modal from '../common/Modal'
 import Boton from '../common/Boton'
 import BadgeCobro from './BadgeCobro'
+import BadgePagoEnLinea from './BadgePagoEnLinea'
 
 // Un cobro: ver su detalle y, para la administración, actuar sobre él.
 //
@@ -99,6 +101,7 @@ export default function ModalCobro({ cobro, hoy, puedeEditar, uid, onCerrar }) {
             <dl className="grid grid-cols-2 gap-3">
               <Dato titulo="Monto">{formatearMonto(cobro.monto)}</Dato>
               <Dato titulo="Estado"><BadgeCobro estado={estado} /></Dato>
+              {estadoPagoEnLinea(cobro) && <Dato titulo="Pago en línea"><BadgePagoEnLinea estado={estadoPagoEnLinea(cobro)} /></Dato>}
               <Dato titulo="Vencimiento">{formatearFechaISO(cobro.vencimiento)}</Dato>
               {cobro.pagado_el && <Dato titulo="Pagado el">{formatearFechaISO(cobro.pagado_el)}</Dato>}
             </dl>
