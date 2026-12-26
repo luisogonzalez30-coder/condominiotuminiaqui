@@ -163,6 +163,17 @@ falla: eso significa configuración rota, no configuración pendiente.
   de WhatsApp en Residente. Los archivos de `public/capturas/` siguen en el repo; para volver a mostrarlas, primero
   regenerarlas con `npm run capturas:landing` (ajustar el script para entrar por `/panel/inicio`).
 
+### 26-dic-2026 (2): primera corrida de "Publicar reglas": reglas OK, índices con 403
+
+- La primera corrida en `main` (run 51976763013) **sí publicó las reglas** (las 166 pruebas pasaron). Lo que falló
+  fue crear los 6 índices: 403 "The caller does not have permission". La cuenta de servicio no tiene permiso
+  para índices de Firestore.
+- Arreglo: `scripts/publicar-reglas.mjs` sale con código 3 cuando lo único que falla es ese permiso, y el
+  workflow lo convierte en un aviso (no en rojo) que dice qué rol falta. Cualquier otro error sigue en rojo.
+- **Pendiente del usuario:** en Google Cloud > IAM del proyecto `condominioaqui-7be45`, darle a la cuenta de
+  servicio de `FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI` el rol **Cloud Datastore Index Admin**
+  (`roles/datastore.indexAdmin`). Mientras tanto los índices se crean solo a mano en la consola.
+
 ### 26-dic-2026: workflow para publicar `firestore.rules`
 
 - Nuevo `.github/workflows/publicar-reglas-condominioaqui.yml`: al fusionar a `main` un cambio en
@@ -170,6 +181,7 @@ falla: eso significa configuración rota, no configuración pendiente.
   También manual (`workflow_dispatch`). Antes las reglas no las publicaba nadie automáticamente.
 - **Pendiente del usuario:** la cuenta de servicio de `FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI`
   necesita el rol "Firebase Rules Admin" (el de Hosting solo no alcanza). Sin él falla con 403.
+  (Ya lo tiene: la primera corrida publicó las reglas; ver la entrada de arriba.)
 - No probado en GitHub Actions: solo validé la sintaxis YAML.
 
 ### 25-dic-2026 (5): landing con pestañas por rol, tramos de precio y acceso "Soy residente"

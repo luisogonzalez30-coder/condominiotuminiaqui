@@ -7,6 +7,8 @@
 # Credencial: reutiliza el secreto FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI.
 # Su cuenta de servicio necesita el rol "Firebase Rules Admin" (o Editor); el rol
 # de Hosting solo NO alcanza. Si falta el permiso, el paso de publicación falla con 403.
+# Para los índices necesita además "Cloud Datastore Index Admin". Sin ese rol las reglas
+# se publican igual y el paso termina con un aviso (no en rojo) que dice qué rol falta.
 #
 # Manual: Actions → "Publicar reglas de Firestore" → Run workflow.
 
@@ -82,4 +84,12 @@ jobs:
           umask 077
           trap 'rm -f serviceAccountKey.json' EXIT
           printf '%s' "$CUENTA" > serviceAccountKey.json
-          node scripts/publicar-reglas.mjs
+          codigo=0
+          node scripts/publicar-reglas.mjs || codigo=$?
+          if [ "$codigo" -eq 3 ]; then
+            mensaje='Reglas publicadas. Los índices no: la cuenta de servicio necesita el rol "Cloud Datastore Index Admin".'
+            echo "::warning::$mensaje"
+            echo "$mensaje" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          exit "$codigo"
