@@ -18,6 +18,7 @@ import {
 import { useAuth } from '../../context/AuthContext'
 import MarcaEdificia from '../common/MarcaEdificia'
 import SelectorCondominio from '../common/SelectorCondominio'
+import BarraContexto from './BarraContexto'
 
 // Estructura común de todas las pantallas del panel: menú lateral fijo en escritorio, barra
 // inferior en el celular y un encabezado con el título de la sección y sus acciones.
@@ -201,7 +202,8 @@ export default function LayoutPanel({
               <h1 className="truncate text-lg font-bold leading-tight text-tinta-fuerte sm:text-xl">{titulo}</h1>
               {subtitulo && <p className="mt-0.5 truncate text-sm text-tinta-suave">{subtitulo}</p>}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-3">
+              <BarraContexto condominio={condominio} />
               {acciones}
               <span className="lg:hidden"><SelectorCondominio /></span>
             </div>

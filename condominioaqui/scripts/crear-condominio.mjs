@@ -16,6 +16,7 @@
 //   --instalaciones ascensores,gas,piscina,electrogeno
 //   --equipos "Conserjería turno día,Maestro de mantención"
 //   --color "#0f766e"
+//   --direccion "Av. Providencia 1234" --comuna Providencia   (se muestran en el panel; la comuna da el clima)
 //
 // Contraseña: el script NO fija ninguna. Crea la cuenta con una clave aleatoria
 // que nadie conoce y entrega un ENLACE para que el administrador elija la suya.
@@ -68,11 +69,15 @@ if (torres.length === 0) salir('Falta --torres. Ejemplo: --torres "Torre A:12x4,
 
 const espacios = lista(arg('espacios'))
 const instalaciones = lista(arg('instalaciones'))
+const direccion = (arg('direccion') || '').trim()
+const comuna = (arg('comuna') || '').trim()
 const color = arg('color') || '#0f766e'
 if (!/^#[0-9a-fA-F]{6}$/.test(color)) salir('--color debe ser hex de 6 dígitos, p. ej. "#0f766e".')
 
 const CONFIGURACION = {
   nombre,
+  ...(direccion ? { direccion } : {}),
+  ...(comuna ? { comuna } : {}),
   color_primario: color,
   color_primario_oscuro: color,
   torres,
@@ -93,6 +98,7 @@ const CONFIGURACION = {
 console.log(APLICAR ? '=== APLICANDO ===' : '=== SIMULACIÓN (usa --aplicar para escribir) ===')
 console.log(`Condominio : ${nombre}  (id: ${id})`)
 console.log(`Link       : /${id}`)
+if (direccion || comuna) console.log(`Ubicación  : ${[direccion, comuna].filter(Boolean).join(', ')}`)
 console.log(`Torres     : ${torres.map((t) => `${t.nombre} ${t.pisos}x${t.unidades_por_piso}`).join(', ')}`)
 console.log(`Espacios   : ${CONFIGURACION.espacios_comunes.length}`)
 console.log(`Instalac.  : ${instalaciones.join(', ') || '(ninguna)'}`)
