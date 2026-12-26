@@ -125,6 +125,19 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 26-dic-2026 (4): Edificia fase 2, parte 2 — comunicados de la administración (rama `claude/comunicados`)
+
+- **Panel** (`/panel/comunicados`, Administración y Comité): la administración escribe, marca urgente, publica,
+  despublica, edita y borra. "Copiar para WhatsApp" arma el texto con el enlace a los avisos para pegarlo en el grupo.
+- **Residente:** los más importantes arriba en la portada del edificio (urgentes de la última semana primero, máximo
+  3) y todos en `/:edificio/avisos`, sin cuenta.
+- **Reglas:** `condominios/{id}/comunicados` lectura pública solo si `publicado == true` (la consulta del residente filtra
+  por eso); el personal lee borradores; escribe solo la Administración con forma validada; `creado_en` no se reescribe.
+- **Envío masivo por WhatsApp desde Edificia: no está.** Necesita una plantilla aprobada por Meta (de Luis) y decidir
+  quién paga los mensajes. Por ahora el administrador copia y pega.
+- Al fusionar con reservas: la conserjería también ve Comunicados (menú y ruta). Queda pendiente la tarjeta en la
+  portada general.
+- Verificado: eslint, `vite build`, `probar:logica` 141/141, `probar:reglas` 173/173. Sin prueba en navegador.
 ### 26-dic-2026 (3): Edificia fase 2, parte 1 — reservas de espacios comunes (rama `claude/reservas`)
 
 - **Residente** (`/:edificio/reservas`, enlace en la portada del edificio): entra con el mismo código de unidad del

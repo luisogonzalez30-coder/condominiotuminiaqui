@@ -792,6 +792,51 @@ service cloud.firestore {
     }
 
     // =====================================================================
+    // COMUNICADOS DE LA ADMINISTRACIÓN (condominios/{id}/comunicados/{comunicado})
+    // =====================================================================
+    //
+    // El diario mural del edificio: corte de agua, fumigación, asamblea. Lo publicado lo
+    // lee cualquiera con el enlace del edificio (el residente no tiene cuenta), igual que
+    // el reglamento público. Un borrador solo lo ve el personal.
+    //
+    // Una consulta del residente DEBE filtrar por publicado == true: las reglas no filtran
+    // resultados, rechazan la consulta entera si podría traer un borrador.
+    //
+    //   ADMINISTRADOR  escribe y borra
+    //   COMITE, CONSERJERIA  leen (borradores incluidos)
+
+    function comunicadoValido(d) {
+      return d.keys().hasOnly([
+          'titulo', 'texto', 'importancia', 'publicado', 'creado_en', 'actualizado_en', 'actualizado_por'
+        ]) &&
+        d.keys().hasAll([
+          'titulo', 'texto', 'importancia', 'publicado', 'creado_en', 'actualizado_en', 'actualizado_por'
+        ]) &&
+        d.titulo is string && d.titulo.size() > 0 && d.titulo.size() <= 120 &&
+        d.texto is string && d.texto.size() > 0 && d.texto.size() <= 4000 &&
+        d.importancia in ['normal', 'urgente'] &&
+        d.publicado is bool &&
+        d.actualizado_en == request.time &&
+        d.actualizado_por == request.auth.uid;
+    }
+
+    match /condominios/{condominioId}/comunicados/{comunicadoId} {
+      allow get, list: if esDelMismoCondominio(condominioId) ||
+                         (resource != null && resource.data.publicado == true);
+
+      allow create: if esAdministrador() && esDelMismoCondominio(condominioId) &&
+                      comunicadoValido(request.resource.data) &&
+                      request.resource.data.creado_en == request.time;
+
+      // La fecha de creación no se reescribe: es la que ven los vecinos.
+      allow update: if esAdministrador() && esDelMismoCondominio(condominioId) &&
+                      comunicadoValido(request.resource.data) &&
+                      request.resource.data.creado_en == resource.data.creado_en;
+
+      allow delete: if esAdministrador() && esDelMismoCondominio(condominioId);
+    }
+
+    // =====================================================================
     // AVISOS DE WHATSAPP (escribe SOLO el servidor)
     // =====================================================================
     //

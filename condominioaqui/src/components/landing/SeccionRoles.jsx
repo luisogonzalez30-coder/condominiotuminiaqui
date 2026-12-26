@@ -22,6 +22,7 @@ const ROLES = [
       'Comprobantes por revisar, cobros vencidos y obligaciones de la Ley 21.442 sin respaldo, en una sola vista.',
       'Reportes de los residentes con estado y gravedad, asignados a un equipo.',
       'Cobros por unidad y un reporte de gestión para presentar al comité.',
+      'Comunicados al edificio (corte de agua, asamblea) publicados una vez y listos para pegar en el grupo de WhatsApp.',
     ],
   },
   {
@@ -42,6 +43,7 @@ const ROLES = [
       'Reporta con foto y ubicación desde el navegador del celular, sin instalar nada.',
       'Recibe un número de seguimiento y consulta el estado cuando quiera.',
       'El bot de WhatsApp avisa cuando cambia el estado y responde "mis reportes".',
+      'Ve los avisos de la administración en la portada de su edificio, sin depender del grupo.',
     ],
   },
 ]
