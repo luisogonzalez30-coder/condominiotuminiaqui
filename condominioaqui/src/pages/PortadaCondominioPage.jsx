@@ -72,7 +72,7 @@ export default function PortadaCondominioPage() {
       to: '/login',
       icono: LogIn,
       titulo: 'Acceso usuarios',
-      descripcion: 'Dashboard del condominio — Administrador, Comité y Conserjería.',
+      descripcion: 'Panel del condominio para la administración, el Comité y la conserjería.',
     },
   ]
 

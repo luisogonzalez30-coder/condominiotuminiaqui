@@ -149,7 +149,7 @@ export async function crearSolicitud({
   // Antes el ticket público se escribía aparte y ANTES que la solicitud. Cuando
   // la solicitud era rechazada —el caso real: el enfriamiento anti-spam
   // responde permission-denied— el ticket quedaba **huérfano**: aparecía en el
-  // mapa y en "Últimos reportes de el condominio", hacía saltar el aviso de "posible
+  // mapa y en "Últimos reportes del condominio", hacía saltar el aviso de "posible
   // duplicado" al residente siguiente, y sin embargo el condominio no lo veía, el
   // residente no recibía su número y el bot no mandaba nada. Había 7 en producción
   // cuando se detectó.
@@ -307,6 +307,9 @@ export function suscribirSolicitudes(callback, estado = null, condominioId = nul
     },
     (error) => {
       console.error('[solicitudesService] Error al escuchar solicitudes:', error)
+      // Lista vacía y no silencio: sin esto, una pantalla que espera la primera respuesta
+      // (el Inicio del panel) quedaría cargando para siempre.
+      callback([])
     }
  )
 }
@@ -347,7 +350,7 @@ export async function obtenerSolicitudesPorPeriodo(condominioId, desde, hasta) {
 // fecha_creacion). Una reasignación posterior NO la reescribe (ver abajo).
 export async function asignarEquipo(solicitud, equipo, presupuestoEstimado = null) {
   if (!equipo) {
-    throw new Error('Debes indicar el nombre de el equipo.')
+    throw new Error('Debes indicar el nombre del equipo.')
   }
 
   const cambios = {
@@ -399,7 +402,7 @@ export async function marcarResuelto(solicitud, fotoDespues, comprobante, gastoR
 
   if (fotoDespues) {
     // Sin "await": la solicitud ya quedó marcada como resuelta. Si Storage no está
-    // disponible o la conexión falla, no debe dejar a el equipo esperando.
+    // disponible o la conexión falla, no debe dejar al equipo esperando.
     // También se copia a tickets_publicos (mismo criterio que fotos_antes_urls en
     // crearSolicitud): es lo único que el residente puede leer sin login, así que
     // sin esto la foto de término nunca le llega, ni por WhatsApp (que enlaza a

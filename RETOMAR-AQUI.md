@@ -125,6 +125,44 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 25-dic-2026: Edificia fase 1 — panel con menú, Inicio, demo completa y portada nueva (rama `claude/edificia-fase1`)
+
+- **WhatsApp de ventas fijo en el código** (`condominioaqui/src/utils/contacto.js`, +56 9 8654 1306, elegido por el
+  usuario el 25-dic). El sitio ya no lee `VITE_DEMO_CONTACTO_URL` (se quitó del workflow); esa variable de GitHub se
+  puede borrar. **Ojo:** el 1306 es el número del bot, así que a un prospecto que escriba le contesta el bot.
+- **Panel:** `components/layout/LayoutPanel.jsx` (menú lateral en escritorio, barra inferior + "Más" en celular, según
+  rol) en Inicio, Reportes, Gastos comunes, Ley 21.442, Reglamento, Usuarios y el panel del Comité. Página nueva
+  `/panel/inicio` (`InicioPanelPage.jsx`): indicadores de los tres módulos y "Para hoy". El administrador entra ahí.
+- **Al fusionar main (PR #51 y #52):** `contacto.js` queda con la versión de esta rama (número fijo, sin variable).
+  El bloque "Atención hoy" de #52 se integró en "Para hoy" de Inicio con la misma lógica (`utils/atencionHoy.js`,
+  `suscribirCobrosPendientes`), así que ahora también salen los cobros vencidos de meses anteriores. Se borró el
+  componente `AtencionHoy.jsx`, que habría repetido lo mismo arriba de Reportes.
+- **Demo:** 4 vistas (Residente, Administración con Gastos/Reportes, Ley 21.442, Reglamento) y recorrido de 8 pasos:
+  pago simulado, reporte de punta a punta y registro de la obligación vencida. Pruebas nuevas en `pruebas/demo.test.mjs`.
+- **Textos:** fuera los restos municipales ("Sin dirección de referencia" → `lugarDeSolicitud()` en `utils/unidades.js`),
+  "a el condominio", "Todas las equipos", "Dashboard", manifest `short_name`.
+- **Portada:** maqueta HTML del panel, 6 funciones reales, comparación contra "grupo de WhatsApp + Excel" (no contra otro
+  software: no se pudo verificar qué ofrece la competencia hoy), pie con LOG-IN SpA, correo y WhatsApp. Ingreso con marca.
+- **Verificado:** `esbuild` compila todo `src/`, `eslint` sin errores, `node --test pruebas/demo.test.mjs` 6/6.
+  **No verificado:** `vite build` y la vista en navegador real hasta que corra la vista previa del PR; el e2e
+  `probar:ui` (se ajustó para entrar por Inicio) no se corrió.
+- **Al fusionar main (PR #55, menú lateral de otra sesión):** quedan dos menús hechos en paralelo. Esta rama conserva
+  el propio (`components/layout/LayoutPanel.jsx`), que además trae Inicio, Reportes, alertas de los tres módulos y la
+  hoja "Más" en el teléfono, y borra `components/panel/LayoutPanel.jsx` y `hooks/useObligacionesSinRespaldo.js`.
+  Si se prefiere el menú de #55, se revierte este commit de fusión y se rehace sobre ese.
+- **Al fusionar main (PR #56):** la sección "Así se ve por dentro" quedó en la portada nueva, después de las funciones.
+  **Las capturas son del panel anterior** (menú del PR #55 y pantalla "Panel"); hay que regenerarlas con
+  `npm run capturas:landing` después de fusionar este PR, porque el menú y la entrada por Inicio cambian.
+- **Al fusionar main (PR #57):** el precio "desde $65.000 CLP + IVA al mes por edificio" quedó en la banda de precio y en
+  la pregunta "¿Cuánto cuesta?" de la portada nueva. Los filtros ya decían "Todos los equipos" y "Todas las áreas" aquí.
+  Las capturas de #57 siguen siendo del panel anterior.
+- **Al fusionar main (PR #59):** las pestañas por rol (`SeccionRoles`) reemplazan la sección de capturas, después de
+  las funciones; los tramos de precio y "Ver la demo" quedaron en la banda de precio; "Soy residente" en el encabezado.
+- **26-dic, decisión del usuario ("Quitar las capturas"):** las pestañas por rol ya no muestran capturas del panel,
+  porque eran del panel anterior y aquí no hay navegador para regenerarlas. Quedan el texto de cada rol y la maqueta
+  de WhatsApp en Residente. Los archivos de `public/capturas/` siguen en el repo; para volver a mostrarlas, primero
+  regenerarlas con `npm run capturas:landing` (ajustar el script para entrar por `/panel/inicio`).
+
 ### 26-dic-2026: workflow para publicar `firestore.rules`
 
 - Nuevo `.github/workflows/publicar-reglas-condominioaqui.yml`: al fusionar a `main` un cambio en

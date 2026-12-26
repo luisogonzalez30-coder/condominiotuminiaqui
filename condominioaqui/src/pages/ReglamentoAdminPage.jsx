@@ -7,7 +7,7 @@ import { partirArticulos, verificarArticulos } from '../utils/reglamento'
 import { formatearFechaISO } from '../utils/gastosComunes'
 import Boton from '../components/common/Boton'
 import Spinner from '../components/common/Spinner'
-import LayoutPanel from '../components/panel/LayoutPanel'
+import LayoutPanel from '../components/layout/LayoutPanel'
 
 // Carga del reglamento de copropiedad: "/panel/reglamento" (solo ADMINISTRADOR).
 //
@@ -99,11 +99,13 @@ export default function ReglamentoAdminPage() {
   const al = existe && actual.actualizado_en?.toDate?.()
 
   return (
-    <LayoutPanel condominio={condominio} tituloDefecto="Reglamento">
-    <div className="flex flex-col">
-
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
-        <h2 className="text-lg font-bold text-tinta-fuerte">Reglamento de copropiedad</h2>
+    <LayoutPanel
+      condominio={condominio}
+      titulo="Reglamento"
+      subtitulo="El reglamento de copropiedad que consultan los residentes"
+      anchoMax="max-w-3xl"
+    >
+      <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
         <p className="text-sm text-tinta-suave">
           Los residentes lo consultan desde <strong>{`/${condominio.id}/reglamento`}</strong> y reciben el artículo exacto,
           copiado tal cual. El asistente no redacta ni interpreta: si no hay un artículo que corresponda, dice que no encontró nada.
@@ -215,8 +217,7 @@ export default function ReglamentoAdminPage() {
             </Boton>
           </section>
         )}
-      </main>
-    </div>
+      </div>
     </LayoutPanel>
   )
 }

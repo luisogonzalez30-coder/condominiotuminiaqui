@@ -506,13 +506,16 @@ por cuota. El costo: no demuestra el sistema real conectado, solo su comportamie
 - Reutiliza los componentes de presentación reales (`FilaCobro`, `TarjetaCobro`,
   `ResumenGastos`, `BuscadorReglamento`), de modo que lo que se ve es lo que se vende. El
   detalle del cobro tiene versión propia (`DetalleCobroDemo`) porque el real importa servicios.
-- Recorrido de 5 pasos que cambian de vista solos y esperan que se haga la acción: el residente
-  sube un comprobante → la administración lo ve y lo aprueba → el residente lo ve pagado →
-  el reglamento cita el artículo exacto. "Explorar por mi cuenta" lo desactiva.
-- El reglamento es ficticio (`data/reglamentoDemo.js`) y la demo no consulta la Ley 21.442.
+- Recorrido de 8 pasos que cambian de vista solos y esperan que se haga la acción: el residente
+  paga en línea (simulado) o sube un comprobante → la administración lo aprueba → el residente
+  reporta un problema → la administración lo asigna y lo resuelve → el residente ve el aviso de
+  WhatsApp → se registra la obligación vencida de la Ley 21.442 → el reglamento cita el artículo
+  exacto. "Explorar por mi cuenta" lo desactiva.
+- Reportes y Ley 21.442 de la demo salen de `crearReportesDemo` y `crearRegistrosMantencionDemo`
+  (en `data/demoDatos.js`), relativos a hoy: el semáforo muestra siempre sus cuatro estados (hay
+  una prueba que lo recorre día por día). El reglamento es ficticio (`data/reglamentoDemo.js`).
 - Nada aparece "Vencido" en la demo, sea cual sea el día en que se abra: el cobro del mes vence siempre una semana después de hoy, y el residente de muestra no arrastra deuda. Hay siempre algunos comprobantes por revisar para que el panel de administración no se vea vacío. Una prueba recorre los 366 días de un año para garantizarlo.
-- Botón final opcional: define `VITE_DEMO_CONTACTO_URL` (WhatsApp o correo) y aparece
-  "Quiero esto en mi condominio". Sin la variable, no aparece.
+- Botón final "Quiero esto en mi condominio": abre el WhatsApp de ventas de `utils/contacto.js`.
 
 **Verificado en navegador real:** recorrido completo en celular (390 px) y escritorio, y
 **0 peticiones a Firestore o Auth durante todo el recorrido** (se interceptó la red).

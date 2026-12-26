@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { AlertTriangle, ChevronDown, ExternalLink, Info, Upload } from 'lucide-react'
+import { AlertTriangle, ChevronDown, CreditCard, ExternalLink, Info, Upload } from 'lucide-react'
 import {
   ESTADO_VISIBLE,
   estadoVisible,
@@ -19,13 +19,17 @@ import BadgeCobro from '../gastos/BadgeCobro'
 //
 // Si la administración rechazó un comprobante, el cobro vuelve a "por pagar" y
 // acá aparece el motivo, para que el residente sepa qué corregir.
+//
+// `onPagarEnLinea` es opcional y solo lo usa la demo: reemplaza el enlace externo de pago por
+// un pago simulado en memoria, para que quien recorre la demo no termine en una página ajena.
 
 const TIPOS = 'application/pdf,image/jpeg,image/png,image/webp'
 
-export default function TarjetaCobro({ cobro, hoy, onSubirComprobante }) {
+export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEnLinea }) {
   const estado = estadoVisible(cobro, hoy)
   const [verInstrucciones, setVerInstrucciones] = useState(false)
   const [subiendo, setSubiendo] = useState(false)
+  const [pagando, setPagando] = useState(false)
   const [error, setError] = useState(null)
   const campoArchivo = useRef(null)
 
@@ -44,6 +48,18 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante }) {
       setSubiendo(false)
       // Sin esto, elegir el MISMO archivo otra vez tras un error no dispara nada.
       if (campoArchivo.current) campoArchivo.current.value = ''
+    }
+  }
+
+  async function pagarEnLinea() {
+    setError(null)
+    setPagando(true)
+    try {
+      await onPagarEnLinea(cobro)
+    } catch (err) {
+      setError(err.message || 'No se pudo completar el pago. Intenta de nuevo.')
+    } finally {
+      setPagando(false)
     }
   }
 
@@ -82,7 +98,16 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante }) {
 
       {debe && (
         <div className="mt-3 flex flex-col gap-2">
-          {cobro.link_pago && (
+          {onPagarEnLinea ? (
+            <button
+              type="button"
+              onClick={pagarEnLinea}
+              disabled={pagando}
+              className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-primary to-primary-dark px-4 py-3 font-medium text-white shadow-md shadow-primary/25 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-70"
+            >
+              <CreditCard size={17} /> {pagando ? 'Procesando pago…' : 'Pagar en línea'}
+            </button>
+          ) : cobro.link_pago && (
             <a
               href={cobro.link_pago}
               target="_blank"

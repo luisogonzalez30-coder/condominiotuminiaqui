@@ -22,12 +22,12 @@ import {
 import { descargarCsv } from '../utils/descargarCsv'
 import Spinner from '../components/common/Spinner'
 import Boton from '../components/common/Boton'
-import LayoutPanel from '../components/panel/LayoutPanel'
 import ResumenGastos from '../components/gastos/ResumenGastos'
 import FilaCobro from '../components/gastos/FilaCobro'
 import ModalCobro from '../components/gastos/ModalCobro'
 import ModalGenerarCobros from '../components/gastos/ModalGenerarCobros'
 import PanelUnidades from '../components/gastos/PanelUnidades'
+import LayoutPanel from '../components/layout/LayoutPanel'
 
 // Gastos comunes: lo que se cobra a cada unidad, mes a mes.
 //
@@ -133,12 +133,16 @@ export default function GastosComunesPage() {
     : [['cobros', 'Cobros']]
 
   return (
-    <LayoutPanel condominio={condominio} tituloDefecto="Gastos comunes">
-    <div className="flex flex-col">
-
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
+    <LayoutPanel
+      condominio={condominio}
+      titulo="Gastos comunes"
+      subtitulo={`${etiquetaPeriodo(periodo)} · ${resumen.porcentajeCobrado}% cobrado`}
+      anchoMax="max-w-5xl"
+      alertas={{ gastos: resumen.cantidadEnRevision }}
+    >
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-bold text-tinta-fuerte">Gastos comunes</h2>
+          <p className="text-sm text-tinta-suave">Cobros del mes, comprobantes por revisar y códigos de acceso de cada unidad.</p>
           {pestanas.length > 1 && (
             <div role="tablist" className="flex rounded-2xl bg-tinta-fuerte/[0.06] p-1">
               {pestanas.map(([id, texto]) => (
@@ -276,7 +280,7 @@ export default function GastosComunesPage() {
             )}
           </>
         )}
-      </main>
+      </div>
 
       {abierto && (
         <ModalCobro cobro={abierto} hoy={hoy} puedeEditar={puedeEditar} uid={perfil.uid} onCerrar={() => setAbierto(null)} />
@@ -292,7 +296,6 @@ export default function GastosComunesPage() {
           onCerrar={() => setGenerando(false)}
         />
       )}
-    </div>
     </LayoutPanel>
   )
 }

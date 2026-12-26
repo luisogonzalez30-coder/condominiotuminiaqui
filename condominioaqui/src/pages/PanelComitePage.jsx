@@ -9,7 +9,7 @@ import { coincideTexto } from '../utils/busqueda'
 import ListaSolicitudes from '../components/panel/ListaSolicitudes'
 import PanelGestionArea from '../components/panel/PanelGestionArea'
 import ModalPersonalDeArea from '../components/panel/ModalPersonalDeArea'
-import LayoutPanel from '../components/panel/LayoutPanel'
+import LayoutPanel from '../components/layout/LayoutPanel'
 import Spinner from '../components/common/Spinner'
 import { useAuth } from '../context/AuthContext'
 
@@ -47,7 +47,7 @@ export default function PanelComitePage() {
   if (noEncontrado) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4 text-center text-gray-500">
-        Tu usuario no tiene un condominio válida asociada (condominio_id). Contacta al administrador.
+        Tu usuario no tiene un condominio asociado. Escríbenos para revisarlo.
       </div>
    )
   }
@@ -74,25 +74,24 @@ export default function PanelComitePage() {
   const equiposCondominio = condominio.equipos || []
 
   return (
-    // Scroll natural, igual que el Dashboard General (ver el comentario allá).
     <LayoutPanel
       condominio={condominio}
-      tituloDefecto="Dashboard Area"
-      subtitulo={ve_todo ? 'Todo el condominio' : perfil.area}
+      anchoMax="max-w-none"
+      titulo={ve_todo ? 'Reportes del condominio' : `Reportes · ${perfil.area}`}
+      subtitulo={`${porHacer.length} por hacer`}
       acciones={
         <button
           onClick={() => setMostrarEquipo(true)}
-          className="flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5"
+          className="flex min-h-[40px] items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-primary transition-colors hover:bg-primary/5"
         >
           <Users size={16} /> Mi equipo
         </button>
       }
     >
-    <div className="min-h-screen bg-gray-50">
 
       {/* Sin mapa: el Comité revisa su área como cola de trabajo, no como
-          territorio. Todas las solicitudes del condominio comparten dirección. */}
-      <div className="flex flex-col md:h-[calc(100vh-4rem)] md:min-h-[520px]">
+          territorio. Todas las solicitudes del condominio comparten ubicación. */}
+      <div className="flex flex-col md:h-[calc(100vh-6rem)] md:min-h-[520px]">
         <div className="flex-1 overflow-y-auto border-t border-gray-200 bg-gray-50">
           <div className="border-b border-gray-200 p-3">
             <div className="flex items-center justify-between gap-2">
@@ -112,7 +111,7 @@ export default function PanelComitePage() {
                 type="text"
                 value={filtroTexto}
                 onChange={(e) => setFiltroTexto(e.target.value)}
-                placeholder="Buscar por ticket, dirección, categoría..."
+                placeholder="Buscar por folio, lugar o categoría"
                 className="w-full rounded-lg border border-gray-300 py-1.5 pl-8 pr-2 text-xs"
               />
             </div>
@@ -182,7 +181,6 @@ export default function PanelComitePage() {
           onCerrar={() => setMostrarEquipo(false)}
         />
      )}
-    </div>
     </LayoutPanel>
-  )
+ )
 }

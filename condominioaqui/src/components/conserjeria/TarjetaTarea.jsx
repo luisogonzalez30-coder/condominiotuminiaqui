@@ -1,6 +1,7 @@
 import { MapPin } from 'lucide-react'
 import BadgeEstado from '../common/BadgeEstado'
 import { etiquetaCategoria } from '../../utils/categorias'
+import { lugarDeSolicitud } from '../../utils/unidades'
 
 export default function TarjetaTarea({ solicitud, onClick }) {
   return (
@@ -14,7 +15,7 @@ export default function TarjetaTarea({ solicitud, onClick }) {
       </div>
       <div className="mt-2 flex items-center gap-1.5 text-sm text-gray-500">
         <MapPin size={14} />
-        <span className="truncate">{solicitud.direccion_texto || 'Sin dirección de referencia'}</span>
+        <span className="truncate">{lugarDeSolicitud(solicitud)}</span>
       </div>
     </button>
  )

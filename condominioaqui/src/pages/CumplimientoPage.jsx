@@ -3,13 +3,13 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCondominio } from '../hooks/useCondominio'
 import { registrarMantencion, suscribirMantenciones } from '../services/mantencionesService'
-import { formatearDia, planMantenciones, resumenCumplimiento } from '../utils/mantenciones'
+import { ESTADO_MANTENCION, formatearDia, planMantenciones, resumenCumplimiento } from '../utils/mantenciones'
 import Spinner from '../components/common/Spinner'
 import Modal from '../components/common/Modal'
-import LayoutPanel from '../components/panel/LayoutPanel'
 import ResumenCumplimiento from '../components/cumplimiento/ResumenCumplimiento'
 import TarjetaObligacion from '../components/cumplimiento/TarjetaObligacion'
 import ModalRegistroMantencion from '../components/cumplimiento/ModalRegistroMantencion'
+import LayoutPanel from '../components/layout/LayoutPanel'
 
 // Panel de Cumplimiento de la Ley 21.442 — el diferenciador de Edificia.
 //
@@ -93,10 +93,14 @@ export default function CumplimientoPage() {
   }
 
   return (
-    <LayoutPanel condominio={condominio} tituloDefecto="Cumplimiento Ley 21.442">
-    <div className="flex flex-col">
-
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
+    <LayoutPanel
+      condominio={condominio}
+      titulo="Ley 21.442"
+      subtitulo={`${resumen.porcentaje}% de las obligaciones al día · ${resumen.total} en el calendario`}
+      anchoMax="max-w-5xl"
+      alertas={{ cumplimiento: resumen[ESTADO_MANTENCION.VENCIDA] + resumen[ESTADO_MANTENCION.SIN_REGISTRO] }}
+    >
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-4 px-4 py-5 sm:px-6">
         <ResumenCumplimiento resumen={resumen} filtroActivo={filtro} onFiltrar={setFiltro} />
 
         {!puedeRegistrar && (
@@ -137,7 +141,7 @@ export default function CumplimientoPage() {
           <strong>Esta herramienta lleva el calendario que configura la administración y avisa antes del
           vencimiento; no constituye asesoría legal.</strong>
         </p>
-      </main>
+      </div>
 
       {enRegistro && (
         <ModalRegistroMantencion
@@ -175,7 +179,6 @@ export default function CumplimientoPage() {
           </ul>
         </Modal>
      )}
-    </div>
     </LayoutPanel>
-  )
+ )
 }

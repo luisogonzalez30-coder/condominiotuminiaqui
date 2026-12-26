@@ -29,7 +29,7 @@ export default function ConserjeriaPage() {
   if (noEncontrado) {
     return (
       <div className="flex min-h-screen items-center justify-center px-4 text-center text-gray-500">
-        Tu usuario no tiene un condominio válida asociada (condominio_id). Contacta al administrador.
+        Tu usuario no tiene un condominio asociado. Escríbenos para revisarlo.
       </div>
    )
   }

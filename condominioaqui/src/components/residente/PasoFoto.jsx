@@ -50,7 +50,7 @@ export default function PasoFoto({
       <div>
         <h2 className="text-lg font-semibold text-gray-900">3. Foto y tus datos</h2>
         <p className="text-sm text-gray-500">
-          Una foto ayuda a el equipo a dimensionar el problema antes de salir a terreno.
+          Una foto ayuda al equipo a dimensionar el problema antes de salir a terreno.
         </p>
       </div>
 

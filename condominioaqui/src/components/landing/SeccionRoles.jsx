@@ -2,31 +2,16 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check } from 'lucide-react'
 
-// Selector de rol de la landing. Cada rol muestra qué resuelve Edificia para esa persona,
-// con las capturas reales del panel (datos ficticios; se regeneran con
-// `npm run capturas:landing`) o, para el residente, la maqueta de WhatsApp.
+// Selector de rol de la landing. Cada rol muestra qué resuelve Edificia para esa persona; el
+// residente además ve la maqueta de WhatsApp. Las capturas del panel se sacaron el 26-dic-2026
+// porque mostraban el menú anterior: volver a ponerlas solo después de regenerarlas con
+// `npm run capturas:landing`.
 //
 // Lo que se afirma acá sale del código y de firestore.rules:
-//   - Administrador: lee y escribe cobros y obligaciones; ve "Atención hoy" y los reportes.
+//   - Administrador: lee y escribe cobros y obligaciones; ve "Para hoy" en Inicio y los reportes.
 //   - Comité: en gastos comunes y Ley 21.442 SOLO LEE (fiscaliza a la administración);
 //     el jefe de área además atiende las solicitudes de su área.
 //   - Residente: reporta y consulta sin cuenta; el bot avisa y responde "mis reportes".
-// La captura del Comité es la misma pantalla del panel: el Comité ve esas pantallas pero sin
-// los botones de edición. Por eso lleva una nota al pie.
-
-function Captura({ archivo, ancho, alto, alt, className = '' }) {
-  return (
-    <img
-      src={`/capturas/${archivo}.webp`}
-      width={ancho}
-      height={alto}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      className={`h-auto w-full rounded-xl border border-gray-200 shadow-md ${className}`}
-    />
-  )
-}
 
 const ROLES = [
   {
@@ -61,42 +46,6 @@ const ROLES = [
   },
 ]
 
-function VistaPrevia({ rol, maquetaResidente }) {
-  if (rol === 'administrador') {
-    return (
-      <div className="grid items-end gap-4 md:grid-cols-[1fr_12rem]">
-        <Captura archivo="panel" ancho={1400} alto={875} alt="Panel de administración de Edificia con los pendientes del día" />
-        <Captura
-          archivo="panel-movil"
-          ancho={500}
-          alto={1082}
-          alt="El panel de Edificia en el celular"
-          className="mx-auto max-w-[12rem]"
-        />
-      </div>
-    )
-  }
-  if (rol === 'comite') {
-    return (
-      <div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Captura archivo="ley" ancho={1400} alto={875} alt="Cumplimiento de la Ley 21.442 con obligaciones vencidas y al día" />
-          <Captura
-            archivo="gastos"
-            ancho={1400}
-            alto={875}
-            alt="Gastos comunes del mes con cobros pagados, pendientes y comprobantes por revisar"
-          />
-        </div>
-        <p className="mt-2 text-center text-xs text-gray-500">
-          Las mismas pantallas que ve el administrador; el Comité las consulta sin botones de edición.
-        </p>
-      </div>
-    )
-  }
-  return maquetaResidente
-}
-
 export default function SeccionRoles({ maquetaResidente }) {
   const [activo, setActivo] = useState(ROLES[0].id)
   const refs = useRef({})
@@ -119,7 +68,7 @@ export default function SeccionRoles({ maquetaResidente }) {
 
   return (
     <section aria-label="Qué resuelve para cada rol" className="mx-auto max-w-5xl px-5 pb-12">
-      <h2 className="text-center text-2xl font-bold">Así se ve por dentro</h2>
+      <h2 className="text-center text-2xl font-bold">Qué resuelve para cada persona</h2>
       <p className="mx-auto mt-2 max-w-xl text-center text-sm text-gray-600">
         Cada persona del edificio ve solo lo que le sirve. Elige un rol.
       </p>
@@ -156,7 +105,7 @@ export default function SeccionRoles({ maquetaResidente }) {
         id={`panel-${rol.id}`}
         aria-labelledby={`tab-${rol.id}`}
         tabIndex={0}
-        className="mt-6 grid items-start gap-6 lg:grid-cols-[2fr_3fr]"
+        className={`mx-auto mt-6 grid items-start gap-6 ${rol.id === 'residente' ? 'max-w-3xl md:grid-cols-[1fr_auto]' : 'max-w-2xl'}`}
       >
         <div>
           <h3 className="text-lg font-semibold">{rol.titulo}</h3>
@@ -177,10 +126,16 @@ export default function SeccionRoles({ maquetaResidente }) {
             </Link>
           )}
         </div>
-        <VistaPrevia rol={rol.id} maquetaResidente={maquetaResidente} />
+        {rol.id === 'residente' && (
+          <div className="flex justify-center">
+            {maquetaResidente}
+          </div>
+        )}
       </div>
 
-      <p className="mt-6 text-center text-xs text-gray-500">Capturas con datos ficticios de un edificio de ejemplo.</p>
+      {rol.id === 'residente' && (
+        <p className="mt-6 text-center text-xs text-gray-500">Ilustración con datos ficticios.</p>
+      )}
     </section>
   )
 }

@@ -23,7 +23,7 @@ export function suscribirTrabajadores(callback, condominioId, area) {
   })
 }
 
-// Todos los trabajadores de el condominio, sin acotar por área —
+// Todos los trabajadores del condominio, sin acotar por área —
 // usado por MetricasPorArea.jsx para mostrar headcount/asistencia por
 // tarjeta sin abrir 7 suscripciones separadas (se agrupa en memoria).
 export function suscribirTrabajadoresCondominio(callback, condominioId) {

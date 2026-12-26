@@ -111,6 +111,9 @@ async function principal() {
       await pagina.fill('input[type=email]', 'admin@demo.cl')
       await pagina.fill('input[type=password]', 'demo1234')
       await pagina.click('button[type=submit]')
+      // El administrador entra al Inicio; las solicitudes se ven en Reportes.
+      await pagina.waitForURL('**/panel/inicio', { timeout: 15000 })
+      await pagina.getByRole('link', { name: 'Reportes' }).first().click()
       await pagina.waitForURL('**/panel/administracion', { timeout: 15000 })
       await pagina.getByRole('heading', { name: 'Torres del Sol' }).waitFor({ timeout: 15000 })
       await pagina.getByText('Referencia ALFA').waitFor({ timeout: 15000 })

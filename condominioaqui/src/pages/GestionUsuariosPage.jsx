@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle, CheckCircle2, Trash2, UserPlus } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
-import { useCondominio } from '../hooks/useCondominio'
-import LayoutPanel from '../components/panel/LayoutPanel'
 import { crearUsuario, eliminarUsuario, suscribirUsuarios } from '../services/usuariosService'
 import { useAccionUnica } from '../hooks/useAccionUnica'
 import { AREAS } from '../utils/areas'
 import Boton from '../components/common/Boton'
 import Spinner from '../components/common/Spinner'
+import { useCondominio } from '../hooks/useCondominio'
+import LayoutPanel from '../components/layout/LayoutPanel'
 
 const MENSAJES_ERROR = {
   'auth/email-already-in-use': 'Ya existe una cuenta con ese correo.',
@@ -74,7 +74,7 @@ export default function GestionUsuariosPage() {
   })
 
   async function manejarEliminar(usuario) {
-    if (!window.confirm(`¿Quitar el acceso de ${usuario.nombre || usuario.correo}? Podrá seguir existiendo como cuenta de correo, pero ya no podrá entrar al Dashboard.`)) {
+    if (!window.confirm(`¿Quitar el acceso de ${usuario.nombre || usuario.correo}? Podrá seguir existiendo como cuenta de correo, pero ya no podrá entrar al panel.`)) {
       return
     }
     setEliminandoUid(usuario.uid)
@@ -89,11 +89,15 @@ export default function GestionUsuariosPage() {
   }
 
   return (
-    <LayoutPanel condominio={condominio} tituloDefecto="Gestión de usuarios">
+    <LayoutPanel
+      condominio={condominio}
+      titulo="Usuarios"
+      subtitulo="Cuentas del Comité y del personal de tu condominio"
+      anchoMax="max-w-2xl"
+    >
     <div className="mx-auto max-w-2xl px-4 py-6">
-      <h2 className="text-xl font-bold text-gray-900">Gestión de usuarios</h2>
-      <p className="mt-1 text-sm text-gray-500">
-        Crea cuentas para el Comité y el personal de terreno de tu condominio. Para crear otro Administrador, contacta soporte.
+      <p className="text-sm text-gray-500">
+        Crea cuentas para el Comité y el personal de terreno de tu condominio. Para crear otro Administrador, escríbenos.
       </p>
 
       <form onSubmit={manejarSubmit} className="mt-6 rounded-2xl border border-gray-200 p-5">
@@ -224,5 +228,5 @@ export default function GestionUsuariosPage() {
      )}
     </div>
     </LayoutPanel>
-  )
+ )
 }

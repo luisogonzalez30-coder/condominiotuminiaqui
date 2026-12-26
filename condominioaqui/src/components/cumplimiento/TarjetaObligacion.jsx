@@ -13,7 +13,8 @@ const COLOR_TEXTO_VENCIMIENTO = {
   [ESTADO_MANTENCION.AL_DIA]: 'text-tinta-suave',
 }
 
-export default function TarjetaObligacion({ item, onRegistrar, onVerHistorial, puedeRegistrar }) {
+// `demo`: en la demo "Ver por dentro" los respaldos son ficticios, así que no se ofrece abrirlos.
+export default function TarjetaObligacion({ item, onRegistrar, onVerHistorial, puedeRegistrar, demo = false }) {
   const sinPapel = item.ultima_fecha && !item.documento_url
 
   return (
@@ -78,7 +79,7 @@ export default function TarjetaObligacion({ item, onRegistrar, onVerHistorial, p
           </button>
        )}
 
-        {item.documento_url && (
+        {item.documento_url && !demo && (
           <a
             href={item.documento_url}
             target="_blank"
