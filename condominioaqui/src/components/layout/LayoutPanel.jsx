@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import {
   BookOpen,
+  CalendarDays,
   ClipboardList,
   ConciergeBell,
   ExternalLink,
@@ -40,6 +41,13 @@ function seccionesPara(rol) {
       { to: '/panel/area', texto: 'Reportes', icono: ClipboardList },
       { to: '/panel/gastos-comunes', texto: 'Gastos comunes', icono: Wallet },
       { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
+      { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
+    ]
+  }
+  if (rol === 'CONSERJERIA') {
+    return [
+      { to: '/conserjeria', texto: 'Conserjería', icono: ConciergeBell },
+      { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
     ]
   }
   return [
@@ -47,6 +55,7 @@ function seccionesPara(rol) {
     { to: '/panel/administracion', texto: 'Reportes', icono: ClipboardList, alerta: 'reportes' },
     { to: '/panel/gastos-comunes', texto: 'Gastos comunes', icono: Wallet, alerta: 'gastos' },
     { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
+    { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
     { to: '/panel/reglamento', texto: 'Reglamento', icono: BookOpen },
     { to: '/panel/usuarios', texto: 'Usuarios', icono: Users },
   ]

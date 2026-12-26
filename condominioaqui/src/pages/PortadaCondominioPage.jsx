@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom'
-import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff, Wallet, BookOpen } from 'lucide-react'
+import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff, Wallet, BookOpen, CalendarDays } from 'lucide-react'
 import { useCondominio } from '../hooks/useCondominio'
 import Spinner from '../components/common/Spinner'
 
@@ -61,6 +61,12 @@ export default function PortadaCondominioPage() {
       icono: Wallet,
       titulo: 'Mi estado de cuenta',
       descripcion: 'Revisa tus gastos comunes, paga y sube tu comprobante con el código de tu unidad.',
+    },
+    {
+      to: `/${condominioSlug}/reservas`,
+      icono: CalendarDays,
+      titulo: 'Reservar quincho o sala',
+      descripcion: 'Mira qué horarios están libres y reserva con el código de tu unidad.',
     },
     {
       to: `/${condominioSlug}/reglamento`,

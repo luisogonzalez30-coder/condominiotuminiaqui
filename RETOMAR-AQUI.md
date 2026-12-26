@@ -125,6 +125,27 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 26-dic-2026 (3): Edificia fase 2, parte 1 — reservas de espacios comunes (rama `claude/reservas`)
+
+- **Residente** (`/:edificio/reservas`, enlace en la portada del edificio): entra con el mismo código de unidad del
+  estado de cuenta (si lo recordó, entra directo; `utils/codigoGuardado.js` lo comparten ambas pantallas), elige
+  espacio, día y turno, y ve "Mis reservas" con las cancelaciones de la administración y su motivo.
+- **Panel** (`/panel/reservas`): Administración configura espacios (nombre, turnos "12:00-16:00, 18:00-23:00",
+  días de anticipación 1-90, máximo de reservas vigentes por unidad 1-10, pausar) y cancela con motivo.
+  Comité y Conserjería solo miran; la conserjería tiene enlace "Reservas" en su pantalla.
+- **Servidor** (`bot/src/reservas.js`, `api/reservas`): disponibilidad, crear (transacción: dos vecinos no toman el
+  mismo turno), mis reservas y cancelar. Id determinístico `{edificio}__{espacio}__{fecha}__{turno}`. La reserva
+  guarda la huella del código (sha256), nunca el código. Límites: 120 llamadas/hora por IP y 10 reservas/día por unidad.
+- **Reglas:** `espacios_reservables` lectura pública, escritura solo Administración con forma validada; `reservas`
+  la lee el personal del edificio, la Administración solo puede pasarla a Cancelada con motivo, nadie crea ni borra
+  desde el navegador. Consultas sin índice compuesto (igualdad + `in` por mes).
+- **Portada y demo:** tarjeta "Reservas sin planilla" (+ "Conserjería al día", grilla de 4 columnas), fila nueva en la
+  comparación y paso "El quincho se reserva solo" en "Ver por dentro".
+- Verificado: eslint, `vite build`, `probar:logica` 142/142, `probar:bot` 193/193, `probar:reglas` 176/176 (emulador).
+  No probado en un navegador: aquí no hay Chromium para Playwright.
+- **Para que funcione en producción:** el bot de Vercel se despliega con el código nuevo y `VITE_URL_BOT` ya apunta a él;
+  las reglas nuevas se publican con el workflow "Publicar reglas" al fusionar. Nada nuevo que configurar.
+
 ### 25-dic-2026: Edificia fase 1 — panel con menú, Inicio, demo completa y portada nueva (rama `claude/edificia-fase1`)
 
 - **WhatsApp de ventas fijo en el código** (`condominioaqui/src/utils/contacto.js`, +56 9 8654 1306, elegido por el
