@@ -1,0 +1,82 @@
+# Da de alta un condominio de Edificia y su primer Administrador, sin tener
+# serviceAccountKey.json en un computador. Solo manual (workflow_dispatch).
+#
+# Por defecto SIMULA: no escribe nada. Marcar "aplicar" para escribir de verdad.
+# No fija ninguna contraseña: el script imprime un enlace de un solo uso (vence en 1 hora)
+# para que el administrador elija la suya. Ese enlace queda en el log de esta ejecución:
+# visible para quien tenga acceso al repositorio; úsalo y no lo compartas por canales públicos.
+name: Alta de condominio (Edificia)
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 'Slug del condominio (ej. los-alerces)'
+        required: true
+      nombre:
+        description: 'Nombre del condominio'
+        required: true
+      torres:
+        description: 'Torres: "Torre A:12x4,Torre B:12x4" (pisos x unidades por piso)'
+        required: true
+      admin_correo:
+        description: 'Correo del Administrador'
+        required: true
+      admin_nombre:
+        description: 'Nombre del Administrador'
+        required: true
+      aplicar:
+        description: 'Escribir de verdad (si no, solo simula)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: alta-condominio-edificia
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  alta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: condominioaqui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: condominioaqui/package-lock.json
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Credencial de servicio
+        env:
+          CUENTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI }}
+        run: |
+          if [ -z "$CUENTA" ]; then echo "::error::Falta el secreto FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI"; exit 1; fi
+          printf '%s' "$CUENTA" > serviceAccountKey.json
+
+      # Las entradas pasan por variables de entorno, nunca interpoladas en el script.
+      - name: Alta
+        env:
+          ID: ${{ inputs.id }}
+          NOMBRE: ${{ inputs.nombre }}
+          TORRES: ${{ inputs.torres }}
+          ADMIN_CORREO: ${{ inputs.admin_correo }}
+          ADMIN_NOMBRE: ${{ inputs.admin_nombre }}
+          APLICAR: ${{ inputs.aplicar }}
+        run: |
+          args=(--id "$ID" --nombre "$NOMBRE" --torres "$TORRES" --admin-correo "$ADMIN_CORREO" --admin-nombre "$ADMIN_NOMBRE")
+          if [ "$APLICAR" = "true" ]; then args+=(--aplicar); fi
+          node scripts/crear-condominio.mjs "${args[@]}"
+
+      - name: Borrar credencial
+        if: always()
+        run: rm -f serviceAccountKey.json
