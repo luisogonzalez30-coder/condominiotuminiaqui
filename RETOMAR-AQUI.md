@@ -125,6 +125,15 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 26-dic-2026: workflow para publicar `firestore.rules`
+
+- Nuevo `.github/workflows/publicar-reglas-condominioaqui.yml`: al fusionar a `main` un cambio en
+  `condominioaqui/firestore.rules` o `firestore.indexes.json` corre `probar:reglas` y publica.
+  También manual (`workflow_dispatch`). Antes las reglas no las publicaba nadie automáticamente.
+- **Pendiente del usuario:** la cuenta de servicio de `FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI`
+  necesita el rol "Firebase Rules Admin" (el de Hosting solo no alcanza). Sin él falla con 403.
+- No probado en GitHub Actions: solo validé la sintaxis YAML.
+
 ### 25-dic-2026 (5): landing con pestañas por rol, tramos de precio y acceso "Soy residente"
 
 - **Pestañas Administrador / Comité / Residente** (`components/landing/SeccionRoles.jsx`), con
