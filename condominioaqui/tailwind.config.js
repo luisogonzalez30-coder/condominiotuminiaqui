@@ -50,6 +50,13 @@ export default {
         flotante: '0 4px 16px rgb(24 24 27 / 0.12), 0 1px 4px rgb(24 24 27 / 0.08)',
         barra: '0 -1px 3px rgb(24 24 27 / 0.05)',
       },
+      keyframes: {
+        parpadeo: { '0%, 100%': { opacity: '1' }, '50%': { opacity: '0.2' } },
+      },
+      animation: {
+        // Los dos puntos del reloj; se apaga con prefers-reduced-motion (ver index.css).
+        parpadeo: 'parpadeo 1s ease-in-out infinite',
+      },
       spacing: {
         // Zona segura del iPhone (barra de gestos). Sin esto la barra inferior
         // queda tapada por el indicador del sistema.

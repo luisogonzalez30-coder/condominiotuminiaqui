@@ -1,0 +1,62 @@
+# Fija la dirección y la comuna de un condominio existente de Edificia (se ven en el encabezado
+# del panel; la comuna da el clima). Solo manual. Por defecto SIMULA; marcar "aplicar" escribe.
+name: Ubicación del condominio (Edificia)
+
+on:
+  workflow_dispatch:
+    inputs:
+      id:
+        description: 'Slug del condominio (ej. edificia-demo)'
+        required: true
+      direccion:
+        description: 'Dirección (ej. Av. Providencia 1234)'
+        required: true
+      comuna:
+        description: 'Comuna (ej. Providencia)'
+        required: true
+      aplicar:
+        description: 'Escribir de verdad (si no, solo simula)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: ubicacion-condominio-edificia
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ubicacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: condominioaqui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: condominioaqui/package-lock.json
+      - run: npm ci
+      - name: Credencial de servicio
+        env:
+          CUENTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI }}
+        run: |
+          if [ -z "$CUENTA" ]; then echo "::error::Falta el secreto FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI"; exit 1; fi
+          printf '%s' "$CUENTA" > serviceAccountKey.json
+      - name: Actualizar ubicación
+        env:
+          ID: ${{ inputs.id }}
+          DIRECCION: ${{ inputs.direccion }}
+          COMUNA: ${{ inputs.comuna }}
+          APLICAR: ${{ inputs.aplicar }}
+        run: |
+          args=(--id "$ID" --direccion "$DIRECCION" --comuna "$COMUNA")
+          if [ "$APLICAR" = "true" ]; then args+=(--aplicar); fi
+          node scripts/actualizar-ubicacion.mjs "${args[@]}"
+      - name: Borrar credencial
+        if: always()
+        run: rm -f serviceAccountKey.json
