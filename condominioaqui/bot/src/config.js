@@ -9,6 +9,8 @@ const REQUERIDAS = {
   envio: ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'],
   // El webhook de Meta.
   webhook: ['WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'],
+  // El pago en línea con Mercado Pago. Sin estas tres, /api/pagos responde 503.
+  pagos: ['MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'URL_BOT'],
 }
 
 const numero = (valor, porDefecto) => {
@@ -43,6 +45,11 @@ function leerConfig(env = process.env) {
     // El valor por defecto NO es 0: un tope olvidado es un gasto sin techo. 0 = sin tope.
     iaTopeUsd: tope > 0 ? tope : 0,
     iaMaxTurnos: numero(env.IA_MAX_TURNOS, 6),
+    mpAccessToken: env.MP_ACCESS_TOKEN,
+    mpWebhookSecret: env.MP_WEBHOOK_SECRET,
+    mpApiBase: env.MP_API_BASE || 'https://api.mercadopago.com',
+    // La URL pública de este mismo bot en Vercel (sin barra final): Mercado Pago avisa ahí.
+    urlBot: env.URL_BOT,
     origenesExtra: String(env.ORIGENES_EXTRA || '').split(',').map((o) => o.trim()).filter(Boolean),
   }
 }

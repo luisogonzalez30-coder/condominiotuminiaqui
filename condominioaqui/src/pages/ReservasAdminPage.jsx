@@ -146,7 +146,7 @@ function Proximas({ grupos, hoy, puedeCancelar, hayEspacios, irAEspacios }) {
     <div className="flex flex-col gap-4">
       {grupos.map(({ fecha, reservas }) => (
         <section key={fecha} className="tarjeta p-0">
-          <h3 className="border-b border-borde px-5 py-3 text-sm font-semibold capitalize text-tinta-fuerte">
+          <h3 className="border-b border-borde px-5 py-3 text-sm font-semibold first-letter:uppercase text-tinta-fuerte">
             {fecha === hoy ? 'Hoy · ' : ''}{fechaLarga(fecha)}
           </h3>
           <ul className="divide-y divide-borde">

@@ -410,6 +410,20 @@ describe('Gastos comunes: el administrador', () => {
     )
   })
 
+  test('el pago en línea lo escribe solo el servidor: el administrador no lo inventa, pero puede editar el cobro que lo trae', async () => {
+    const pago = { proveedor: 'mercadopago', pago_id: '555' }
+    await assertFails(updateDoc(refCobro(como('admin'), A, '2026-11'), { estado: 'Pagado', pagado_el: '2026-11-12', pago_en_linea: pago, ...auditoria() }))
+    await entorno.withSecurityRulesDisabled((ctx) =>
+      updateDoc(refCobro(ctx.firestore(), A, '2026-11'), { estado: 'Pagado', pagado_el: '2026-11-12', pago_en_linea: pago }))
+    await assertSucceeds(updateDoc(refCobro(como('admin'), A, '2026-11'), { instrucciones_pago: 'Transferencia', ...auditoria() }))
+    await assertFails(updateDoc(refCobro(como('admin'), A, '2026-11'), { pago_en_linea: { proveedor: 'otro', pago_id: '1' }, ...auditoria() }))
+  })
+
+  test('nadie lee ni escribe los registros de pago de Mercado Pago desde el navegador', async () => {
+    await assertFails(getDoc(doc(como('admin'), 'pagos_mp/x')))
+    await assertFails(setDoc(doc(comoResidente(), 'pagos_mp/x'), { cobro_id: 'y' }))
+  })
+
   test('NO marca un cobro como pagado sin decir cuándo', async () => {
     await assertFails(updateDoc(refCobro(como('admin'), A, '2026-11'), { estado: 'Pagado', ...auditoria() }))
     await assertFails(updateDoc(refCobro(como('admin'), A, '2026-11'), { estado: 'Pagado', pagado_el: 'ayer', ...auditoria() }))

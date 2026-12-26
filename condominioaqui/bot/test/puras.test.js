@@ -177,7 +177,7 @@ describe('sin infraestructura de proceso permanente ni de plan de pago', () => {
   })
 
   it('hay un archivo api/ por cada endpoint y vercel.json los reescribe', () => {
-    assert.deepEqual(codigo('api').map((f) => path.basename(f)).sort(), ['barrido.js', 'condominios.js', 'ia.js', 'notificar.js', 'reservas.js', 'salud.js', 'webhook.js'])
+    assert.deepEqual(codigo('api').map((f) => path.basename(f)).sort(), ['barrido.js', 'condominios.js', 'ia.js', 'notificar.js', 'pagos.js', 'reservas.js', 'salud.js', 'webhook.js'])
     const v = JSON.parse(fs.readFileSync(path.join(raiz, 'vercel.json'), 'utf8'))
     assert.deepEqual(v.rewrites.map((r) => r.source).sort(), ['/ia/:ruta', '/salud', '/webhook'])
     assert.equal(v.crons[0].path, '/api/barrido')

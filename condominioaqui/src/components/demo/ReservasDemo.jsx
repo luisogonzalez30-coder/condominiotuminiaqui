@@ -80,7 +80,7 @@ export default function ReservasDemo({ hoy, reservas, fecha, onFecha, onReservar
 
       <section className="rounded-2xl border border-borde bg-white p-5 shadow-tarjeta">
         <p className="text-xs font-medium uppercase tracking-wide text-tinta-suave">La conserjería lo ve al instante</p>
-        <h3 className="mt-1 font-semibold capitalize text-tinta-fuerte">{fecha === hoy ? 'Hoy · ' : ''}{fechaLarga(fecha)}</h3>
+        <h3 className="mt-1 font-semibold first-letter:uppercase text-tinta-fuerte">{fecha === hoy ? 'Hoy · ' : ''}{fechaLarga(fecha)}</h3>
         {delDia.length === 0 ? (
           <p className="mt-3 text-sm text-tinta-suave">Sin reservas este día.</p>
         ) : (
