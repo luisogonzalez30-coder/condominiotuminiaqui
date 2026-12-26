@@ -125,6 +125,28 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 26-dic-2026 (7): alta de condominios por GitHub Actions, barra de contexto y acceso por correo
+
+- **Fusionados:** #53 (fase 1: menú, Inicio, demo completa, landing nueva), #61, #62, #69 y #70.
+- **Dar de alta un condominio sin `serviceAccountKey.json`:** Actions → **Alta de condominio (Edificia)**
+  (`alta-condominio-edificia.yml`, manual). Simula por defecto; "aplicar" escribe. No fija contraseña y **no
+  imprime ningún enlace**: Firebase manda al administrador el correo para elegir la suya (`scripts/lib/restablecimiento.mjs`,
+  `accounts:sendOobCode` con la clave web de `/__/firebase/init.json`). Puede caer en spam.
+- **Reenviar el acceso** a un condominio existente: la misma acción con "reenviar" (solo `id` y `admin_correo`).
+  Solo envía si ese correo es ADMINISTRADOR de ese condominio; no escribe en Firestore. Probado en real el 26-dic:
+  el correo llegó y el log no tiene el enlace.
+- **Condominio de demostración en producción:** `edificia-demo` ("Edificio Demo", Torre A 10x4), con la cuenta
+  de Luis como Administrador. Dirección ficticia "Av. Providencia 1234, Providencia": cambiarla con la acción
+  **Ubicación del condominio (Edificia)** (`ubicacion-condominio-edificia.yml`, o `npm run ubicacion`).
+- **Barra de contexto** en la cabecera del panel (`BarraContexto.jsx`): dirección, clima (Open-Meteo, por comuna,
+  caché 15 min) y reloj. Solo desde 1280 px de ancho. `direccion` y `comuna` son campos opcionales del condominio.
+- **No verificado:** el clima real en producción (el sandbox no llega a Open-Meteo; las pruebas lo simulan).
+  Revisar `edificia.web.app/panel/inicio` en pantalla ancha con Ctrl+F5; si no aparece, mirar CORS/CSP.
+- **Pendiente conocido:** `capturas:landing` sigue esperando `/panel/administracion` (ahora el Administrador
+  aterriza en `/panel/inicio`).
+- **Ruido a ignorar:** el check `desplegar` de `Desplegar sitio` (`desplegar.yml`, TuMuniAquí abandonado) está
+  rojo por secretos `VITE_FIREBASE_*` ausentes. El que importa es `Desplegar CondominioAquí`.
+
 ### 26-dic-2026 (6): Edificia fase 2, parte 4 — pago en línea con Mercado Pago, apagado (rama `claude/pago-mercadopago`)
 
 - Fusionados el 26-dic por pedido de Luis ("Fusiona"): PR #63, #64, #65 y #66. Despliegue y reglas en verde; las
@@ -246,7 +268,8 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **Pendiente del usuario:** la cuenta de servicio de `FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI`
   necesita el rol "Firebase Rules Admin" (el de Hosting solo no alcanza). Sin él falla con 403.
   (Ya lo tiene: la primera corrida publicó las reglas; ver la entrada de arriba.)
-- No probado en GitHub Actions: solo validé la sintaxis YAML.
+- Ya corrió en Actions (26-dic): las reglas se publican. Desde #61 usa `scripts/publicar-reglas.mjs`, sin llamar a
+  Service Usage. Hicieron falta los roles Firebase Rules Admin y Service Usage Viewer.
 
 ### 25-dic-2026 (5): landing con pestañas por rol, tramos de precio y acceso "Soy residente"
 
