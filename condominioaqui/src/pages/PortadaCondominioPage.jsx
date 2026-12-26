@@ -1,7 +1,8 @@
 import { useParams, Link } from 'react-router-dom'
-import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff, Wallet, BookOpen } from 'lucide-react'
+import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff, Wallet, BookOpen, CalendarDays } from 'lucide-react'
 import { useCondominio } from '../hooks/useCondominio'
 import Spinner from '../components/common/Spinner'
+import AvisosDestacados from '../components/residente/AvisosDestacados'
 
 // Portada de cada condominio ("/:condominioSlug"): a diferencia de LandingPage
 // (el hub neutro en "/", sin tenant), esta SÍ conoce el condominio por la URL,
@@ -63,6 +64,12 @@ export default function PortadaCondominioPage() {
       descripcion: 'Revisa tus gastos comunes, paga y sube tu comprobante con el código de tu unidad.',
     },
     {
+      to: `/${condominioSlug}/reservas`,
+      icono: CalendarDays,
+      titulo: 'Reservar quincho o sala',
+      descripcion: 'Mira qué horarios están libres y reserva con el código de tu unidad.',
+    },
+    {
       to: `/${condominioSlug}/reglamento`,
       icono: BookOpen,
       titulo: 'Reglamento y Ley 21.442',
@@ -91,6 +98,8 @@ export default function PortadaCondominioPage() {
         <h1 className="text-lg font-bold text-gray-900">Edificia</h1>
         <p className="max-w-sm text-sm text-gray-500">{condominio.nombre}</p>
       </div>
+
+      <AvisosDestacados condominioId={condominio.id} condominioSlug={condominioSlug} />
 
       <div className="flex w-full max-w-sm flex-col gap-3">
         {enlaces.map(({ to, icono: Icono, titulo, descripcion }) => (

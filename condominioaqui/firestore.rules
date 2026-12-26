@@ -670,6 +670,70 @@ service cloud.firestore {
     }
 
     // =====================================================================
+    // RESERVAS DE ESPACIOS COMUNES
+    // =====================================================================
+    //
+    // El administrador configura qué espacios se reservan y en qué bloques
+    // (condominios/{id}/espacios_reservables/{espacio}). Eso es de lectura pública:
+    // nombres y horarios, lo mismo que se pega en el ascensor.
+    //
+    // Las reservas (reservas/{condominio}__{espacio}__{fecha}__{bloque}) las crea y
+    // las cancela el RESIDENTE solo a través del servidor (api/reservas del bot):
+    // su llave es el código de la unidad, y una regla no puede comprobarlo sin
+    // guardarlo donde otros lo leen. Por eso aquí ningún cliente crea ni borra.
+    // La reserva guarda la huella del código, nunca el código.
+    //
+    //   ADMINISTRADOR  lee y cancela (con motivo, firmado y fechado por el servidor)
+    //   COMITE         lee
+    //   CONSERJERIA    lee: es quien entrega el quincho y necesita saber a quién
+
+    function espacioReservableValido(d) {
+      return d.keys().hasOnly([
+          'nombre', 'descripcion', 'bloques', 'dias_anticipacion', 'max_por_unidad', 'activo',
+          'actualizado_en', 'actualizado_por'
+        ]) &&
+        d.keys().hasAll([
+          'nombre', 'bloques', 'dias_anticipacion', 'max_por_unidad', 'activo', 'actualizado_en', 'actualizado_por'
+        ]) &&
+        d.nombre is string && d.nombre.size() > 0 && d.nombre.size() <= 60 &&
+        d.get('descripcion', '') is string && d.get('descripcion', '').size() <= 300 &&
+        // Las reglas no recorren listas: el servidor descarta los bloques mal formados al reservar.
+        d.bloques is list && d.bloques.size() > 0 && d.bloques.size() <= 12 &&
+        d.dias_anticipacion is int && d.dias_anticipacion >= 1 && d.dias_anticipacion <= 90 &&
+        d.max_por_unidad is int && d.max_por_unidad >= 1 && d.max_por_unidad <= 10 &&
+        d.activo is bool;
+    }
+
+    match /condominios/{condominioId}/espacios_reservables/{espacioId} {
+      allow read: if true;
+
+      allow create, update: if esAdministrador() && esDelMismoCondominio(condominioId) &&
+                              espacioId.matches('[a-z0-9]+(-[a-z0-9]+)*') && espacioId.size() <= 40 &&
+                              espacioReservableValido(request.resource.data) &&
+                              request.resource.data.actualizado_por == request.auth.uid &&
+                              request.resource.data.actualizado_en == request.time;
+
+      allow delete: if esAdministrador() && esDelMismoCondominio(condominioId);
+    }
+
+    match /reservas/{reservaId} {
+      allow get, list: if esDelMismoCondominio(resource.data.condominio_id);
+
+      allow update: if esAdministrador() && esDelMismoCondominio(resource.data.condominio_id) &&
+                      resource.data.estado == 'Confirmada' &&
+                      request.resource.data.estado == 'Cancelada' &&
+                      request.resource.data.diff(resource.data).affectedKeys()
+                        .hasOnly(['estado', 'cancelada_en', 'cancelada_por', 'motivo_cancelacion']) &&
+                      request.resource.data.cancelada_en == request.time &&
+                      request.resource.data.cancelada_por == request.auth.uid &&
+                      request.resource.data.motivo_cancelacion is string &&
+                      request.resource.data.motivo_cancelacion.size() > 0 &&
+                      request.resource.data.motivo_cancelacion.size() <= 300;
+
+      allow create, delete: if false;
+    }
+
+    // =====================================================================
     // REGLAMENTO DE COPROPIEDAD (condominios/{id}/documentos/reglamento)
     // =====================================================================
     //
@@ -725,6 +789,51 @@ service cloud.firestore {
 
       allow delete: if docId == 'reglamento' &&
                       esAdministrador() && esDelMismoCondominio(condominioId);
+    }
+
+    // =====================================================================
+    // COMUNICADOS DE LA ADMINISTRACIÓN (condominios/{id}/comunicados/{comunicado})
+    // =====================================================================
+    //
+    // El diario mural del edificio: corte de agua, fumigación, asamblea. Lo publicado lo
+    // lee cualquiera con el enlace del edificio (el residente no tiene cuenta), igual que
+    // el reglamento público. Un borrador solo lo ve el personal.
+    //
+    // Una consulta del residente DEBE filtrar por publicado == true: las reglas no filtran
+    // resultados, rechazan la consulta entera si podría traer un borrador.
+    //
+    //   ADMINISTRADOR  escribe y borra
+    //   COMITE, CONSERJERIA  leen (borradores incluidos)
+
+    function comunicadoValido(d) {
+      return d.keys().hasOnly([
+          'titulo', 'texto', 'importancia', 'publicado', 'creado_en', 'actualizado_en', 'actualizado_por'
+        ]) &&
+        d.keys().hasAll([
+          'titulo', 'texto', 'importancia', 'publicado', 'creado_en', 'actualizado_en', 'actualizado_por'
+        ]) &&
+        d.titulo is string && d.titulo.size() > 0 && d.titulo.size() <= 120 &&
+        d.texto is string && d.texto.size() > 0 && d.texto.size() <= 4000 &&
+        d.importancia in ['normal', 'urgente'] &&
+        d.publicado is bool &&
+        d.actualizado_en == request.time &&
+        d.actualizado_por == request.auth.uid;
+    }
+
+    match /condominios/{condominioId}/comunicados/{comunicadoId} {
+      allow get, list: if esDelMismoCondominio(condominioId) ||
+                         (resource != null && resource.data.publicado == true);
+
+      allow create: if esAdministrador() && esDelMismoCondominio(condominioId) &&
+                      comunicadoValido(request.resource.data) &&
+                      request.resource.data.creado_en == request.time;
+
+      // La fecha de creación no se reescribe: es la que ven los vecinos.
+      allow update: if esAdministrador() && esDelMismoCondominio(condominioId) &&
+                      comunicadoValido(request.resource.data) &&
+                      request.resource.data.creado_en == resource.data.creado_en;
+
+      allow delete: if esAdministrador() && esDelMismoCondominio(condominioId);
     }
 
     // =====================================================================
