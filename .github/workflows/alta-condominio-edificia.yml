@@ -2,9 +2,12 @@
 # serviceAccountKey.json en un computador. Solo manual (workflow_dispatch).
 #
 # Por defecto SIMULA: no escribe nada. Marcar "aplicar" para escribir de verdad.
-# No fija ninguna contraseña: el script imprime un enlace de un solo uso (vence en 1 hora)
-# para que el administrador elija la suya. Ese enlace queda en el log de esta ejecución:
-# visible para quien tenga acceso al repositorio; úsalo y no lo compartas por canales públicos.
+# No fija ninguna contraseña y NO imprime ningún enlace: Firebase le manda al administrador un
+# correo para que elija la suya (revisar también spam). El log no contiene nada que sirva para
+# tomar la cuenta.
+#
+# "reenviar": para un condominio que ya existe (correo perdido o enlace vencido). Solo necesita
+# id y admin_correo, y solo envía si ese correo es Administrador de ese condominio.
 name: Alta de condominio (Edificia)
 
 on:
@@ -14,17 +17,24 @@ on:
         description: 'Slug del condominio (ej. los-alerces)'
         required: true
       nombre:
-        description: 'Nombre del condominio'
-        required: true
+        description: 'Nombre del condominio (no hace falta al reenviar)'
+        required: false
+        default: ''
       torres:
-        description: 'Torres: "Torre A:12x4,Torre B:12x4" (pisos x unidades por piso)'
-        required: true
+        description: 'Torres: "Torre A:12x4,Torre B:12x4" (pisos x unidades por piso) (no hace falta al reenviar)'
+        required: false
+        default: ''
       admin_correo:
         description: 'Correo del Administrador'
         required: true
       admin_nombre:
-        description: 'Nombre del Administrador'
-        required: true
+        description: 'Nombre del Administrador (no hace falta al reenviar)'
+        required: false
+        default: ''
+      reenviar:
+        description: 'Solo reenviar el correo de acceso a un condominio existente'
+        type: boolean
+        default: false
       aplicar:
         description: 'Escribir de verdad (si no, solo simula)'
         type: boolean
@@ -72,8 +82,13 @@ jobs:
           ADMIN_CORREO: ${{ inputs.admin_correo }}
           ADMIN_NOMBRE: ${{ inputs.admin_nombre }}
           APLICAR: ${{ inputs.aplicar }}
+          REENVIAR: ${{ inputs.reenviar }}
         run: |
-          args=(--id "$ID" --nombre "$NOMBRE" --torres "$TORRES" --admin-correo "$ADMIN_CORREO" --admin-nombre "$ADMIN_NOMBRE")
+          if [ "$REENVIAR" = "true" ]; then
+            args=(--id "$ID" --admin-correo "$ADMIN_CORREO" --reenviar-correo)
+          else
+            args=(--id "$ID" --nombre "$NOMBRE" --torres "$TORRES" --admin-correo "$ADMIN_CORREO" --admin-nombre "$ADMIN_NOMBRE")
+          fi
           if [ "$APLICAR" = "true" ]; then args+=(--aplicar); fi
           node scripts/crear-condominio.mjs "${args[@]}"
 

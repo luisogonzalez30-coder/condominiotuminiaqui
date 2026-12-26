@@ -16,18 +16,26 @@
 //   --instalaciones ascensores,gas,piscina,electrogeno
 //   --equipos "Conserjería turno día,Maestro de mantención"
 //   --color "#0f766e"
+//   --direccion "Av. Providencia 1234" --comuna Providencia   (se muestran en el panel; la comuna da el clima)
 //
 // Contraseña: el script NO fija ninguna. Crea la cuenta con una clave aleatoria
-// que nadie conoce y entrega un ENLACE para que el administrador elija la suya.
-// Así no hay contraseñas iniciales circulando por correo o WhatsApp.
+// que nadie conoce y hace que Firebase le MANDE POR CORREO al administrador el enlace para elegir
+// la suya (revisar también spam). El enlace nunca se imprime: los logs de GitHub Actions los ve
+// cualquiera con acceso al repositorio. Así no hay contraseñas iniciales circulando.
 // Si el correo ya tiene cuenta en Auth, se reutiliza (y se avisa).
+//
+// Reenviar el acceso a un condominio que ya existe (enlace vencido, correo perdido):
+//   npm run alta -- --id los-alerces --admin-correo admin@losalerces.cl --reenviar-correo --aplicar
+// Solo envía si ese correo es ADMINISTRADOR de ese condominio. No escribe nada en Firestore.
 
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import admin from 'firebase-admin'
+import { enviarCorreoRestablecimiento } from './lib/restablecimiento.mjs'
 
 const EMULADOR = process.argv.includes('--emulador')
 const APLICAR = process.argv.includes('--aplicar') || EMULADOR
+const REENVIAR = process.argv.includes('--reenviar-correo')
 
 function arg(nombre) {
   const i = process.argv.indexOf(`--${nombre}`)
@@ -49,8 +57,10 @@ const nombre = arg('nombre')
 const correoAdmin = arg('admin-correo')?.toLowerCase()
 const nombreAdmin = arg('admin-nombre')
 
-if (!id || !nombre || !correoAdmin || !nombreAdmin) {
-  salir('Faltan datos. Obligatorios: --id, --nombre, --admin-correo, --admin-nombre (ver el encabezado del script).')
+if (REENVIAR ? (!id || !correoAdmin) : (!id || !nombre || !correoAdmin || !nombreAdmin)) {
+  salir(REENVIAR
+    ? 'Faltan datos. Con --reenviar-correo: --id y --admin-correo.'
+    : 'Faltan datos. Obligatorios: --id, --nombre, --admin-correo, --admin-nombre (ver el encabezado del script).')
 }
 if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(id) || id.length < 3 || id.length > 40) {
   salir('--id debe ser un slug en minúsculas, números y guiones (3–40), p. ej. "los-alerces".')
@@ -64,15 +74,19 @@ const torres = lista(arg('torres')).map((t) => {
   if (!m) salir(`Torre mal escrita: "${t}". Formato: "Torre A:12x4" (pisos x unidades por piso).`)
   return { nombre: m[1].trim(), pisos: Number(m[2]), unidades_por_piso: Number(m[3]) }
 })
-if (torres.length === 0) salir('Falta --torres. Ejemplo: --torres "Torre A:12x4,Torre B:12x4"')
+if (!REENVIAR && torres.length === 0) salir('Falta --torres. Ejemplo: --torres "Torre A:12x4,Torre B:12x4"')
 
 const espacios = lista(arg('espacios'))
 const instalaciones = lista(arg('instalaciones'))
+const direccion = (arg('direccion') || '').trim()
+const comuna = (arg('comuna') || '').trim()
 const color = arg('color') || '#0f766e'
 if (!/^#[0-9a-fA-F]{6}$/.test(color)) salir('--color debe ser hex de 6 dígitos, p. ej. "#0f766e".')
 
 const CONFIGURACION = {
   nombre,
+  ...(direccion ? { direccion } : {}),
+  ...(comuna ? { comuna } : {}),
   color_primario: color,
   color_primario_oscuro: color,
   torres,
@@ -91,12 +105,17 @@ const CONFIGURACION = {
 }
 
 console.log(APLICAR ? '=== APLICANDO ===' : '=== SIMULACIÓN (usa --aplicar para escribir) ===')
-console.log(`Condominio : ${nombre}  (id: ${id})`)
-console.log(`Link       : /${id}`)
-console.log(`Torres     : ${torres.map((t) => `${t.nombre} ${t.pisos}x${t.unidades_por_piso}`).join(', ')}`)
-console.log(`Espacios   : ${CONFIGURACION.espacios_comunes.length}`)
-console.log(`Instalac.  : ${instalaciones.join(', ') || '(ninguna)'}`)
-console.log(`Admin      : ${nombreAdmin} <${correoAdmin}>`)
+if (REENVIAR) {
+  console.log(`Reenviar acceso: ${correoAdmin} → condominio ${id}`)
+} else {
+  console.log(`Condominio : ${nombre}  (id: ${id})`)
+  console.log(`Link       : /${id}`)
+  if (direccion || comuna) console.log(`Ubicación  : ${[direccion, comuna].filter(Boolean).join(', ')}`)
+  console.log(`Torres     : ${torres.map((t) => `${t.nombre} ${t.pisos}x${t.unidades_por_piso}`).join(', ')}`)
+  console.log(`Espacios   : ${CONFIGURACION.espacios_comunes.length}`)
+  console.log(`Instalac.  : ${instalaciones.join(', ') || '(ninguna)'}`)
+  console.log(`Admin      : ${nombreAdmin} <${correoAdmin}>`)
+}
 
 if (!APLICAR) {
   console.log('\nNada escrito. Repite con --aplicar.')
@@ -123,6 +142,40 @@ if (EMULADOR) {
 
 const db = admin.firestore()
 const refCondominio = db.collection('condominios').doc(id)
+
+// Manda el correo de Firebase para elegir contraseña. El enlace NUNCA se imprime (los logs de
+// GitHub los ve cualquiera con acceso al repositorio). Solo en el emulador se muestra, porque ahí
+// no hay correo real y el enlace solo existe en esta máquina.
+async function enviarAcceso() {
+  if (EMULADOR) {
+    console.log(`\n(emulador) Enlace local: ${await admin.auth().generatePasswordResetLink(correoAdmin)}\n`)
+    return
+  }
+  try {
+    await enviarCorreoRestablecimiento(correoAdmin)
+  } catch (e) {
+    salir(`${e.message}\nSi el condominio ya quedó creado, repite con --reenviar-correo.`)
+  }
+  console.log(`✓ Correo enviado a ${correoAdmin} para que elija su contraseña (revisa también spam).`)
+}
+
+// Reenviar el acceso: solo a quien de verdad administra ese edificio.
+if (REENVIAR) {
+  if (!(await refCondominio.get()).exists) salir(`No existe un condominio con id "${id}".`)
+  let cuentaAdmin
+  try {
+    cuentaAdmin = await admin.auth().getUserByEmail(correoAdmin)
+  } catch {
+    salir(`${correoAdmin} no tiene cuenta.`)
+  }
+  const perfil = await db.collection('usuarios_condominio').doc(cuentaAdmin.uid).get()
+  const ids = perfil.exists ? [perfil.data().condominio_id, ...(perfil.data().condominios_ids || [])] : []
+  if (!perfil.exists || perfil.data().rol !== 'ADMINISTRADOR' || !ids.includes(id)) {
+    salir(`${correoAdmin} no es Administrador de "${id}". No se envió nada.`)
+  }
+  await enviarAcceso()
+  process.exit(0)
+}
 
 // Nunca pisar un condominio existente: sobrescribir sus torres o instalaciones
 // cambiaría las obligaciones de la Ley 21.442 que ya tiene registradas.
@@ -173,7 +226,6 @@ if (perfilPrevio.exists) {
 await lote.commit()
 console.log('✓ condominio y Administrador creados')
 
-const enlace = await admin.auth().generatePasswordResetLink(correoAdmin)
-console.log(`\nEnvía este enlace a ${correoAdmin} para que elija su contraseña (vence en 1 hora):\n\n${enlace}\n`)
+await enviarAcceso()
 console.log(`Después entra por /login. Link de los residentes: /${id}`)
-if (!cuentaNueva) console.log('(La cuenta ya existía: el enlace sirve igual para cambiar la clave.)')
+if (!cuentaNueva) console.log('(La cuenta ya existía: el correo sirve igual para cambiar la clave.)')
