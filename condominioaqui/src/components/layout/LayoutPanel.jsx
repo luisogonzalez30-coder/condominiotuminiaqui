@@ -7,6 +7,7 @@ import {
   ExternalLink,
   Home,
   LogOut,
+  Megaphone,
   MoreHorizontal,
   ShieldCheck,
   Users,
@@ -40,6 +41,7 @@ function seccionesPara(rol) {
       { to: '/panel/area', texto: 'Reportes', icono: ClipboardList },
       { to: '/panel/gastos-comunes', texto: 'Gastos comunes', icono: Wallet },
       { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
+      { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
     ]
   }
   return [
@@ -47,6 +49,7 @@ function seccionesPara(rol) {
     { to: '/panel/administracion', texto: 'Reportes', icono: ClipboardList, alerta: 'reportes' },
     { to: '/panel/gastos-comunes', texto: 'Gastos comunes', icono: Wallet, alerta: 'gastos' },
     { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
+    { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
     { to: '/panel/reglamento', texto: 'Reglamento', icono: BookOpen },
     { to: '/panel/usuarios', texto: 'Usuarios', icono: Users },
   ]

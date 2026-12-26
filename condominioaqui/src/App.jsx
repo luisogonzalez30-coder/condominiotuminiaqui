@@ -27,6 +27,9 @@ const CuentaResidentePage = lazy(() => import('./pages/CuentaResidentePage'))
 // Asistente de reglamento y Ley 21.442: busca y cita el artículo textual, sin IA generativa.
 const AsistenteReglamentoPage = lazy(() => import('./pages/AsistenteReglamentoPage'))
 const ReglamentoAdminPage = lazy(() => import('./pages/ReglamentoAdminPage'))
+// Comunicados: el diario mural del edificio. La administración publica; el vecino lee sin cuenta.
+const ComunicadosAdminPage = lazy(() => import('./pages/ComunicadosAdminPage'))
+const AvisosResidentePage = lazy(() => import('./pages/AvisosResidentePage'))
 // Recorrido guiado en memoria: no toca Firebase, así no gasta cuota de producción.
 const VerPorDentroPage = lazy(() => import('./pages/VerPorDentroPage'))
 // Textos legales: el residente los abre una vez, no en cada reporte. Que no pesen
@@ -140,6 +143,15 @@ function App() {
               </RutaProtegida>
             }
           />
+          {/* Comunicados: la administración publica; el Comité lee. */}
+          <Route
+            path="/panel/comunicados"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE']}>
+                {conSuspenso(<ComunicadosAdminPage />)}
+              </RutaProtegida>
+            }
+          />
           <Route
             path="/panel/usuarios"
             element={
@@ -186,6 +198,7 @@ function App() {
           {/* Estado de cuenta de gastos comunes. Sin login: la llave es el código
               de la unidad, que va en el enlace o se escribe acá. */}
           <Route path="/:condominioSlug/cuenta" element={conSuspenso(<CuentaResidentePage />)} />
+          <Route path="/:condominioSlug/avisos" element={conSuspenso(<AvisosResidentePage />)} />
           <Route path="/:condominioSlug/reglamento" element={conSuspenso(<AsistenteReglamentoPage />)} />
 
           {/* Formulario de reporte propiamente tal — antes vivía directo en
