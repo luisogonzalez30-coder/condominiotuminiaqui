@@ -4,6 +4,7 @@ import {
   deleteField,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
   query,
   serverTimestamp,
@@ -216,6 +217,26 @@ export async function crearCobros({ condominioId, periodo, filas, yaCargados = n
   }
 
   return { creados, omitidos: filas.length - pendientes.length }
+}
+
+// Los cobros (de cualquier estado) de unos períodos. La conciliación los necesita
+// para reconocer un abono que ya se aplicó antes: ese cobro ya figura como Pagado.
+// `in` admite hasta 30 valores por consulta.
+export async function obtenerCobrosDePeriodos(condominioId, periodos) {
+  if (!condominioId || periodos.length === 0) return []
+  const lotes = []
+  for (let i = 0; i < periodos.length; i += 30) lotes.push(periodos.slice(i, i + 30))
+  try {
+    const snaps = await Promise.all(
+      lotes.map((lote) =>
+        getDocs(query(collection(db, COLECCIONES.COBROS), where('condominio_id', '==', condominioId), where('periodo', 'in', lote))),
+      ),
+    )
+    return snaps.flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+  } catch (error) {
+    console.error('[gastosComunesService] Error al leer los cobros de los períodos:', error)
+    throw new Error('No se pudieron cargar los cobros para conciliar. Revisa tu conexión e intenta de nuevo.')
+  }
 }
 
 export async function marcarPagado(cobro, { fechaPago, uid }) {

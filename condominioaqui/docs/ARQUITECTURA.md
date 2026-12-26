@@ -366,8 +366,16 @@ Escritos aquí para que nadie los descubra después:
 - **El estado de cuenta del residente conoce los últimos 12 meses** y "ver meses
   anteriores" retrocede de a 12. Mientras no haya cargado todo, dice "al día en los
   últimos 12 meses" y no "al día". La administración ve toda la morosidad.
-- **No hay conciliación bancaria ni avisos.** Los pagos los confirma una persona y
-  nadie recibe un WhatsApp o un correo.
+- **La conciliación bancaria es manual, por cartola CSV** (pestaña "Conciliar", solo
+  ADMINISTRADOR; `utils/conciliacion.js`, `PanelConciliacion.jsx`). No hay conexión con
+  el banco. Solo cuenta abonos; un cobro se propone si el monto calza exacto, y viene
+  preseleccionado solo si además la glosa nombra la unidad (torre + número, o el código).
+  Un abono que nombra una unidad con otro monto (pago parcial o doble) se informa y
+  **no** se marca. Marcar pagado reutiliza `marcarPagado` con la fecha del abono: no hay
+  campo nuevo en el cobro ni cambio en `firestore.rules`. Subir de nuevo la misma
+  cartola es seguro: el abono se reconoce porque ya hay un cobro Pagado con esa fecha y
+  monto. Límite: dos abonos idénticos el mismo día, uno ya aplicado y otro nuevo, son
+  indistinguibles sin un campo de origen.
 
 ### Cómo se verificó
 

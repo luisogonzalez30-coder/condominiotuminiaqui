@@ -27,6 +27,7 @@ import FilaCobro from '../components/gastos/FilaCobro'
 import ModalCobro from '../components/gastos/ModalCobro'
 import ModalGenerarCobros from '../components/gastos/ModalGenerarCobros'
 import PanelUnidades from '../components/gastos/PanelUnidades'
+import PanelConciliacion from '../components/gastos/PanelConciliacion'
 import LayoutPanel from '../components/layout/LayoutPanel'
 
 // Gastos comunes: lo que se cobra a cada unidad, mes a mes.
@@ -129,7 +130,7 @@ export default function GastosComunesPage() {
   }
 
   const pestanas = puedeEditar
-    ? [['cobros', 'Cobros'], ['unidades', 'Unidades y códigos']]
+    ? [['cobros', 'Cobros'], ['conciliar', 'Conciliar'], ['unidades', 'Unidades y códigos']]
     : [['cobros', 'Cobros']]
 
   return (
@@ -169,7 +170,9 @@ export default function GastosComunesPage() {
           </p>
         )}
 
-        {pestana === 'unidades' && puedeEditar ? (
+        {pestana === 'conciliar' && puedeEditar ? (
+          <PanelConciliacion condominioId={condominio.id} pendientes={pendientes} uid={perfil.uid} hoy={hoy} />
+        ) : pestana === 'unidades' && puedeEditar ? (
           <PanelUnidades condominio={condominio} unidades={unidades} uid={perfil.uid} />
         ) : (
           <>

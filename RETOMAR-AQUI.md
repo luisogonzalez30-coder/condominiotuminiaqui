@@ -125,6 +125,18 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 26-dic-2026 (8): conciliación bancaria por cartola CSV
+
+- **Qué hay:** pestaña **Conciliar** en Gastos comunes (solo Administrador). Se sube o pega la cartola del
+  banco; el sistema propone qué abono paga cada cobro pendiente y la persona confirma. Manual: **no** hay
+  conexión con el banco y no debe prometerse así.
+- **Reglas:** monto exacto + glosa que nombra la unidad → preseleccionado; solo monto → hay que marcarlo a mano;
+  monto distinto con unidad nombrada → se informa, no se marca. Ver `docs/ARQUITECTURA.md` §11.
+- **Sin cambios en `firestore.rules`:** usa `marcarPagado` con la fecha del abono.
+- **Verificado:** 23 pruebas nuevas de lógica (178/178 en `probar:logica`), eslint, build y `probar:ui` 14/14.
+  **No probado en navegador con una cartola real**: pendiente de probar con un CSV de un banco chileno de
+  verdad (los formatos varían; si alguno no se reconoce, pasar un ejemplo sin datos personales).
+
 ### 26-dic-2026 (7): alta de condominios por GitHub Actions, barra de contexto y acceso por correo
 
 - **Fusionados:** #53 (fase 1: menú, Inicio, demo completa, landing nueva), #61, #62, #69 y #70.
