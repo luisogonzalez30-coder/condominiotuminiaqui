@@ -106,6 +106,20 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEn
         </p>
       )}
 
+      {debe && pagoEnLinea === ESTADO_PAGO_EN_LINEA.DEVUELTO && (
+        <p role="status" className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          <Info size={16} className="mt-0.5 shrink-0" />
+          <span>Tu pago en línea fue devuelto, así que este cobro volvió a quedar pendiente. Puedes pagarlo de nuevo.</span>
+        </p>
+      )}
+
+      {debe && pagoEnLinea === ESTADO_PAGO_EN_LINEA.CONTRACARGO && (
+        <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+          <span>Tu banco desconoció el pago en línea (contracargo), por lo que este cobro volvió a quedar pendiente. Contacta a la administración.</span>
+        </p>
+      )}
+
       {estado === ESTADO_VISIBLE.EN_REVISION && (
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-blue-50 p-3 text-sm text-blue-900">
           <Info size={16} className="mt-0.5 shrink-0" />

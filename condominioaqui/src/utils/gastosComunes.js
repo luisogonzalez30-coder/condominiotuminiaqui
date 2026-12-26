@@ -146,7 +146,14 @@ export function estadoVisible(cobro, hoy = hoyISO()) {
 // cobro: un cobro reabierto a mano conserva el dato viejo ("aprobado") y no debe leerse como pago
 // vigente; y un "pendiente"/"rechazado" ya no importa cuando el cobro quedó Pagado por otro medio.
 // Un pago aprobado anterior a este campo (solo proveedor y pago_id) se lee como aprobado.
-export const ESTADO_PAGO_EN_LINEA = Object.freeze({ PENDIENTE: 'pendiente', APROBADO: 'aprobado', RECHAZADO: 'rechazado' })
+export const ESTADO_PAGO_EN_LINEA = Object.freeze({
+  PENDIENTE: 'pendiente',
+  APROBADO: 'aprobado',
+  RECHAZADO: 'rechazado',
+  // Un reembolso o contracargo reabre el cobro: el pago existió, pero el dinero volvió al vecino.
+  DEVUELTO: 'devuelto',
+  CONTRACARGO: 'contracargo',
+})
 
 export function estadoPagoEnLinea(cobro) {
   const pago = cobro?.pago_en_linea

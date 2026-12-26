@@ -304,6 +304,11 @@ describe('estadoPagoEnLinea', () => {
     // Cobro reabierto a mano: el dato viejo no es un pago vigente.
     assert.equal(estadoPagoEnLinea({ ...base, pago_en_linea: pago('aprobado') }), null)
   })
+  test('devuelto y contracargo se ven mientras el cobro sigue sin pagar, y no si se pagó por otro medio', () => {
+    assert.equal(estadoPagoEnLinea({ ...base, pago_en_linea: pago('devuelto') }), 'devuelto')
+    assert.equal(estadoPagoEnLinea({ ...base, pago_en_linea: pago('contracargo') }), 'contracargo')
+    assert.equal(estadoPagoEnLinea({ ...base, estado: 'Pagado', pago_en_linea: pago('devuelto') }), null)
+  })
   test('un cobro pagado por otro medio no muestra un intento rechazado antiguo', () => {
     assert.equal(estadoPagoEnLinea({ ...base, estado: 'Pagado', pago_en_linea: pago('rechazado') }), null)
   })

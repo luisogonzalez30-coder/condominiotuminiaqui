@@ -28,6 +28,7 @@ import ModalCobro from '../components/gastos/ModalCobro'
 import ModalGenerarCobros from '../components/gastos/ModalGenerarCobros'
 import PanelUnidades from '../components/gastos/PanelUnidades'
 import PanelConciliacion from '../components/gastos/PanelConciliacion'
+import PanelPagosEnLinea from '../components/gastos/PanelPagosEnLinea'
 import LayoutPanel from '../components/layout/LayoutPanel'
 
 // Gastos comunes: lo que se cobra a cada unidad, mes a mes.
@@ -53,7 +54,8 @@ export default function GastosComunesPage() {
   // de quien lo está revisando.
   const [hoy] = useState(() => hoyISO())
   const [periodo, setPeriodo] = useState(() => periodoDe())
-  const [pestana, setPestana] = useState('cobros')
+  // Al volver del consentimiento de Mercado Pago el servidor redirige con ?mp=...: se abre su pestaña.
+  const [pestana, setPestana] = useState(() => (new URLSearchParams(window.location.search).has('mp') ? 'pagos' : 'cobros'))
 
   const [unidades, setUnidades] = useState(null)
   const [cobros, setCobros] = useState(null)
@@ -130,7 +132,7 @@ export default function GastosComunesPage() {
   }
 
   const pestanas = puedeEditar
-    ? [['cobros', 'Cobros'], ['conciliar', 'Conciliar'], ['unidades', 'Unidades y códigos']]
+    ? [['cobros', 'Cobros'], ['conciliar', 'Conciliar'], ['unidades', 'Unidades y códigos'], ['pagos', 'Pagos en línea']]
     : [['cobros', 'Cobros']]
 
   return (
@@ -170,7 +172,9 @@ export default function GastosComunesPage() {
           </p>
         )}
 
-        {pestana === 'conciliar' && puedeEditar ? (
+        {pestana === 'pagos' && puedeEditar ? (
+          <PanelPagosEnLinea condominioId={condominio.id} />
+        ) : pestana === 'conciliar' && puedeEditar ? (
           <PanelConciliacion condominioId={condominio.id} pendientes={pendientes} uid={perfil.uid} hoy={hoy} />
         ) : pestana === 'unidades' && puedeEditar ? (
           <PanelUnidades condominio={condominio} unidades={unidades} uid={perfil.uid} />
