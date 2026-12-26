@@ -1,6 +1,8 @@
 import { esDelMesActual, horasDesde, promedioHoras } from './tiempo'
 import { etiquetaCategoria } from './categorias'
 import { MAX_SOLICITUDES_PANEL } from '../services/solicitudesService'
+import { etiquetaPeriodo, formatearMonto } from './gastosComunes'
+import { ESTADO_MANTENCION } from './mantenciones'
 
 // Cuántos reportes lista la tabla. Un PDF de 40 páginas no lo lee nadie; el
 // histórico completo ya se exporta a CSV desde el mismo panel.
@@ -8,8 +10,10 @@ const MAX_FILAS = 30
 
 const DIAS_SEMANA = 7
 
-// Reporte gerencial en PDF: lo que el Administrador necesita para una reunión, en un
-// clic y sin pedirle nada a nadie.
+// Informe de gestión en PDF: lo que el Administrador necesita para una reunión de comité,
+// en un clic y sin pedirle nada a nadie. Tres partes: reportes de los residentes, gastos
+// comunes del mes y Ley 21.442. Las dos últimas son opcionales: si quien llama no las tiene
+// cargadas, el informe sale solo con los reportes (nunca con ceros inventados).
 //
 // Por qué jsPDF y no imprimir con el navegador, como sí hace la Cuenta Pública
 //: son dos documentos distintos. La Cuenta Pública es un informe anual con
@@ -72,7 +76,7 @@ export function calcularResumenGerencial(solicitudes) {
   }
 }
 
-export async function generarReporteGerencial({ solicitudes, condominio, generadoPor }) {
+export async function generarReporteGerencial({ solicitudes, condominio, generadoPor, gastos = null, periodo = null, deudaAnterior = null, plan = null, cumplimiento = null }) {
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([
     import('jspdf'),
     import('jspdf-autotable'),
@@ -98,7 +102,7 @@ export async function generarReporteGerencial({ solicitudes, condominio, generad
 
   doc.setFont('helvetica', 'normal')
   doc.setFontSize(10)
-  doc.text('Reporte de gestión de solicitudes urbanas', margen, 21)
+  doc.text('Informe de gestión del condominio', margen, 21)
 
   doc.setFontSize(8)
   doc.text(
@@ -178,12 +182,70 @@ export async function generarReporteGerencial({ solicitudes, condominio, generad
 
   y = doc.lastAutoTable.finalY + 10
 
+  const titulo = (texto) => {
+    if (y > doc.internal.pageSize.getHeight() - 45) {
+      doc.addPage()
+      y = 20
+    }
+    doc.setFont('helvetica', 'bold')
+    doc.setFontSize(11)
+    doc.setTextColor(24, 24, 27)
+    doc.text(texto, margen, y)
+    y += 3
+  }
+  const tablaSimple = (body) => {
+    autoTable(doc, {
+      startY: y,
+      theme: 'plain',
+      styles: { fontSize: 9, cellPadding: 2, textColor: [63, 63, 70] },
+      columnStyles: { 1: { halign: 'right', fontStyle: 'bold', textColor: [24, 24, 27] } },
+      body,
+      margin: { left: margen, right: margen },
+    })
+    y = doc.lastAutoTable.finalY + 10
+  }
+
+  // --- Gastos comunes del mes ------------------------------------------------
+  if (gastos && periodo) {
+    titulo(`Gastos comunes de ${etiquetaPeriodo(periodo)}`)
+    tablaSimple([
+      ['Emitido', formatearMonto(gastos.emitido)],
+      ['Cobrado', `${formatearMonto(gastos.cobrado)} (${gastos.porcentajeCobrado}%)`],
+      ['Por cobrar', formatearMonto(gastos.porCobrar)],
+      ['   · Vencido', `${formatearMonto(gastos.vencido)} · ${gastos.cantidadVencidos} ${gastos.cantidadVencidos === 1 ? 'unidad' : 'unidades'}`],
+      ['   · Comprobantes por revisar', `${formatearMonto(gastos.enRevision)} · ${gastos.cantidadEnRevision}`],
+      ['Unidades pagadas', `${gastos.cantidadPagados} de ${gastos.cantidad}`],
+      ...(deudaAnterior != null && deudaAnterior > 0 ? [['Deuda de meses anteriores', formatearMonto(deudaAnterior)]] : []),
+    ])
+  }
+
+  // --- Ley 21.442 -------------------------------------------------------------
+  if (plan && cumplimiento) {
+    titulo(`Ley 21.442: ${cumplimiento.porcentaje}% de las obligaciones al día`)
+    const pendientesLey = plan.filter((o) => o.estado !== ESTADO_MANTENCION.AL_DIA).slice(0, 10)
+    if (pendientesLey.length === 0) {
+      tablaSimple([['Todas las mantenciones y certificaciones obligatorias están al día', '']])
+    } else {
+      autoTable(doc, {
+        startY: y,
+        head: [['Obligación', 'Estado', 'Vence']],
+        body: pendientesLey.map((o) => [
+          o.nombre,
+          o.estado,
+          o.vence instanceof Date ? o.vence.toLocaleDateString('es-CL', { day: '2-digit', month: '2-digit', year: 'numeric' }) : 'Sin registro',
+        ]),
+        styles: { fontSize: 8, cellPadding: 2, textColor: [63, 63, 70] },
+        headStyles: { fillColor: color, textColor: [255, 255, 255], fontSize: 8, fontStyle: 'bold' },
+        alternateRowStyles: { fillColor: [250, 250, 250] },
+        columnStyles: { 1: { cellWidth: 28 }, 2: { cellWidth: 26 } },
+        margin: { left: margen, right: margen },
+      })
+      y = doc.lastAutoTable.finalY + 10
+    }
+  }
+
   // --- Tabla de últimos reportes -------------------------------------------
-  doc.setFont('helvetica', 'bold')
-  doc.setFontSize(11)
-  doc.setTextColor(24, 24, 27)
-  doc.text(`Últimos reportes recibidos`, margen, y)
-  y += 3
+  titulo('Últimos reportes recibidos')
 
   const ultimos = [...solicitudes]
     .sort((a, b) => (b.fecha_creacion?.seconds || 0) - (a.fecha_creacion?.seconds || 0))
@@ -191,7 +253,7 @@ export async function generarReporteGerencial({ solicitudes, condominio, generad
 
   autoTable(doc, {
     startY: y,
-    head: [['Fecha', 'Categoría', 'Dirección de referencia', 'Dirección del condominio', 'Gravedad', 'Estado']],
+    head: [['Fecha', 'Categoría', 'Lugar', 'Torre o área', 'Gravedad', 'Estado']],
     body: ultimos.map((inc) => [
       formatearFecha(inc.fecha_creacion),
       etiquetaCategoria(inc.categoria) || '—',
@@ -232,5 +294,5 @@ export async function generarReporteGerencial({ solicitudes, condominio, generad
   }
 
   const fechaArchivo = ahora.toISOString().slice(0, 10)
-  doc.save(`reporte-gestion-${condominio?.id || 'condominio'}-${fechaArchivo}.pdf`)
+  doc.save(`informe-gestion-${condominio?.id || 'condominio'}-${fechaArchivo}.pdf`)
 }

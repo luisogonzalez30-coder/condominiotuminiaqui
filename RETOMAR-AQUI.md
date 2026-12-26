@@ -125,6 +125,16 @@ falla: eso significa configuración rota, no configuración pendiente.
 - **No verificado:** el formato real del XML de la BCN (el importador se negará a escribir si no
   cuadra, no cargará una ley mal), el buscador con un reglamento real largo, nada contra Firebase real.
 
+### 26-dic-2026 (7): informe de gestión en PDF con gastos comunes y Ley 21.442 (rama `claude/informe-pdf`)
+
+- PR #67 (Mercado Pago) fusionado el 26-dic por pedido de Luis ("Fusióna 67"); desplegado y apagado.
+- El botón "Informe de gestión" de Inicio ahora suma "Gastos comunes del mes" (emitido, cobrado y %, por cobrar,
+  vencido, comprobantes por revisar, unidades pagadas, deuda de meses anteriores) y "Ley 21.442" (% al día y hasta
+  10 obligaciones vencidas, sin registro o por vencer con su fecha). Si Inicio no tiene esos datos cargados, el
+  informe sale solo con los reportes, nunca con ceros inventados.
+- Se sacaron los textos municipales del PDF ("solicitudes urbanas", "Dirección de referencia"). Archivo
+  `informe-gestion-{edificio}-{fecha}.pdf`. Revisado generando el PDF en Node y mirando las páginas.
+
 ### 26-dic-2026 (6): Edificia fase 2, parte 4 — pago en línea con Mercado Pago, apagado (rama `claude/pago-mercadopago`)
 
 - Fusionados el 26-dic por pedido de Luis ("Fusiona"): PR #63, #64, #65 y #66. Despliegue y reglas en verde; las
