@@ -70,6 +70,20 @@ function pagoSaldaCobro(pago, registro) {
   return { ok: true }
 }
 
+// El estado del pago en línea que ven la administración y el residente en el cobro
+// (gastos_comunes/{id}.pago_en_linea.estado). Mercado Pago tiene más estados; acá se reducen a tres:
+//   pendiente  el pago existe pero todavía no se acredita (pending, in_process, in_mediation, authorized)
+//   aprobado   acreditado
+//   rechazado  rejected o cancelled
+// Una devolución o un contracargo (refunded, charged_back) NO se refleja solo: un cobro Pagado no
+// se reabre sin que una persona lo decida. Queda anotado en pagos_mp para revisarlo.
+function estadoPagoEnLinea(statusMp) {
+  if (statusMp === 'approved') return 'aprobado'
+  if (statusMp === 'rejected' || statusMp === 'cancelled') return 'rechazado'
+  if (['pending', 'in_process', 'in_mediation', 'authorized'].includes(statusMp)) return 'pendiente'
+  return null
+}
+
 function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.now(), registro = console }) {
   const base = String(config.mpApiBase || 'https://api.mercadopago.com').replace(/\/+$/, '')
   const urlBot = String(config.urlBot || '').replace(/\/+$/, '')
@@ -178,14 +192,19 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
       const snap = await tx.get(refPago)
       const reg = snap.data()
       if (!reg) return 'sin_registro'
+      const refCobro = db.collection('gastos_comunes').doc(reg.cobro_id)
+      const cobro = (await tx.get(refCobro)).data()
       const veredicto = pagoSaldaCobro(pago, reg)
       if (!veredicto.ok) {
         tx.update(refPago, { ultimo_estado_mp: String(pago.status || ''), ultimo_pago_id: dataId })
+        // Pendiente o rechazado: queda a la vista en el cobro (nunca sobre uno ya Pagado).
+        const estadoPago = estadoPagoEnLinea(pago.status)
+        if (estadoPago && estadoPago !== 'aprobado' && cobro && cobro.estado !== 'Pagado' && cobro.condominio_id === reg.condominio_id) {
+          tx.update(refCobro, { pago_en_linea: { proveedor: 'mercadopago', pago_id: dataId, estado: estadoPago } })
+        }
         return veredicto.motivo
       }
       if (reg.estado === 'aprobado') return 'ya_aplicado'
-      const refCobro = db.collection('gastos_comunes').doc(reg.cobro_id)
-      const cobro = (await tx.get(refCobro)).data()
       tx.update(refPago, { estado: 'aprobado', pago_id: dataId, aprobado_en: FieldValue.serverTimestamp() })
       // Si el cobro ya estaba pagado (por ejemplo, la administración registró una
       // transferencia), el pago queda anotado para devolverlo, sin pisar el cobro.
@@ -196,7 +215,7 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
       tx.update(refCobro, {
         estado: 'Pagado',
         pagado_el: hoyEnChile(new Date(ahora())),
-        pago_en_linea: { proveedor: 'mercadopago', pago_id: dataId },
+        pago_en_linea: { proveedor: 'mercadopago', pago_id: dataId, estado: 'aprobado' },
         comprobante_url: FieldValue.delete(),
         comprobante_fecha: FieldValue.delete(),
         motivo_rechazo: FieldValue.delete(),
@@ -231,4 +250,4 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
   }
 }
 
-module.exports = { crearPagos, firmaValida, pagoSaldaCobro }
+module.exports = { crearPagos, estadoPagoEnLinea, firmaValida, pagoSaldaCobro }

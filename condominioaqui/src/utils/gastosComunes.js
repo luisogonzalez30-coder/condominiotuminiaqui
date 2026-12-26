@@ -141,6 +141,23 @@ export function estadoVisible(cobro, hoy = hoyISO()) {
   return cobro.vencimiento && cobro.vencimiento < hoy ? ESTADO_VISIBLE.VENCIDO : ESTADO_VISIBLE.POR_PAGAR
 }
 
+// Estado del pago en línea (Mercado Pago) de un cobro: 'pendiente' | 'aprobado' | 'rechazado' | null.
+// Lo escribe el servidor en cobro.pago_en_linea.estado. Se muestra solo si es coherente con el
+// cobro: un cobro reabierto a mano conserva el dato viejo ("aprobado") y no debe leerse como pago
+// vigente; y un "pendiente"/"rechazado" ya no importa cuando el cobro quedó Pagado por otro medio.
+// Un pago aprobado anterior a este campo (solo proveedor y pago_id) se lee como aprobado.
+export const ESTADO_PAGO_EN_LINEA = Object.freeze({ PENDIENTE: 'pendiente', APROBADO: 'aprobado', RECHAZADO: 'rechazado' })
+
+export function estadoPagoEnLinea(cobro) {
+  const pago = cobro?.pago_en_linea
+  if (!pago || typeof pago !== 'object') return null
+  const estado = pago.estado ?? (pago.pago_id ? ESTADO_PAGO_EN_LINEA.APROBADO : null)
+  if (!Object.values(ESTADO_PAGO_EN_LINEA).includes(estado)) return null
+  const pagado = cobro.estado === ESTADO_COBRO.PAGADO
+  if (estado === ESTADO_PAGO_EN_LINEA.APROBADO) return pagado ? estado : null
+  return pagado ? null : estado
+}
+
 // Lo que ve el administrador arriba de la tabla. `porCobrar` incluye lo vencido
 // y lo que está en revisión: mientras la administración no confirme el pago, la
 // plata no está cobrada.
