@@ -71,18 +71,15 @@ jobs:
         if: steps.credencial.outputs.hay == 'si'
         run: npm run probar:reglas
 
+      # No se usa la CLI de Firebase: consulta antes la API serviceusage y la cuenta del
+      # Admin SDK recibe 403. El script publica directo por las APIs de reglas e índices.
       - name: Publicar reglas e índices
         if: steps.credencial.outputs.hay == 'si'
         env:
           CUENTA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_CONDOMINIOAQUI }}
-          PROYECTO: ${{ vars.FIREBASE_PROJECT_ID_CONDOMINIO || 'condominioaqui-7be45' }}
         run: |
           set -euo pipefail
-          CRED="$RUNNER_TEMP/firebase-sa.json"
           umask 077
-          printf '%s' "$CUENTA" > "$CRED"
-          export GOOGLE_APPLICATION_CREDENTIALS="$CRED"
-          trap 'rm -f "$CRED"' EXIT
-          npx --yes firebase-tools@latest deploy \
-            --only firestore:rules,firestore:indexes \
-            --project "$PROYECTO" --non-interactive
+          trap 'rm -f serviceAccountKey.json' EXIT
+          printf '%s' "$CUENTA" > serviceAccountKey.json
+          node scripts/publicar-reglas.mjs
