@@ -360,7 +360,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Qué resuelve para cada rol, con capturas del panel */}
+        {/* Qué resuelve para cada rol */}
         <SeccionRoles maquetaResidente={<MaquetaWhatsApp />} />
 
         {/* Comparación con la forma de trabajar de hoy */}

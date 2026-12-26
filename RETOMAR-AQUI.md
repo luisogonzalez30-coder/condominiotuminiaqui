@@ -158,6 +158,10 @@ falla: eso significa configuración rota, no configuración pendiente.
   Las capturas de #57 siguen siendo del panel anterior.
 - **Al fusionar main (PR #59):** las pestañas por rol (`SeccionRoles`) reemplazan la sección de capturas, después de
   las funciones; los tramos de precio y "Ver la demo" quedaron en la banda de precio; "Soy residente" en el encabezado.
+- **26-dic, decisión del usuario ("Quitar las capturas"):** las pestañas por rol ya no muestran capturas del panel,
+  porque eran del panel anterior y aquí no hay navegador para regenerarlas. Quedan el texto de cada rol y la maqueta
+  de WhatsApp en Residente. Los archivos de `public/capturas/` siguen en el repo; para volver a mostrarlas, primero
+  regenerarlas con `npm run capturas:landing` (ajustar el script para entrar por `/panel/inicio`).
 
 ### 26-dic-2026: workflow para publicar `firestore.rules`
 
