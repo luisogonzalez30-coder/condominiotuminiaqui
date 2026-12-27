@@ -213,7 +213,7 @@ function crearReservas({ db, permitidos, registro = console, ahora = () => Date.
     },
   }
 
-  return async function manejar(peticion) {
+  async function manejar(peticion) {
     const cabeceras = cabecerasCors(peticion.get('origin'), permitidos)
     if (peticion.method === 'OPTIONS') return json(204, '', cabeceras)
     if (peticion.method !== 'POST') return json(405, { error: 'Método no permitido' }, cabeceras)
@@ -239,6 +239,10 @@ function crearReservas({ db, permitidos, registro = console, ahora = () => Date.
       return json(500, { error: 'No se pudo completar. Intenta de nuevo.' }, cabeceras)
     }
   }
+  // El conserje de WhatsApp usa las mismas acciones, con el código de la unidad del vecino.
+  manejar.acciones = acciones
+  manejar.espacioDe = espacioDe
+  return manejar
 }
 
 module.exports = { crearReservas, fechaReservable, leerEspacio, hoyEn, sumarDias, huellaUnidad, idReserva }

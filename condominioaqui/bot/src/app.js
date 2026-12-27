@@ -60,18 +60,23 @@ function construir(env = process.env) {
   // Cada edificio cobra en SU cuenta de Mercado Pago: sus tokens (cifrados) los guarda este módulo.
   const conexiones = crearConexiones({ db, config })
   const permitidos = origenesPermitidos(config.urlBase, config.origenesExtra)
+  const pagos = crearPagos({ db, config, permitidos, conexiones })
+  const reservas = crearReservas({ db, permitidos })
+  // El conserje ofrece links de pago solo si Mercado Pago está configurado (las mismas tres
+  // variables que exige /api/pagos).
+  const pagosEnLinea = faltantes(REQUERIDAS.pagos, env).length === 0 ? pagos : null
 
   return {
     config,
     manejadores: {
-      webhook: crearWebhook({ db, wa, ia, config }).manejar,
+      webhook: crearWebhook({ db, wa, ia, config, reservas, pagos: pagosEnLinea }).manejar,
       ia: crearManejadorIa({ db, ia, permitidos }),
       notificar: crearNotificador({ db, auth, avisos, permitidos }),
       condominios: crearAltaCondominio({ db, auth, permitidos }),
       barrido: crearBarrido({ db, avisos, config, conexiones: config.mpClientId && config.mpTokenKey ? conexiones : null }).manejar,
-      pagos: crearPagos({ db, config, permitidos, conexiones }),
+      pagos,
       mpOauth: crearMpOauth({ db, auth, config, conexiones, permitidos }),
-      reservas: crearReservas({ db, permitidos }),
+      reservas,
       salud: async () => {
         const informe = await diagnostico(db)
         return json(informe.ok ? 200 : 503, informe)

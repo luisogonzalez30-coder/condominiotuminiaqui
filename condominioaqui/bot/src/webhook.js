@@ -19,10 +19,21 @@ const { explicarError } = require('./whatsapp')
 const { json } = require('./http')
 const { variantesDeContacto, urls, aMillis } = require('./textos')
 const R = require('./respuestas')
+const { crearConserje } = require('./conserje')
+const { crearAcciones } = require('./acciones')
+const { leerEspacio, crearReservas } = require('./reservas')
+const { CATEGORIAS } = require('./catalogo')
+const { formatearFechaISO } = require('./textos')
+const C = require('./citas')
 
 const MAX_MENSAJES_POR_MINUTO = 6
 const VIDA_CONVERSACION_MS = 2 * 3_600_000
 const MAX_MENSAJES_EN_HISTORIAL = 12
+// Lo que se recuerda entre turnos para poder verificar una respuesta que vuelve sobre algo ya
+// dicho ("¿y cuánto era lo vencido?"): los artículos citables y los montos que dio una herramienta.
+const MAX_CITABLES_GUARDADOS = 8
+const MAX_MONTOS_GUARDADOS = 60
+const MAX_TEXTO_CITABLE = 4000
 
 // ───────────────────────── Piezas puras ─────────────────────────
 
@@ -60,7 +71,12 @@ function firmaValida(cuerpoCrudo, cabecera, appSecret) {
 
 // ───────────────────────── Servicio ─────────────────────────
 
-function crearWebhook({ db, wa, ia, config, registro = console, ahora = () => Date.now() }) {
+function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvReservas, pagos = null, registro = console, ahora = () => Date.now() }) {
+  const cs = conserje || crearConserje({ db, config, registro, ahora })
+  const rs = srvReservas || crearReservas({ db, permitidos: [], registro, ahora })
+  const reservas = () => rs
+  // `pagos` solo llega si Mercado Pago está configurado (app.js); sin él no se ofrecen links de pago.
+  const ac = acciones || crearAcciones({ db, config, pagos, reservas: rs, registro, ahora })
   const baseUrls = (condominioId) => urls(config.urlBase, condominioId || '')
   // Sin condominio conocido, los enlaces apuntan a la portada del sitio.
   const urlsGenericas = () => ({ base: config.urlBase, estado: config.urlBase, reportar: config.urlBase, cuenta: config.urlBase, reglamento: config.urlBase })
@@ -125,6 +141,10 @@ function crearWebhook({ db, wa, ia, config, registro = console, ahora = () => Da
   }
 
   async function responderOpcion(para, opcion) {
+    // Botones de una acción propuesta por el conserje (acciones.js). El id viaja en el botón y la
+    // acción está atada al número que la propuso.
+    if (opcion.startsWith('acc_si_')) return responderTexto(para, await ac.confirmar(para, opcion.slice(7)))
+    if (opcion.startsWith('acc_no_')) return responderTexto(para, await ac.cancelar(para, opcion.slice(7)))
     if (opcion === 'op_ticket') return responderTexto(para, R.TEXTO_PEDIR_TICKET)
     if (opcion === 'op_mis') return responderMisReportes(para)
     if (opcion === 'op_reportar') {
@@ -140,14 +160,22 @@ function crearWebhook({ db, wa, ia, config, registro = console, ahora = () => Da
 
   async function cargarConversacion(numero) {
     const snap = await refConversacion(numero).get()
-    if (!snap.exists) return { turnos: [], usuario: 0 }
+    const vacia = { turnos: [], usuario: 0, citables: [], montos: [] }
+    if (!snap.exists) return vacia
     const d = snap.data()
-    if (ahora() - (d.actualizado_ms || 0) > VIDA_CONVERSACION_MS) return { turnos: [], usuario: 0 }
-    return { turnos: d.turnos || [], usuario: d.usuario || 0 }
+    if (ahora() - (d.actualizado_ms || 0) > VIDA_CONVERSACION_MS) return vacia
+    return { turnos: d.turnos || [], usuario: d.usuario || 0, citables: d.citables || [], montos: d.montos || [] }
   }
 
-  function herramientasPara(numero) {
-    return [
+  // `vecino` = unidades registradas a este número; `turno` acumula lo que devolvieron las
+  // herramientas para verificar la respuesta (citas.js).
+  function herramientasPara(numero, { vecino = [], turno = { citables: [], salidas: [], saldos: [] } } = {}) {
+    const condominioDelNumero = async () => {
+      if (vecino[0]) return vecino[0].condominio_id
+      const [ultimo] = await reportesDelNumero(numero)
+      return ultimo?.condominio_id || null
+    }
+    const lista = [
       {
         definicion: {
           name: 'buscar_ticket',
@@ -196,7 +224,146 @@ function crearWebhook({ db, wa, ia, config, registro = console, ahora = () => Da
           return `Reportar: ${u.reportar}\nEstado de un reporte: ${u.estado}\nEstado de cuenta (gastos comunes): ${u.cuenta}\nReglamento: ${u.reglamento}`
         },
       },
+      {
+        definicion: {
+          name: 'mi_unidad',
+          description: 'Dice a qué unidad o unidades está registrado el número que escribe (lo registra la administración). Úsala si no sabes de qué departamento te hablan.',
+          strict: true,
+          input_schema: { type: 'object', properties: {}, additionalProperties: false },
+        },
+        ejecutar: async () => {
+          if (vecino.length === 0) return R.TEXTO_NO_REGISTRADO
+          const nombres = await Promise.all(vecino.map(async (u) => `• ${u.etiqueta} (${await nombreDeCondominio(u.condominio_id)})`))
+          return ['Este número está registrado en:', ...nombres].join('\n')
+        },
+      },
+      {
+        definicion: {
+          name: 'mi_saldo',
+          description: 'Saldo de gastos comunes de la unidad del vecino: total por pagar, lo vencido y cada cobro pendiente. Solo funciona si la administración registró este número en la unidad.',
+          strict: true,
+          input_schema: {
+            type: 'object',
+            properties: { unidad: { type: 'string', description: 'Etiqueta de la unidad (p. ej. "Torre A · 402") si el número tiene varias; vacío para todas.' } },
+            required: ['unidad'],
+            additionalProperties: false,
+          },
+        },
+        ejecutar: async ({ unidad }) => {
+          if (vecino.length === 0) {
+            const condominio = await condominioDelNumero()
+            return `${R.TEXTO_NO_REGISTRADO}\nMientras tanto puede ver su cuenta aquí con el código de su unidad: ${condominio ? baseUrls(condominio).cuenta : config.urlBase}`
+          }
+          const elegida = String(unidad || '').trim() ? cs.elegirUnidad(vecino, unidad) : null
+          const unidades = elegida ? [elegida] : vecino
+          const textos = await Promise.all(unidades.map((u) => cs.saldo(u)))
+          turno.saldos.push(...textos)
+          return textos.join('\n\n')
+        },
+      },
+      {
+        definicion: {
+          name: 'buscar_reglamento',
+          description: 'Busca en el reglamento de copropiedad del edificio del vecino y en la Ley 21.442 los artículos que responden su pregunta (mascotas, ruidos, multas, estacionamientos, arriendos, obras, asambleas, etc.). Devuelve artículos con una referencia [[R1]] para citarlos.',
+          strict: true,
+          input_schema: {
+            type: 'object',
+            properties: { consulta: { type: 'string', description: 'La pregunta del vecino, en sus palabras' } },
+            required: ['consulta'],
+            additionalProperties: false,
+          },
+        },
+        ejecutar: async ({ consulta }) => cs.consultarReglamento({ condominioId: await condominioDelNumero(), consulta, citables: turno.citables }),
+      },
+      ...herramientasDeAccion(numero, { vecino, turno }),
     ]
+    // Todo lo que devuelve una herramienta queda anotado: de ahí salen los montos válidos.
+    return lista.map((h) => ({
+      definicion: h.definicion,
+      ejecutar: async (entrada) => {
+        const salida = await h.ejecutar(entrada)
+        turno.salidas.push(String(salida))
+        return salida
+      },
+    }))
+  }
+
+
+  // ── Acciones con confirmación ──
+  // Todas exigen un número registrado. Las preparar_* NO ejecutan: dejan una propuesta y el
+  // webhook le manda al vecino los botones Confirmar / Cancelar (ver acciones.js).
+  function herramientasDeAccion(numero, { vecino, turno }) {
+    const conUnidad = (fn) => async (entrada) => {
+      if (vecino.length === 0) return R.TEXTO_NO_REGISTRADO
+      const unidad = String(entrada.unidad || '').trim() ? cs.elegirUnidad(vecino, entrada.unidad) : cs.elegirUnidad(vecino, '')
+      if (!unidad) return `Este número tiene varias unidades: ${vecino.map((u) => u.etiqueta).join(', ')}. Pregunta de cuál se trata y pasa su etiqueta en "unidad".`
+      return fn(unidad, entrada)
+    }
+    const propuesta = (p) => {
+      if (p.error) return p.error
+      turno.propuesta = p
+      return 'Propuesta lista. El sistema le mostrará al vecino este resumen con botones para confirmar o cancelar. ' +
+        'NO digas que ya está hecho: dile que revise y confirme con el botón.\n\n' + p.resumen
+    }
+    const unidadProp = { unidad: { type: 'string', description: 'Etiqueta de la unidad si el número tiene varias; si no, vacío.' } }
+    const herramienta = (name, description, properties, ejecutar) => ({
+      definicion: {
+        name, description, strict: true,
+        input_schema: { type: 'object', properties: { ...properties, ...unidadProp }, required: [...Object.keys(properties), 'unidad'], additionalProperties: false },
+      },
+      ejecutar: conUnidad(ejecutar),
+    })
+
+    return [
+      herramienta('espacios_reservables', 'Lista los espacios comunes que se pueden reservar (quincho, sala multiuso, etc.) con su id y sus bloques horarios.', {}, async (u) => {
+        const snap = await db.collection('condominios').doc(u.condominio_id).collection('espacios_reservables').limit(20).get()
+        const espacios = snap.docs.map((d) => leerEspacio(d.id, d.data())).filter(Boolean)
+        if (espacios.length === 0) return 'Este edificio no tiene espacios con reserva por aquí.'
+        return espacios.map((e) => `• ${e.nombre} (id: ${e.id}) — bloques: ${e.bloques.map((b, i) => `${i}: ${b.inicio}-${b.fin}`).join(', ')}; hasta ${e.diasAnticipacion} días de anticipación`).join('\n')
+      }),
+      herramienta('disponibilidad', 'Muestra qué bloques de un espacio están libres en una fecha.', {
+        espacio: { type: 'string', description: 'id del espacio (de espacios_reservables)' },
+        fecha: { type: 'string', description: 'AAAA-MM-DD' },
+      }, async (u, { espacio, fecha }) => {
+        const [codigo, r] = await reservas().acciones.disponibilidad({ condominio: u.condominio_id, espacio, fecha })
+        if (codigo !== 200) return r.error
+        return `${r.espacio}, ${formatearFechaISO(r.fecha)}:\n${r.bloques.map((b) => `• bloque ${b.bloque}: ${b.inicio}-${b.fin} ${b.libre ? 'libre' : 'ocupado'}`).join('\n')}`
+      }),
+      herramienta('mis_reservas', 'Lista las reservas de la unidad del vecino, con su id.', {}, async (u) => {
+        const [codigo, r] = await reservas().acciones.mias({ condominio: u.condominio_id, codigo: u.codigo })
+        if (codigo !== 200) return r.error
+        if (r.reservas.length === 0) return 'La unidad no tiene reservas.'
+        return r.reservas.map((x) => `• ${x.espacio_nombre} ${formatearFechaISO(x.fecha)} ${x.inicio}-${x.fin}: ${x.estado} (id: ${x.id})`).join('\n')
+      }),
+      herramienta('preparar_reporte', 'Prepara un reporte de un problema para la administración (filtración, ascensor, ruido, etc.). No lo envía: el vecino lo confirma con un botón.', {
+        categoria: { type: 'string', enum: CATEGORIAS.map((c) => c.valor), description: 'La categoría que mejor describe el problema' },
+        descripcion: { type: 'string', description: 'Qué pasa, en palabras del vecino' },
+        lugar: { type: 'string', description: 'Espacio común donde ocurre (p. ej. "Ascensor Torre A"); vacío si es en su departamento' },
+      }, async (u, e) => propuesta(await ac.proponerReporte(numero, u, e))),
+      herramienta('preparar_link_pago', 'Prepara el link de pago en línea (Mercado Pago) de un gasto común pendiente. No lo genera hasta que el vecino confirma.', {
+        periodo: { type: 'string', description: 'AAAA-MM del cobro (de mi_saldo)' },
+      }, async (u, e) => propuesta(await ac.proponerPago(numero, u, e))),
+      herramienta('preparar_reserva', 'Prepara la reserva de un espacio común en un bloque libre. No reserva hasta que el vecino confirma.', {
+        espacio: { type: 'string', description: 'id del espacio' },
+        fecha: { type: 'string', description: 'AAAA-MM-DD' },
+        bloque: { type: 'integer', description: 'número de bloque (de disponibilidad)' },
+      }, async (u, e) => propuesta(await ac.proponerReserva(numero, u, e))),
+      herramienta('preparar_cancelacion_reserva', 'Prepara la cancelación de una reserva de la unidad. No cancela hasta que el vecino confirma.', {
+        reserva: { type: 'string', description: 'id de la reserva (de mis_reservas)' },
+      }, async (u, e) => propuesta(await ac.proponerCancelacion(numero, u, e))),
+    ]
+  }
+
+  // Pasa la respuesta del modelo por la verificación de citas y montos. Devuelve el texto que se
+  // le manda al vecino, o null si no hay nada seguro que mandar (cae al menú).
+  async function respuestaVerificada(numero, texto, turno, vecino) {
+    const condominio = vecino[0]?.condominio_id || (await reportesDelNumero(numero))[0]?.condominio_id
+    const urlReglamento = condominio ? baseUrls(condominio).reglamento : null
+    const revision = C.verificar(texto, turno)
+    if (revision.ok) return C.insertarCitas(texto, turno.citables, { urlReglamento: turno.citables.length ? urlReglamento : null })
+    registro.warn(`[webhook] Respuesta de la IA descartada: ${revision.problemas.join('; ')}.`)
+    return C.respuestaSegura({ citables: turno.citablesNuevos || [], saldos: turno.saldos, urlReglamento }) ||
+      'No tengo ese dato confirmado. Para no darte información equivocada, consúltalo con la administración de tu condominio.'
   }
 
   async function responderConIa(numero, texto) {
@@ -207,12 +374,42 @@ function crearWebhook({ db, wa, ia, config, registro = console, ahora = () => Da
     }
 
     const historial = [...conv.turnos, { rol: 'user', texto: String(texto).slice(0, 1000) }]
-    const respuesta = await ia.responderConversacion({ historial, herramientas: herramientasPara(numero) })
-    if (!respuesta) return false
+    const vecino = await cs.unidadesDe(numero)
+    // Lo citado en turnos anteriores sigue siendo citable (las referencias continúan la numeración),
+    // y los montos que ya dio una herramienta se pueden repetir.
+    const turno = { citables: [...conv.citables], salidas: [...conv.montos], saldos: [] }
+    const herramientas = herramientasPara(numero, { vecino, turno })
+    const bruta = await ia.responderConversacion({ historial, herramientas })
+    if (!bruta) return false
+    turno.citablesNuevos = turno.citables.slice(conv.citables.length)
+    const respuesta = await respuestaVerificada(numero, bruta, turno, vecino)
 
-    await responderTexto(numero, respuesta)
+    if (turno.propuesta) {
+      // El modelo no puede dar por hecha una acción que espera el botón.
+      const afirmaHecho = /\b(ya (qued[oó]|est[aá]|lo hice|reserv[eé]|envi[eé]|cancel[eé])|listo|hecho|confirmad[oa]|reservad[oa] ✅)\b/i.test(respuesta)
+      await responderTexto(numero, afirmaHecho ? 'Te dejo el resumen para que lo revises y confirmes 👇' : respuesta)
+      try {
+        await wa.enviarBotones({
+          para: numero,
+          texto: turno.propuesta.resumen,
+          botones: [
+            { id: `acc_si_${turno.propuesta.id}`, titulo: 'Confirmar' },
+            { id: `acc_no_${turno.propuesta.id}`, titulo: 'Cancelar' },
+          ],
+        })
+      } catch (error) {
+        registro.warn(`[webhook] no se pudo mandar la confirmación: ${explicarError(error)}`)
+      }
+    } else {
+      await responderTexto(numero, respuesta)
+    }
+    const montos = [...new Set(turno.salidas.flatMap((t) => String(t).match(/\$\s?\d{1,3}(?:\.\d{3})+(?!\d)|\$\s?\d+(?![\d.])/g) || []))]
     await refConversacion(numero).set({
-      turnos: [...historial, { rol: 'assistant', texto: respuesta }].slice(-MAX_MENSAJES_EN_HISTORIAL),
+      // Al historial va lo que el modelo escribió (con sus [[Rn]]), no el texto ya expandido:
+      // así no relee artículos enteros en cada turno y las referencias siguen valiendo.
+      turnos: [...historial, { rol: 'assistant', texto: bruta.slice(0, 2000) }].slice(-MAX_MENSAJES_EN_HISTORIAL),
+      citables: turno.citables.slice(-MAX_CITABLES_GUARDADOS).map((c) => ({ ...c, texto: String(c.texto).slice(0, MAX_TEXTO_CITABLE) })),
+      montos: montos.slice(-MAX_MONTOS_GUARDADOS),
       usuario: conv.usuario + 1,
       actualizado_ms: ahora(),
       expira_en: Timestamp.fromMillis(ahora() + VIDA_CONVERSACION_MS + 3_600_000),

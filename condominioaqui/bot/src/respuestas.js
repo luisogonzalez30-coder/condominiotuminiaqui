@@ -52,6 +52,9 @@ function armarListaDeReportes(reportes, { urlEstado }) {
 const TEXTO_MENU = 'Hola 👋 Soy el asistente de tu condominio. ¿Qué necesitas?'
 const TEXTO_PEDIR_TICKET = 'Escríbeme el número de seguimiento de tu reporte (son 6 dígitos) y te cuento cómo va.'
 const textoReportar = (url) => `Puedes hacer un reporte nuevo aquí, sin crear cuenta: ${url}`
+const TEXTO_NO_REGISTRADO =
+  'Este número de WhatsApp no está registrado en ninguna unidad. Para ver saldos y hacer trámites por aquí, ' +
+  'pide a la administración que registre tu número en tu departamento.'
 const TEXTO_EMERGENCIA =
   'Si es una emergencia en este momento, llama a Bomberos (132), Ambulancia (131) o Carabineros (133).'
 
@@ -63,5 +66,6 @@ module.exports = {
   TEXTO_MENU,
   TEXTO_PEDIR_TICKET,
   textoReportar,
+  TEXTO_NO_REGISTRADO,
   TEXTO_EMERGENCIA,
 }
