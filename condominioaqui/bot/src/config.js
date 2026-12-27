@@ -9,8 +9,11 @@ const REQUERIDAS = {
   envio: ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_NUMBER_ID'],
   // El webhook de Meta.
   webhook: ['WHATSAPP_APP_SECRET', 'WHATSAPP_VERIFY_TOKEN'],
-  // El pago en línea con Mercado Pago. Sin estas tres, /api/pagos responde 503.
-  pagos: ['MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET', 'URL_BOT'],
+  // El pago en línea. /api/pagos necesita la URL pública del bot (los proveedores avisan ahí) y
+  // las claves de AL MENOS un proveedor: cada uno se enciende solo con las suyas.
+  pagos: ['URL_BOT'],
+  mercadopago: ['MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET'],
+  khipu: ['KHIPU_API_KEY', 'KHIPU_SECRET'],
 }
 
 const numero = (valor, porDefecto) => {
@@ -48,7 +51,12 @@ function leerConfig(env = process.env) {
     mpAccessToken: env.MP_ACCESS_TOKEN,
     mpWebhookSecret: env.MP_WEBHOOK_SECRET,
     mpApiBase: env.MP_API_BASE || 'https://api.mercadopago.com',
-    // La URL pública de este mismo bot en Vercel (sin barra final): Mercado Pago avisa ahí.
+    // Khipu (transferencia bancaria): la llave de la API v3 y la llave secreta del cobrador, con la
+    // que Khipu firma sus avisos (x-khipu-signature).
+    khipuApiKey: env.KHIPU_API_KEY,
+    khipuSecret: env.KHIPU_SECRET,
+    khipuApiBase: env.KHIPU_API_BASE || 'https://payment-api.khipu.com',
+    // La URL pública de este mismo bot en Vercel (sin barra final): los proveedores de pago avisan ahí.
     urlBot: env.URL_BOT,
     origenesExtra: String(env.ORIGENES_EXTRA || '').split(',').map((o) => o.trim()).filter(Boolean),
   }

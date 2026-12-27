@@ -57,9 +57,8 @@ function construir(env = process.env) {
   const permitidos = origenesPermitidos(config.urlBase, config.origenesExtra)
   const pagos = crearPagos({ db, config, permitidos })
   const reservas = crearReservas({ db, permitidos })
-  // El conserje ofrece links de pago solo si Mercado Pago está configurado (las mismas tres
-  // variables que exige /api/pagos).
-  const pagosEnLinea = faltantes(REQUERIDAS.pagos, env).length === 0 ? pagos : null
+  // El conserje ofrece links de pago solo si hay al menos un proveedor con sus claves.
+  const pagosEnLinea = pagos.proveedores.length > 0 ? pagos : null
 
   return {
     config,

@@ -9,6 +9,7 @@ import {
   formatearFechaISO,
   formatearMonto,
 } from '../../utils/gastosComunes'
+import { nombreProveedor } from '../../utils/pagosEnLinea'
 import BadgeCobro from '../gastos/BadgeCobro'
 
 // Un mes del estado de cuenta, tal como lo ve el residente.
@@ -22,12 +23,14 @@ import BadgeCobro from '../gastos/BadgeCobro'
 // Si la administración rechazó un comprobante, el cobro vuelve a "por pagar" y
 // acá aparece el motivo, para que el residente sepa qué corregir.
 //
-// `onPagarEnLinea` es opcional y solo lo usa la demo: reemplaza el enlace externo de pago por
-// un pago simulado en memoria, para que quien recorre la demo no termine en una página ajena.
+// `onPagarEnLinea(cobro, proveedor)` paga con el servidor (Mercado Pago o Khipu). Con
+// `proveedores` (lista de { id, nombre, detalle }) se muestra un botón por cada uno; sin la
+// lista, un solo botón "Pagar en línea" (lo usa la demo, que simula el pago en memoria para que
+// quien la recorre no termine en una página ajena). Sin `onPagarEnLinea`, el link manual del cobro.
 
 const TIPOS = 'application/pdf,image/jpeg,image/png,image/webp'
 
-export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEnLinea }) {
+export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEnLinea, proveedores }) {
   const estado = estadoVisible(cobro, hoy)
   const [verInstrucciones, setVerInstrucciones] = useState(false)
   const [subiendo, setSubiendo] = useState(false)
@@ -37,6 +40,8 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEn
 
   const debe = estado === ESTADO_VISIBLE.POR_PAGAR || estado === ESTADO_VISIBLE.VENCIDO
   const pagoEnLinea = estadoPagoEnLinea(cobro)
+  const proveedorDelPago = nombreProveedor(cobro.pago_en_linea?.proveedor) || 'El medio de pago'
+  const botones = proveedores?.length ? proveedores : [{ id: undefined, nombre: null }]
 
   async function elegirArchivo(evento) {
     const archivo = evento.target.files?.[0]
@@ -54,11 +59,11 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEn
     }
   }
 
-  async function pagarEnLinea() {
+  async function pagarEnLinea(proveedor) {
     setError(null)
-    setPagando(true)
+    setPagando(proveedor || true)
     try {
-      await onPagarEnLinea(cobro)
+      await onPagarEnLinea(cobro, proveedor)
     } catch (err) {
       setError(err.message || 'No se pudo completar el pago. Intenta de nuevo.')
     } finally {
@@ -95,14 +100,14 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEn
       {debe && pagoEnLinea === ESTADO_PAGO_EN_LINEA.PENDIENTE && (
         <p role="status" className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           <Info size={16} className="mt-0.5 shrink-0" />
-          <span>Tu pago en línea está pendiente de confirmación. Cuando Mercado Pago lo acredite, el cobro aparecerá como pagado.</span>
+          <span>Tu pago en línea está pendiente de confirmación. Cuando {proveedorDelPago === 'El medio de pago' ? 'el medio de pago' : proveedorDelPago} lo acredite, el cobro aparecerá como pagado.</span>
         </p>
       )}
 
       {debe && pagoEnLinea === ESTADO_PAGO_EN_LINEA.RECHAZADO && (
         <p role="alert" className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm text-red-800">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
-          <span>Tu último intento de pago en línea fue rechazado. Mercado Pago no lo acreditó: puedes intentar de nuevo o pagar de otra forma.</span>
+          <span>Tu último intento de pago en línea fue rechazado. {proveedorDelPago} no lo acreditó: puedes intentar de nuevo o pagar de otra forma.</span>
         </p>
       )}
 
@@ -116,14 +121,25 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEn
       {debe && (
         <div className="mt-3 flex flex-col gap-2">
           {onPagarEnLinea ? (
-            <button
-              type="button"
-              onClick={pagarEnLinea}
-              disabled={pagando}
-              className="flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-primary to-primary-dark px-4 py-3 font-medium text-white shadow-md shadow-primary/25 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-70"
-            >
-              <CreditCard size={17} /> {pagando ? 'Procesando pago…' : 'Pagar en línea'}
-            </button>
+            botones.map((p, i) => (
+              <button
+                key={p.id || 'unico'}
+                type="button"
+                onClick={() => pagarEnLinea(p.id)}
+                disabled={Boolean(pagando)}
+                className={
+                  i === 0
+                    ? 'flex min-h-[48px] flex-col items-center justify-center rounded-2xl bg-gradient-to-b from-primary to-primary-dark px-4 py-2.5 font-medium text-white shadow-md shadow-primary/25 transition-all hover:brightness-110 active:scale-[0.98] disabled:opacity-70'
+                    : 'flex min-h-[48px] flex-col items-center justify-center rounded-2xl border border-primary/40 bg-white px-4 py-2.5 font-medium text-primary transition-colors hover:bg-primary/5 active:scale-[0.98] disabled:opacity-70'
+                }
+              >
+                <span className="flex items-center gap-2">
+                  <CreditCard size={17} />
+                  {pagando === (p.id || true) ? 'Procesando pago…' : p.nombre ? `Pagar con ${p.nombre}` : 'Pagar en línea'}
+                </span>
+                {p.detalle && <span className={`text-xs font-normal ${i === 0 ? 'text-white/85' : 'text-tinta-suave'}`}>{p.detalle}</span>}
+              </button>
+            ))
           ) : cobro.link_pago && (
             <a
               href={cobro.link_pago}
