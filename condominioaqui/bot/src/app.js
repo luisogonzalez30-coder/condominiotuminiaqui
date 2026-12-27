@@ -55,17 +55,22 @@ function construir(env = process.env) {
   }
   const avisos = crearManejadores({ db, wa, config, leer })
   const permitidos = origenesPermitidos(config.urlBase, config.origenesExtra)
+  const pagos = crearPagos({ db, config, permitidos })
+  const reservas = crearReservas({ db, permitidos })
+  // El conserje ofrece links de pago solo si Mercado Pago está configurado (las mismas tres
+  // variables que exige /api/pagos).
+  const pagosEnLinea = faltantes(REQUERIDAS.pagos, env).length === 0 ? pagos : null
 
   return {
     config,
     manejadores: {
-      webhook: crearWebhook({ db, wa, ia, config }).manejar,
+      webhook: crearWebhook({ db, wa, ia, config, reservas, pagos: pagosEnLinea }).manejar,
       ia: crearManejadorIa({ db, ia, permitidos }),
       notificar: crearNotificador({ db, auth, avisos, permitidos }),
       condominios: crearAltaCondominio({ db, auth, permitidos }),
       barrido: crearBarrido({ db, avisos, config }).manejar,
-      pagos: crearPagos({ db, config, permitidos }),
-      reservas: crearReservas({ db, permitidos }),
+      pagos,
+      reservas,
       salud: async () => {
         const informe = await diagnostico(db)
         return json(informe.ok ? 200 : 503, informe)
