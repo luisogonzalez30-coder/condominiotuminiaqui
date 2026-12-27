@@ -882,6 +882,97 @@ service cloud.firestore {
     }
 
     // =====================================================================
+    // FONDO COMÚN DE RESERVA (Ley 21.442 art. 39)
+    // =====================================================================
+    //
+    // condominios/{id}/documentos/fondo_reserva: recargo, parte reservada al personal y el saldo
+    //   con que se empezó a llevar el fondo acá. Lo escribe la administración.
+    // movimientos_fondo/{auto}: lo que entra (recargo, multas e intereses, art. 28, rendimientos)
+    //   y lo que sale (usos).
+    //
+    //   ADMINISTRADOR  anota ingresos y pide usos
+    //   COMITE         autoriza o rechaza los usos (art. 39: le corresponde autorizarlos)
+    //
+    // Un uso para mantención o reparación ORDINARIA no lo autoriza el comité sino la asamblea: se
+    // anota ya autorizado, pero solo amarrado a una asamblea cerrada del mismo edificio.
+    // Los tipos deben coincidir con src/utils/fondoReserva.js.
+
+    function movimientoFondoValido(d) {
+      return d.keys().hasOnly([
+          'condominio_id', 'tipo', 'concepto', 'monto', 'fecha', 'periodo', 'estado', 'clase',
+          'asamblea_id', 'materia_id', 'autorizacion', 'creado_en', 'creado_por'
+        ]) &&
+        d.keys().hasAll(['condominio_id', 'tipo', 'concepto', 'monto', 'fecha', 'periodo', 'estado', 'creado_en', 'creado_por']) &&
+        d.tipo in ['recargo', 'multas_intereses', 'uso_exclusivo', 'rendimientos', 'otro_ingreso', 'uso'] &&
+        d.concepto is string && d.concepto.size() > 0 && d.concepto.size() <= 140 &&
+        d.monto is int && d.monto > 0 && d.monto <= 1000000000 &&
+        esFechaISO(d.fecha) && d.periodo == d.fecha[0:7] &&
+        ((d.tipo != 'uso' && d.estado == 'Registrado' && !('clase' in d) && !('asamblea_id' in d)) ||
+          (d.tipo == 'uso' && d.clase in ['extraordinario', 'termino_contrato', 'mantencion_ordinaria'] &&
+            d.estado in ['Por autorizar', 'Autorizado', 'Rechazado']));
+    }
+
+    function asambleaCerradaDe(asambleaId, condominioId) {
+      let a = get(/databases/$(database)/documents/asambleas/$(asambleaId)).data;
+      return a.condominio_id == condominioId && a.estado == 'Cerrada';
+    }
+
+    match /movimientos_fondo/{movimientoId} {
+      allow get, list: if esPersonalDeCuentas() && esDelMismoCondominio(resource.data.condominio_id);
+
+      allow create: if esAdministrador() &&
+                      esDelMismoCondominio(request.resource.data.condominio_id) &&
+                      movimientoFondoValido(request.resource.data) &&
+                      !('autorizacion' in request.resource.data) &&
+                      request.resource.data.creado_en == request.time &&
+                      request.resource.data.creado_por == request.auth.uid &&
+                      (request.resource.data.tipo != 'uso' ||
+                        (request.resource.data.clase != 'mantencion_ordinaria' &&
+                          request.resource.data.estado == 'Por autorizar' &&
+                          !('asamblea_id' in request.resource.data)) ||
+                        (request.resource.data.clase == 'mantencion_ordinaria' &&
+                          request.resource.data.estado == 'Autorizado' &&
+                          request.resource.data.asamblea_id is string &&
+                          request.resource.data.materia_id is string &&
+                          request.resource.data.materia_id.matches('m[0-9]{1,3}') &&
+                          asambleaCerradaDe(request.resource.data.asamblea_id, request.resource.data.condominio_id)));
+
+      // Solo el comité, solo sobre un uso por autorizar, y solo el estado y su firma.
+      allow update: if esUsuarioAutenticado() && perfilUsuario().rol == 'COMITE' &&
+                      esDelMismoCondominio(resource.data.condominio_id) &&
+                      resource.data.tipo == 'uso' &&
+                      resource.data.estado == 'Por autorizar' &&
+                      request.resource.data.estado in ['Autorizado', 'Rechazado'] &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'autorizacion']) &&
+                      request.resource.data.autorizacion is map &&
+                      request.resource.data.autorizacion.keys().hasOnly(['por', 'en', 'nota']) &&
+                      request.resource.data.autorizacion.keys().hasAll(['por', 'en', 'nota']) &&
+                      request.resource.data.autorizacion.por == request.auth.uid &&
+                      request.resource.data.autorizacion.en == request.time &&
+                      request.resource.data.autorizacion.nota is string &&
+                      request.resource.data.autorizacion.nota.size() <= 500 &&
+                      (request.resource.data.estado == 'Autorizado' || request.resource.data.autorizacion.nota.size() > 0);
+
+      // Corregir un error de tipeo: un ingreso dentro de las 24 h, o un uso que nadie autorizó aún.
+      // Lo autorizado o rechazado es constancia y no se borra.
+      allow delete: if esAdministrador() &&
+                      esDelMismoCondominio(resource.data.condominio_id) &&
+                      ((resource.data.tipo != 'uso' && resource.data.creado_en > request.time - duration.value(24, 'h')) ||
+                        (resource.data.tipo == 'uso' && resource.data.estado == 'Por autorizar'));
+    }
+
+    function fondoReservaValido(d) {
+      return d.keys().hasOnly(['porcentaje_recargo', 'porcentaje_personal', 'saldo_inicial', 'saldo_inicial_fecha', 'actualizado_en', 'actualizado_por']) &&
+        d.keys().hasAll(['porcentaje_recargo', 'porcentaje_personal', 'saldo_inicial', 'saldo_inicial_fecha', 'actualizado_en', 'actualizado_por']) &&
+        d.porcentaje_recargo is number && d.porcentaje_recargo >= 0 && d.porcentaje_recargo <= 100 &&
+        d.porcentaje_personal is number && d.porcentaje_personal >= 0 && d.porcentaje_personal <= 100 &&
+        d.saldo_inicial is int && d.saldo_inicial >= 0 && d.saldo_inicial <= 1000000000 &&
+        esFechaISO(d.saldo_inicial_fecha) &&
+        d.actualizado_en == request.time &&
+        d.actualizado_por == request.auth.uid;
+    }
+
+    // =====================================================================
     // PORTERÍA: VISITAS Y PATENTES
     // =====================================================================
     //
@@ -1237,6 +1328,10 @@ service cloud.firestore {
       allow get: if docId == 'cobranza' && esPersonalDeCuentas() && esDelMismoCondominio(condominioId);
       allow create, update: if docId == 'cobranza' && esAdministrador() && esDelMismoCondominio(condominioId) &&
                               cobranzaValida(request.resource.data);
+
+      allow get: if docId == 'fondo_reserva' && esPersonalDeCuentas() && esDelMismoCondominio(condominioId);
+      allow create, update: if docId == 'fondo_reserva' && esAdministrador() && esDelMismoCondominio(condominioId) &&
+                              fondoReservaValido(request.resource.data);
 
       allow get: if docId == 'alicuotas' && esPersonalDeCuentas() && esDelMismoCondominio(condominioId);
       allow create, update: if docId == 'alicuotas' && esAdministrador() && esDelMismoCondominio(condominioId) &&

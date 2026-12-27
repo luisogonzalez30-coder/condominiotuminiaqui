@@ -131,3 +131,71 @@ export function decidirRendicion(rendicionId, { aprobar, nota = '' }) {
     },
   })
 }
+
+// ── Fondo común de reserva (Ley 21.442 art. 39) ──────────────────────────────
+//
+//   condominios/{id}/documentos/fondo_reserva  recargo, reserva del personal, saldo de partida
+//   movimientos_fondo/{auto}                   ingresos y usos (los usos los autoriza el comité)
+
+const refConfigFondo = (condominioId) => doc(db, 'condominios', condominioId, 'documentos', 'fondo_reserva')
+
+export function suscribirConfigFondo(condominioId, callback, alFallar) {
+  if (!condominioId) return () => {}
+  return onSnapshot(
+    refConfigFondo(condominioId),
+    (snap) => callback(snap.exists() ? snap.data() : null),
+    (error) => {
+      console.error('[finanzasService] Error al leer la configuración del fondo:', error)
+      alFallar?.(error)
+      callback(null)
+    },
+  )
+}
+
+export function guardarConfigFondo(condominioId, { porcentajeRecargo, porcentajePersonal, saldoInicial, saldoInicialFecha }) {
+  return setDoc(refConfigFondo(condominioId), {
+    porcentaje_recargo: porcentajeRecargo,
+    porcentaje_personal: porcentajePersonal,
+    saldo_inicial: saldoInicial,
+    saldo_inicial_fecha: saldoInicialFecha,
+    actualizado_en: serverTimestamp(),
+    actualizado_por: uidActual(),
+  })
+}
+
+export function suscribirMovimientosFondo(condominioId, callback, alFallar) {
+  if (!condominioId) return () => {}
+  return onSnapshot(
+    query(collection(db, 'movimientos_fondo'), where('condominio_id', '==', condominioId)),
+    (snap) => {
+      const lista = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      lista.sort((a, b) => (a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0))
+      callback(lista)
+    },
+    (error) => {
+      console.error('[finanzasService] Error al leer los movimientos del fondo:', error)
+      alFallar?.(error)
+      callback([])
+    },
+  )
+}
+
+// `datos` ya validado con validarMovimientoFondo().
+export function anotarMovimientoFondo(condominioId, datos) {
+  return addDoc(collection(db, 'movimientos_fondo'), {
+    ...datos,
+    condominio_id: condominioId,
+    creado_en: serverTimestamp(),
+    creado_por: uidActual(),
+  })
+}
+
+export const borrarMovimientoFondo = (id) => deleteDoc(doc(db, 'movimientos_fondo', id))
+
+// El comité autoriza o rechaza un uso (rechazar exige motivo: lo pide la regla).
+export function decidirUsoFondo(id, { autorizar, nota = '' }) {
+  return updateDoc(doc(db, 'movimientos_fondo', id), {
+    estado: autorizar ? 'Autorizado' : 'Rechazado',
+    autorizacion: { por: uidActual(), en: serverTimestamp(), nota: String(nota || '').trim().slice(0, 500) },
+  })
+}
