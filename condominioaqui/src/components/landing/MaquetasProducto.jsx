@@ -132,9 +132,9 @@ export function MaquetaPanel() {
               { k: 'Ley 21.442', v: '86%', d: '1 por vencer' },
             ].map(({ k, v, d }) => (
               <div key={k} className="rounded-xl border border-borde bg-white p-2.5">
-                <p className="truncate text-[10px] text-tinta-suave">{k}</p>
+                <p className="text-[10px] leading-tight text-tinta-suave sm:truncate">{k}</p>
                 <p className="mt-0.5 text-lg font-semibold tabular-nums tracking-tight text-tinta-fuerte">{v}</p>
-                <p className="truncate text-[10px] text-tinta-tenue">{d}</p>
+                <p className="hidden truncate text-[10px] text-tinta-tenue sm:block">{d}</p>
               </div>
             ))}
           </div>

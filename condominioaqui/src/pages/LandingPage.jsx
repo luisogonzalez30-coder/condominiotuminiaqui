@@ -265,7 +265,7 @@ export default function LandingPage() {
 
   return (
     <div ref={raiz} className="min-h-screen bg-papel pb-24 text-tinta sm:pb-0">
-      <header className="fixed inset-x-0 top-0 z-30 border-b border-white/[0.08] bg-noche/55 backdrop-blur-xl backdrop-saturate-150">
+      <header className="fixed inset-x-0 top-0 z-30 border-b border-white/[0.08] bg-noche/80 backdrop-blur-xl backdrop-saturate-150">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
           <MarcaEdificia clara />
           <nav aria-label="Secciones" className="hidden items-center gap-7 text-[13px] text-white/60 md:flex">
@@ -292,8 +292,8 @@ export default function LandingPage() {
           <HeroEscena />
           <div className="relative mx-auto w-full max-w-6xl px-5 pb-44 sm:pb-56">
             <div className="max-w-2xl">
-              <p data-revelar className="revelar inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.24em] text-bronce-claro">
-                <span className="h-px w-8 bg-bronce-claro/60" aria-hidden="true" /> Administración de condominios · Chile
+              <p data-revelar className="revelar inline-flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-bronce-claro sm:text-[11px] sm:tracking-[0.24em]">
+                <span className="hidden h-px w-8 bg-bronce-claro/60 sm:block" aria-hidden="true" /> Administración de condominios · Chile
               </p>
               <h1
                 data-revelar
