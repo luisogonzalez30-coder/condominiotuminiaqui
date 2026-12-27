@@ -24,6 +24,7 @@ const CumplimientoPage = lazy(() => import('./pages/CumplimientoPage'))
 // Gastos comunes: cobros mensuales por unidad. El residente consulta con el código de su unidad.
 const GastosComunesPage = lazy(() => import('./pages/GastosComunesPage'))
 const CobranzaPage = lazy(() => import('./pages/CobranzaPage'))
+const FinanzasPage = lazy(() => import('./pages/FinanzasPage'))
 const PorteriaPage = lazy(() => import('./pages/PorteriaPage'))
 const VisitasResidentePage = lazy(() => import('./pages/VisitasResidentePage'))
 const AsambleasResidentePage = lazy(() => import('./pages/AsambleasResidentePage'))
@@ -158,6 +159,15 @@ function App() {
             element={
               <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE']}>
                 {conSuspenso(<AsambleasPage />)}
+              </RutaProtegida>
+            }
+          />
+          {/* Finanzas: la administración rinde la cuenta del mes; el Comité la aprueba u observa. */}
+          <Route
+            path="/panel/finanzas"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE']}>
+                {conSuspenso(<FinanzasPage />)}
               </RutaProtegida>
             }
           />

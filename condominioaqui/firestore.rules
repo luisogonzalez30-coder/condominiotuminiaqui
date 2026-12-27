@@ -712,6 +712,176 @@ service cloud.firestore {
     }
 
     // =====================================================================
+    // FINANZAS DEL COMITÉ: CUENTA MENSUAL (Ley 21.442 art. 21)
+    // =====================================================================
+    //
+    // movimientos_caja/{auto}: un ingreso o egreso del mes, con el documento que lo respalda.
+    // rendiciones/{condominio}__{AAAA-MM}: la cuenta del mes enviada al comité.
+    //
+    //   ADMINISTRADOR  anota movimientos y envía la cuenta (rinde cuenta)
+    //   COMITE         lee todo; aprueba u observa la cuenta enviada (no la puede enviar él)
+    //   CONSERJERIA    nada
+    //
+    // Una vez enviada, los movimientos de ese mes quedan congelados: el comité revisa exactamente
+    // lo que la administración presentó. Si el comité observa, se vuelven a abrir para corregir
+    // y reenviar. Una cuenta aprobada no se toca más (ni se borra): es el registro del mes.
+    //
+    // Las categorías deben coincidir con CATEGORIAS_EGRESO / CATEGORIAS_INGRESO de
+    // src/utils/finanzas.js. Los totales de la cuenta los calcula la app: una regla no puede
+    // sumar una colección. Lo que sí asegura la regla es que nadie cambie los movimientos
+    // después de enviada, así que cualquiera puede volver a sumar y comparar.
+
+    function esPeriodoISO(valor) {
+      return valor is string && valor.matches('[0-9]{4}-(0[1-9]|1[0-2])');
+    }
+
+    function rutaRendicion(condominioId, periodo) {
+      return /databases/$(database)/documents/rendiciones/$(condominioId + '__' + periodo);
+    }
+
+    // ¿Se pueden tocar los movimientos de ese mes? Si no hay cuenta enviada, o si el comité la observó.
+    function periodoDeCajaAbierto(condominioId, periodo) {
+      return !exists(rutaRendicion(condominioId, periodo)) ||
+        get(rutaRendicion(condominioId, periodo)).data.estado == 'Observada';
+    }
+
+    function movimientoCajaValido(d) {
+      return d.keys().hasOnly([
+          'condominio_id', 'tipo', 'categoria', 'concepto', 'proveedor', 'monto', 'fecha', 'periodo',
+          'documento_tipo', 'documento_numero', 'respaldo_url', 'solicitud_id',
+          'creado_en', 'creado_por', 'actualizado_en', 'actualizado_por'
+        ]) &&
+        d.keys().hasAll([
+          'condominio_id', 'tipo', 'categoria', 'concepto', 'monto', 'fecha', 'periodo',
+          'documento_tipo', 'creado_en', 'creado_por'
+        ]) &&
+        ((d.tipo == 'egreso' && d.categoria in [
+            'remuneraciones', 'seguridad_social', 'consumos', 'mantencion', 'reparaciones', 'aseo_jardines',
+            'seguridad', 'seguros', 'administracion', 'gastos_bancarios', 'otros_egresos'
+          ]) ||
+          (d.tipo == 'ingreso' && d.categoria in ['uso_espacios', 'multas', 'otros_ingresos'])) &&
+        d.concepto is string && d.concepto.size() > 0 && d.concepto.size() <= 140 &&
+        d.get('proveedor', '') is string && d.get('proveedor', '').size() <= 80 &&
+        d.monto is int && d.monto > 0 && d.monto <= 100000000 &&
+        esFechaISO(d.fecha) && esPeriodoISO(d.periodo) && d.fecha[0:7] == d.periodo &&
+        d.documento_tipo in ['boleta', 'factura', 'boleta_honorarios', 'liquidacion', 'comprobante', 'sin_documento'] &&
+        d.get('documento_numero', '') is string && d.get('documento_numero', '').size() <= 40 &&
+        (!('respaldo_url' in d) || esUrlCloudinary(d.respaldo_url)) &&
+        (!('solicitud_id' in d) || (d.solicitud_id is string && d.solicitud_id.size() <= 60));
+    }
+
+    match /movimientos_caja/{movimientoId} {
+      allow get, list: if esPersonalDeCuentas() && esDelMismoCondominio(resource.data.condominio_id);
+
+      allow create: if esAdministrador() &&
+                      esDelMismoCondominio(request.resource.data.condominio_id) &&
+                      movimientoCajaValido(request.resource.data) &&
+                      request.resource.data.creado_en == request.time &&
+                      request.resource.data.creado_por == request.auth.uid &&
+                      periodoDeCajaAbierto(request.resource.data.condominio_id, request.resource.data.periodo);
+
+      // Se corrige solo mientras el mes esté abierto, y sin moverlo a otro mes ni a otro edificio.
+      allow update: if esAdministrador() &&
+                      esDelMismoCondominio(resource.data.condominio_id) &&
+                      movimientoCajaValido(request.resource.data) &&
+                      request.resource.data.condominio_id == resource.data.condominio_id &&
+                      request.resource.data.periodo == resource.data.periodo &&
+                      request.resource.data.creado_en == resource.data.creado_en &&
+                      request.resource.data.creado_por == resource.data.creado_por &&
+                      request.resource.data.get('solicitud_id', null) == resource.data.get('solicitud_id', null) &&
+                      request.resource.data.actualizado_en == request.time &&
+                      request.resource.data.actualizado_por == request.auth.uid &&
+                      periodoDeCajaAbierto(resource.data.condominio_id, resource.data.periodo);
+
+      allow delete: if esAdministrador() &&
+                      esDelMismoCondominio(resource.data.condominio_id) &&
+                      periodoDeCajaAbierto(resource.data.condominio_id, resource.data.periodo);
+    }
+
+    function montoDeCaja(valor) {
+      return valor is int && valor >= -1000000000 && valor <= 1000000000;
+    }
+
+    // La foto de los totales que la administración presenta. Las sumas no se recalculan acá.
+    function fotoRendicionValida(d) {
+      return montoDeCaja(d.saldo_inicial) && montoDeCaja(d.saldo_final) &&
+        d.ingresos is map && d.ingresos.size() <= 10 &&
+        d.egresos_total is int && d.egresos_total >= 0 &&
+        d.egresos_por_categoria is map && d.egresos_por_categoria.size() <= 20 &&
+        d.ingresos_por_categoria is map && d.ingresos_por_categoria.size() <= 10 &&
+        d.cantidad_movimientos is int && d.cantidad_movimientos >= 0 &&
+        d.egresos_sin_documento is int && d.egresos_sin_documento >= 0 &&
+        d.get('nota_administracion', '') is string && d.get('nota_administracion', '').size() <= 1000;
+    }
+
+    function rendicionCamposValidos(d) {
+      return d.keys().hasOnly([
+          'condominio_id', 'periodo', 'estado', 'saldo_inicial', 'ingresos', 'ingresos_por_categoria',
+          'egresos_total', 'egresos_por_categoria', 'cantidad_movimientos', 'egresos_sin_documento',
+          'saldo_final', 'nota_administracion', 'envios', 'enviada_por', 'enviada_en', 'revision'
+        ]) &&
+        d.keys().hasAll([
+          'condominio_id', 'periodo', 'estado', 'saldo_inicial', 'ingresos', 'ingresos_por_categoria',
+          'egresos_total', 'egresos_por_categoria', 'cantidad_movimientos', 'egresos_sin_documento',
+          'saldo_final', 'envios', 'enviada_por', 'enviada_en'
+        ]) &&
+        esPeriodoISO(d.periodo) &&
+        d.estado in ['Enviada', 'Observada', 'Aprobada'] &&
+        d.envios is int && d.envios >= 1 && d.envios <= 100 &&
+        fotoRendicionValida(d);
+    }
+
+    // La decisión del comité: quién, cuándo y por qué. Observar exige decir qué corregir.
+    function revisionDelComiteValida(d) {
+      return d.revision is map &&
+        d.revision.keys().hasOnly(['decision', 'nota', 'por', 'en']) &&
+        d.revision.keys().hasAll(['decision', 'nota', 'por', 'en']) &&
+        d.revision.decision == (d.estado == 'Aprobada' ? 'aprobada' : 'observada') &&
+        d.revision.nota is string && d.revision.nota.size() <= 1000 &&
+        (d.estado == 'Aprobada' || d.revision.nota.size() > 0) &&
+        d.revision.por == request.auth.uid &&
+        d.revision.en == request.time;
+    }
+
+    match /rendiciones/{rendicionId} {
+      allow get, list: if esPersonalDeCuentas() && esDelMismoCondominio(resource.data.condominio_id);
+
+      // Enviar por primera vez. El id amarra el edificio y el mes: una cuenta por mes.
+      allow create: if esAdministrador() &&
+                      esDelMismoCondominio(request.resource.data.condominio_id) &&
+                      rendicionId == request.resource.data.condominio_id + '__' + request.resource.data.periodo &&
+                      rendicionCamposValidos(request.resource.data) &&
+                      request.resource.data.estado == 'Enviada' &&
+                      request.resource.data.envios == 1 &&
+                      !('revision' in request.resource.data) &&
+                      request.resource.data.enviada_por == request.auth.uid &&
+                      request.resource.data.enviada_en == request.time;
+
+      allow update: if esDelMismoCondominio(resource.data.condominio_id) &&
+                      rendicionCamposValidos(request.resource.data) &&
+                      request.resource.data.condominio_id == resource.data.condominio_id &&
+                      request.resource.data.periodo == resource.data.periodo &&
+                      (
+                        // Reenvío después de una observación: nueva foto, la observación queda a la vista.
+                        (esAdministrador() &&
+                          resource.data.estado == 'Observada' &&
+                          request.resource.data.estado == 'Enviada' &&
+                          request.resource.data.envios == resource.data.envios + 1 &&
+                          request.resource.data.get('revision', null) == resource.data.get('revision', null) &&
+                          request.resource.data.enviada_por == request.auth.uid &&
+                          request.resource.data.enviada_en == request.time) ||
+                        // El comité decide sobre lo enviado sin tocar la foto.
+                        (perfilUsuario().rol == 'COMITE' &&
+                          resource.data.estado == 'Enviada' &&
+                          request.resource.data.estado in ['Aprobada', 'Observada'] &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'revision']) &&
+                          revisionDelComiteValida(request.resource.data))
+                      );
+
+      allow delete: if false;
+    }
+
+    // =====================================================================
     // PORTERÍA: VISITAS Y PATENTES
     // =====================================================================
     //

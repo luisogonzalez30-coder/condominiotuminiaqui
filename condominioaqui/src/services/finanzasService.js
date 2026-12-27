@@ -1,0 +1,133 @@
+import {
+  addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+} from 'firebase/firestore'
+import { auth, db } from '../firebase/firebase'
+import { idRendicion, ESTADO_RENDICION } from '../utils/finanzas'
+import { subirDocumento } from './storageService'
+
+// Cuenta mensual del comité (Ley 21.442 art. 21). Qué puede cada rol está en firestore.rules
+// (movimientos_caja y rendiciones); las sumas, en utils/finanzas.js.
+//
+//   movimientos_caja/{auto}         ingresos y egresos anotados por la administración
+//   rendiciones/{condominio}__{mes} la cuenta enviada al comité y su decisión
+//
+// Sin orderBy en las consultas: igualdad + orden pediría índices compuestos. Se ordena aquí.
+
+const colMovimientos = () => collection(db, 'movimientos_caja')
+const colRendiciones = () => collection(db, 'rendiciones')
+
+function uidActual() {
+  const uid = auth.currentUser?.uid
+  if (!uid) throw new Error('Tu sesión venció. Vuelve a iniciar sesión.')
+  return uid
+}
+
+export function suscribirMovimientosDelMes(condominioId, periodo, callback, alFallar) {
+  if (!condominioId || !periodo) return () => {}
+  return onSnapshot(
+    query(colMovimientos(), where('condominio_id', '==', condominioId), where('periodo', '==', periodo)),
+    (snap) => {
+      const lista = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      lista.sort((a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0))
+      callback(lista)
+    },
+    (error) => {
+      console.error('[finanzasService] Error al leer los movimientos del mes:', error)
+      alFallar?.(error)
+      callback([])
+    },
+  )
+}
+
+export function suscribirRendiciones(condominioId, callback, alFallar) {
+  if (!condominioId) return () => {}
+  return onSnapshot(
+    query(colRendiciones(), where('condominio_id', '==', condominioId)),
+    (snap) => callback(new Map(snap.docs.map((d) => [d.data().periodo, { id: d.id, ...d.data() }]))),
+    (error) => {
+      console.error('[finanzasService] Error al leer las cuentas enviadas:', error)
+      alFallar?.(error)
+      callback(new Map())
+    },
+  )
+}
+
+// `datos` ya validado con validarMovimiento(). Con `id`, corrige; sin él, crea.
+export async function guardarMovimiento(condominioId, datos, { id = null, archivo = null } = {}) {
+  const uid = uidActual()
+  const respaldo = archivo ? { respaldo_url: await subirDocumento(archivo, `respaldos/${condominioId}/${datos.periodo}`) } : {}
+  if (id) {
+    return updateDoc(doc(db, 'movimientos_caja', id), {
+      ...datos,
+      ...respaldo,
+      actualizado_en: serverTimestamp(),
+      actualizado_por: uid,
+    })
+  }
+  return addDoc(colMovimientos(), {
+    ...datos,
+    ...respaldo,
+    condominio_id: condominioId,
+    creado_en: serverTimestamp(),
+    creado_por: uid,
+  })
+}
+
+export const borrarMovimiento = (id) => deleteDoc(doc(db, 'movimientos_caja', id))
+
+// Los gastos de reportes cerrados (egresosDesdeSolicitudes). El id lleva el de la solicitud: si
+// ya estaba importado, no se repite (la pantalla solo manda los que faltan).
+export async function importarEgresos(condominioId, lista) {
+  const uid = uidActual()
+  for (let i = 0; i < lista.length; i += 20) {
+    const lote = writeBatch(db)
+    for (const { id, ...datos } of lista.slice(i, i + 20)) {
+      lote.set(doc(db, 'movimientos_caja', id), {
+        ...datos,
+        condominio_id: condominioId,
+        creado_en: serverTimestamp(),
+        creado_por: uid,
+      })
+    }
+    await lote.commit()
+  }
+}
+
+// Envía (o reenvía, si el comité la observó) la cuenta del mes con la foto de sus totales.
+export function enviarRendicion(condominioId, foto, { nota = '', anterior = null } = {}) {
+  const uid = uidActual()
+  const datos = {
+    condominio_id: condominioId,
+    periodo: foto.periodo,
+    estado: ESTADO_RENDICION.ENVIADA,
+    saldo_inicial: foto.saldo_inicial,
+    ingresos: foto.ingresos,
+    ingresos_por_categoria: foto.ingresos_por_categoria,
+    egresos_total: foto.egresos_total,
+    egresos_por_categoria: foto.egresos_por_categoria,
+    cantidad_movimientos: foto.cantidad_movimientos,
+    egresos_sin_documento: foto.egresos_sin_documento,
+    saldo_final: foto.saldo_final,
+    nota_administracion: String(nota || '').trim().slice(0, 1000),
+    envios: (anterior?.envios || 0) + 1,
+    enviada_por: uid,
+    enviada_en: serverTimestamp(),
+  }
+  // Al reenviar se conserva la observación del comité, para que se vea qué se corrigió.
+  if (anterior?.revision) datos.revision = anterior.revision
+  return setDoc(doc(db, 'rendiciones', idRendicion(condominioId, foto.periodo)), datos)
+}
+
+// El comité aprueba u observa (la observación exige una nota: lo pide la regla).
+export function decidirRendicion(rendicionId, { aprobar, nota = '' }) {
+  const uid = uidActual()
+  return updateDoc(doc(db, 'rendiciones', rendicionId), {
+    estado: aprobar ? ESTADO_RENDICION.APROBADA : ESTADO_RENDICION.OBSERVADA,
+    revision: {
+      decision: aprobar ? 'aprobada' : 'observada',
+      nota: String(nota || '').trim().slice(0, 1000),
+      por: uid,
+      en: serverTimestamp(),
+    },
+  })
+}
