@@ -973,6 +973,95 @@ service cloud.firestore {
     }
 
     // =====================================================================
+    // PRESUPUESTO ANUAL (Ley 21.442 art. 22)
+    // =====================================================================
+    //
+    // presupuestos/{condominio}__{AAAA-MM}: el presupuesto de doce meses que parte ese mes.
+    //   ADMINISTRADOR  lo confecciona (borrador), lo envía al comité y lo corrige si lo observan
+    //   COMITE         lo aprueba u observa
+    // Aprobado, no se cambia ni se borra. El gasto real contra el que se compara son los egresos
+    // de movimientos_caja; las partidas usan las mismas categorías (CATEGORIAS_EGRESO).
+
+    function presupuestoCamposValidos(d) {
+      return d.keys().hasOnly([
+          'condominio_id', 'desde', 'estado', 'partidas', 'ingresos_proyectados', 'fondo_disponible',
+          'uso_fondo_proyectado', 'recargo_pct', 'nota', 'envios', 'enviado_en', 'enviado_por', 'revision',
+          'creado_en', 'creado_por', 'actualizado_en', 'actualizado_por'
+        ]) &&
+        d.keys().hasAll([
+          'condominio_id', 'desde', 'estado', 'partidas', 'ingresos_proyectados', 'fondo_disponible',
+          'uso_fondo_proyectado', 'recargo_pct', 'nota', 'envios', 'creado_en', 'creado_por'
+        ]) &&
+        esPeriodoISO(d.desde) &&
+        d.estado in ['Borrador', 'Enviado', 'Observado', 'Aprobado'] &&
+        d.partidas is map && d.partidas.size() <= 11 &&
+        d.partidas.keys().hasOnly([
+          'remuneraciones', 'seguridad_social', 'consumos', 'mantencion', 'reparaciones', 'aseo_jardines',
+          'seguridad', 'seguros', 'administracion', 'gastos_bancarios', 'otros_egresos'
+        ]) &&
+        d.ingresos_proyectados is int && d.ingresos_proyectados >= 0 && d.ingresos_proyectados <= 100000000000 &&
+        d.fondo_disponible is int && d.fondo_disponible >= 0 &&
+        d.uso_fondo_proyectado is int && d.uso_fondo_proyectado >= 0 &&
+        d.recargo_pct is number && d.recargo_pct >= 0 && d.recargo_pct <= 100 &&
+        d.nota is string && d.nota.size() <= 1000 &&
+        d.envios is int && d.envios >= 0 && d.envios <= 100;
+    }
+
+    match /presupuestos/{presupuestoId} {
+      allow get, list: if esPersonalDeCuentas() && esDelMismoCondominio(resource.data.condominio_id);
+
+      allow create: if esAdministrador() &&
+                      esDelMismoCondominio(request.resource.data.condominio_id) &&
+                      presupuestoId == request.resource.data.condominio_id + '__' + request.resource.data.desde &&
+                      presupuestoCamposValidos(request.resource.data) &&
+                      request.resource.data.estado == 'Borrador' &&
+                      request.resource.data.envios == 0 &&
+                      !('revision' in request.resource.data) &&
+                      request.resource.data.creado_en == request.time &&
+                      request.resource.data.creado_por == request.auth.uid;
+
+      allow update: if esDelMismoCondominio(resource.data.condominio_id) &&
+                      presupuestoCamposValidos(request.resource.data) &&
+                      request.resource.data.condominio_id == resource.data.condominio_id &&
+                      request.resource.data.desde == resource.data.desde &&
+                      request.resource.data.creado_en == resource.data.creado_en &&
+                      request.resource.data.creado_por == resource.data.creado_por &&
+                      (
+                        // La administración edita su borrador u observado, y lo envía.
+                        (esAdministrador() &&
+                          resource.data.estado in ['Borrador', 'Observado'] &&
+                          request.resource.data.get('revision', null) == resource.data.get('revision', null) &&
+                          request.resource.data.actualizado_en == request.time &&
+                          request.resource.data.actualizado_por == request.auth.uid &&
+                          ((request.resource.data.estado == resource.data.estado &&
+                              request.resource.data.envios == resource.data.envios &&
+                              request.resource.data.get('enviado_en', null) == resource.data.get('enviado_en', null)) ||
+                            (request.resource.data.estado == 'Enviado' &&
+                              request.resource.data.envios == resource.data.envios + 1 &&
+                              request.resource.data.enviado_en == request.time &&
+                              request.resource.data.enviado_por == request.auth.uid))) ||
+                        // El comité decide sobre lo enviado sin tocar las cifras.
+                        (perfilUsuario().rol == 'COMITE' &&
+                          resource.data.estado == 'Enviado' &&
+                          request.resource.data.estado in ['Aprobado', 'Observado'] &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'revision']) &&
+                          request.resource.data.revision is map &&
+                          request.resource.data.revision.keys().hasOnly(['decision', 'nota', 'por', 'en']) &&
+                          request.resource.data.revision.keys().hasAll(['decision', 'nota', 'por', 'en']) &&
+                          request.resource.data.revision.decision == (request.resource.data.estado == 'Aprobado' ? 'aprobado' : 'observado') &&
+                          request.resource.data.revision.nota is string && request.resource.data.revision.nota.size() <= 1000 &&
+                          (request.resource.data.estado == 'Aprobado' || request.resource.data.revision.nota.size() > 0) &&
+                          request.resource.data.revision.por == request.auth.uid &&
+                          request.resource.data.revision.en == request.time)
+                      );
+
+      // Solo un borrador que nunca se envió.
+      allow delete: if esAdministrador() &&
+                      esDelMismoCondominio(resource.data.condominio_id) &&
+                      resource.data.estado == 'Borrador' && resource.data.envios == 0;
+    }
+
+    // =====================================================================
     // PORTERÍA: VISITAS Y PATENTES
     // =====================================================================
     //

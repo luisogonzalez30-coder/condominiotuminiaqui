@@ -3,11 +3,13 @@ import { useAuth } from '../context/AuthContext'
 import { useCondominio } from '../hooks/useCondominio'
 import CuentasDelMes from '../components/finanzas/CuentasDelMes'
 import FondoReserva from '../components/finanzas/FondoReserva'
+import Presupuesto from '../components/finanzas/Presupuesto'
 import Spinner from '../components/common/Spinner'
 import LayoutPanel from '../components/layout/LayoutPanel'
 
 // Finanzas del comité: "/panel/finanzas". La cuenta que la administración rinde cada mes y el
-// comité aprueba (Ley 21.442 art. 21) y el fondo común de reserva (art. 39).
+// comité aprueba (Ley 21.442 art. 21), el fondo común de reserva (art. 39) y el presupuesto
+// anual contra el gasto real (art. 22).
 //
 //   ADMINISTRADOR  anota ingresos y egresos, y envía la cuenta del mes
 //   COMITE         revisa, aprueba u observa
@@ -18,6 +20,7 @@ import LayoutPanel from '../components/layout/LayoutPanel'
 const PESTANAS = [
   { id: 'cuentas', texto: 'Cuentas del mes' },
   { id: 'fondo', texto: 'Fondo de reserva' },
+  { id: 'presupuesto', texto: 'Presupuesto anual' },
 ]
 
 export default function FinanzasPage() {
@@ -58,6 +61,7 @@ export default function FinanzasPage() {
         )}
         {pestana === 'cuentas' && <CuentasDelMes condominio={condominio} esAdministracion={esAdministracion} esComite={esComite} />}
         {pestana === 'fondo' && <FondoReserva condominio={condominio} esAdministracion={esAdministracion} esComite={esComite} />}
+        {pestana === 'presupuesto' && <Presupuesto condominio={condominio} esAdministracion={esAdministracion} esComite={esComite} />}
       </div>
     </LayoutPanel>
   )
