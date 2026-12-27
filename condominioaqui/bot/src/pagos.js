@@ -111,6 +111,13 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
     }
   }
 
+  // Lo mismo que pide la web, sin HTTP: [código, cuerpo]. Lo usa también el conserje de
+  // WhatsApp, que ya sabe de qué unidad se trata (ver acciones.js).
+  async function prepararPago({ codigo, periodo }) {
+    const r = await crear({ codigo, periodo }, {})
+    return [r.codigo, r.cuerpo]
+  }
+
   async function crear(cuerpo, cabeceras) {
     const { codigo, periodo } = cuerpo
     if (typeof codigo !== 'string' || !RE_CODIGO.test(codigo) || typeof periodo !== 'string' || !RE_PERIODO.test(periodo)) {
@@ -228,7 +235,7 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
     return json(200, { ok: true })
   }
 
-  return async function manejar(peticion) {
+  async function manejar(peticion) {
     if (peticion.query.evento === 'mp') {
       if (peticion.method !== 'POST') return json(405, { error: 'Método no permitido' })
       return notificacion(peticion)
@@ -248,6 +255,8 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
       return json(502, { error: 'No pudimos conectar con Mercado Pago. Intenta de nuevo en unos minutos.' }, cabeceras)
     }
   }
+  manejar.prepararPago = prepararPago
+  return manejar
 }
 
 module.exports = { crearPagos, estadoPagoEnLinea, firmaValida, pagoSaldaCobro }

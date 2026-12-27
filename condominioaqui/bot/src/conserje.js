@@ -96,7 +96,10 @@ function crearConserje({ db, config, http = fetch, ahora = () => Date.now(), reg
     return snap.docs
       .filter((d) => d.data().activa === true)
       .slice(0, MAX_UNIDADES)
-      .map((d) => ({ codigo: d.id, condominio_id: d.data().condominio_id, etiqueta: d.data().etiqueta || `${d.data().torre} · ${d.data().unidad}` }))
+      .map((d) => {
+        const u = d.data()
+        return { codigo: d.id, condominio_id: u.condominio_id, torre: u.torre, unidad: u.unidad, etiqueta: u.etiqueta || `${u.torre} · ${u.unidad}` }
+      })
   }
 
   // Elige la unidad de la que se habla: la que nombra el modelo (por etiqueta) o la única.

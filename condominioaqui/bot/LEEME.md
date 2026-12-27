@@ -36,6 +36,7 @@ src/limites.js      deduplicación de webhooks y topes de ritmo, en Firestore
 src/webhook.js      firma de Meta, ticket → "mis reportes" → IA → menú de botones
 src/ia.js           Claude: clasificar, duplicados, resumen, conversación. Gasto mensual en Firestore
 src/conserje.js     conserje IA: quién escribe (unidad registrada), saldo, búsqueda en reglamento y Ley 21.442
+src/acciones.js     trámites del conserje: propone, el vecino confirma con un botón, recién ahí se ejecuta
 src/citas.js        verificación de la respuesta de la IA: citas literales y montos que salieron de una herramienta
 src/reglamento-motor.js  COPIA GENERADA del buscador de la web (node scripts/generar-reglamento-bot.mjs)
 src/rutas-ia.js     CORS, tope por IP, tope de tamaño de foto
@@ -64,6 +65,20 @@ mandar, `citas.js` revisa que (1) cada referencia exista, (2) todo "artículo N"
 buscador devolvió y (3) todo monto en pesos haya salido de una herramienta. Si algo no cuadra, se descarta
 la respuesta y se manda lo que dijeron las herramientas, tal cual. Un reglamento marcado como privado no
 se lee (tampoco se ve en la web); entonces se contesta solo con la Ley 21.442.
+
+**Trámites con confirmación.** El conserje también hace cosas por el vecino registrado:
+
+| Trámite | Herramientas | Qué ejecuta al confirmar |
+|---|---|---|
+| Reporte | `preparar_reporte` | Solicitud + ticket público, igual que la web (la unidad no va al ticket público). Tope 3 al día por número |
+| Link de pago | `preparar_link_pago` | Preferencia de Mercado Pago por el monto de Firestore (solo con MP configurado y `pagos_en_linea` en el edificio) |
+| Reserva | `espacios_reservables`, `disponibilidad`, `preparar_reserva` | La misma reserva de `/api/reservas` |
+| Cancelar reserva | `mis_reservas`, `preparar_cancelacion_reserva` | La misma cancelación de `/api/reservas` |
+
+Las `preparar_*` no ejecutan: guardan la propuesta en `acciones_whatsapp/{id}` (vence en 15 min) y el bot
+manda el resumen —escrito por el código, no por la IA— con botones **Confirmar / Cancelar**. Solo el toque
+de Confirmar, desde el mismo número, ejecuta, y una sola vez. Una propuesta nueva anula la anterior. Si la
+IA escribe "listo" o "ya quedó" antes del botón, ese texto se reemplaza.
 
 **Costo.** Cada mensaje libre es una conversación con Claude (Haiku por defecto) y suma al tope
 `IA_TOPE_USD_MES`. Con la IA apagada o sin saldo, el vecino recibe el menú de botones, como antes.
