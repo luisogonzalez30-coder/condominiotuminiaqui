@@ -75,7 +75,7 @@ function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvRes
   const cs = conserje || crearConserje({ db, config, registro, ahora })
   const rs = srvReservas || crearReservas({ db, permitidos: [], registro, ahora })
   const reservas = () => rs
-  // `pagos` solo llega si Mercado Pago está configurado (app.js); sin él no se ofrecen links de pago.
+  // `pagos` solo llega si hay un proveedor de pago configurado (app.js); sin él no se ofrecen links de pago.
   const ac = acciones || crearAcciones({ db, config, pagos, reservas: rs, registro, ahora })
   const baseUrls = (condominioId) => urls(config.urlBase, condominioId || '')
   // Sin condominio conocido, los enlaces apuntan a la portada del sitio.
@@ -340,7 +340,7 @@ function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvRes
         descripcion: { type: 'string', description: 'Qué pasa, en palabras del vecino' },
         lugar: { type: 'string', description: 'Espacio común donde ocurre (p. ej. "Ascensor Torre A"); vacío si es en su departamento' },
       }, async (u, e) => propuesta(await ac.proponerReporte(numero, u, e))),
-      herramienta('preparar_link_pago', 'Prepara el link de pago en línea (Mercado Pago) de un gasto común pendiente. No lo genera hasta que el vecino confirma.', {
+      herramienta('preparar_link_pago', 'Prepara el link de pago en línea (Mercado Pago o Khipu, el que esté habilitado) de un gasto común pendiente. No lo genera hasta que el vecino confirma.', {
         periodo: { type: 'string', description: 'AAAA-MM del cobro (de mi_saldo)' },
       }, async (u, e) => propuesta(await ac.proponerPago(numero, u, e))),
       herramienta('preparar_reserva', 'Prepara la reserva de un espacio común en un bloque libre. No reserva hasta que el vecino confirma.', {

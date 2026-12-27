@@ -15,7 +15,7 @@ const { db, projectId } = iniciarDb('acciones')
 const SECRETO = 'secreto-de-meta'
 const config = {
   urlBase: 'https://edificia.web.app', verifyToken: 'v', appSecret: SECRETO,
-  mpWebhookSecret: 'x', urlBot: 'https://bot.example', mpApiBase: 'https://mp.falso',
+  mpWebhookSecret: 'x', mpClientId: 'app', mpClientSecret: 'sec', mpTokenKey: 'k', urlBot: 'https://bot.example', mpApiBase: 'https://mp.falso',
 }
 const VECINO = '56911112222'
 const OTRO = '56933334444'

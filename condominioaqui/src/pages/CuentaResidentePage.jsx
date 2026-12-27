@@ -9,7 +9,10 @@ import { formatearMonto, hoyISO, periodosVentana, resumenCobros } from '../utils
 import Boton from '../components/common/Boton'
 import Spinner from '../components/common/Spinner'
 import TarjetaCobro from '../components/residente/TarjetaCobro'
-import { pagarConMercadoPago, pagoEnLineaDisponible } from '../services/pagosService'
+import { pagarEnLinea, pagoEnLineaDisponible, proveedoresEnLinea } from '../services/pagosService'
+import { botonesDePago } from '../utils/pagosEnLinea'
+
+const BOTONES_PAGO = botonesDePago(proveedoresEnLinea)
 
 // Estado de cuenta del residente: "/:condominioSlug/cuenta".
 //
@@ -66,7 +69,7 @@ export default function CuentaResidentePage() {
   const [cargandoCuenta, setCargandoCuenta] = useState(false)
   const [cargandoMas, setCargandoMas] = useState(false)
   const [errorCuenta, setErrorCuenta] = useState(null)
-  // Vuelta desde Mercado Pago: ?pago=ok|pendiente|error. Se lee una vez y se saca de la URL.
+  // Vuelta desde el proveedor de pago: ?pago=ok|pendiente|error. Se lee una vez y se saca de la URL.
   const [vueltaDePago] = useState(() => {
     const v = params.get('pago')
     return ['ok', 'pendiente', 'error'].includes(v) ? v : null
@@ -129,10 +132,11 @@ export default function CuentaResidentePage() {
     return () => { cancelado = true }
   }, [codigo, condominio, condominioSlug])
 
-  // Al volver de Mercado Pago el aviso del pago puede tardar unos segundos en llegar al
-  // servidor: se vuelven a leer los cobros una vez, pasado ese rato.
+  // Al volver del proveedor el aviso del pago puede tardar unos segundos en llegar al servidor
+  // (Khipu vuelve siempre como "pendiente": concilia la transferencia después): se vuelven a
+  // leer los cobros una vez, pasado ese rato.
   useEffect(() => {
-    if (vueltaDePago !== 'ok' || !codigo || cobros === null) return
+    if (!['ok', 'pendiente'].includes(vueltaDePago) || !codigo || cobros === null) return
     const reloj = setTimeout(async () => {
       try {
         const lista = await obtenerCobros(codigo, periodosVentana(new Date(), MESES_POR_VENTANA, 0))
@@ -306,8 +310,8 @@ export default function CuentaResidentePage() {
               >
                 {vueltaDePago === 'error' ? <AlertTriangle size={16} className="mt-0.5 shrink-0" /> : <CheckCircle2 size={16} className="mt-0.5 shrink-0" />}
                 <span>
-                  {vueltaDePago === 'ok' && 'Mercado Pago aprobó tu pago. En unos segundos el cobro aparecerá como pagado.'}
-                  {vueltaDePago === 'pendiente' && 'Tu pago quedó pendiente en Mercado Pago. Cuando se acredite, el cobro aparecerá como pagado.'}
+                  {vueltaDePago === 'ok' && 'Tu pago fue aprobado. En unos segundos el cobro aparecerá como pagado.'}
+                  {vueltaDePago === 'pendiente' && 'Tu pago está en proceso. Cuando el banco o el medio de pago lo confirme, el cobro aparecerá como pagado.'}
                   {vueltaDePago === 'error' && 'El pago no se completó y no se te cobró. Puedes intentarlo de nuevo.'}
                 </span>
               </div>
@@ -334,7 +338,8 @@ export default function CuentaResidentePage() {
                     cobro={c}
                     hoy={hoy}
                     onSubirComprobante={subirComprobante}
-                    onPagarEnLinea={pagoEnLineaDisponible ? pagarConMercadoPago : undefined}
+                    onPagarEnLinea={pagoEnLineaDisponible ? pagarEnLinea : undefined}
+                    proveedores={BOTONES_PAGO}
                   />
                 ))}
               </ul>

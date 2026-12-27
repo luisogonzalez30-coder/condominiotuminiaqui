@@ -30,6 +30,8 @@ const TIPOS = ['reporte', 'pago', 'reserva', 'cancelar_reserva']
 const huella = (texto) => crypto.createHash('sha256').update(String(texto)).digest('hex').slice(0, 24)
 const nuevoTicket = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0')
 
+
+const NOMBRE_PROVEEDOR = { mercadopago: 'Mercado Pago', khipu: 'Khipu' }
 function crearAcciones({ db, config, pagos = null, reservas = null, ahora = () => Date.now(), registro = console }) {
   const ref = (id) => db.collection('acciones_whatsapp').doc(id)
 
@@ -92,7 +94,7 @@ function crearAcciones({ db, config, pagos = null, reservas = null, ahora = () =
       `${unidad.etiqueta} · ${etiquetaPeriodo(periodo)}`,
       `Monto: ${formatearMonto(cobro.monto)} (vence el ${formatearFechaISO(cobro.vencimiento)})`,
       '',
-      'Te mando el link de Mercado Pago. Pagas allá; el cobro queda pagado cuando Mercado Pago lo confirme.',
+      `Te mando el link de ${NOMBRE_PROVEEDOR[pagos.proveedores[0]] || 'pago'}. Pagas allá; el cobro queda pagado cuando se confirme el pago.`,
     ].join('\n')
     return guardar(numero, 'pago', { codigo: unidad.codigo, periodo }, resumen)
   }
@@ -208,7 +210,8 @@ function crearAcciones({ db, config, pagos = null, reservas = null, ahora = () =
     if (accion.tipo === 'pago') {
       const [codigo, cuerpo] = await pagos.prepararPago({ codigo: d.codigo, periodo: d.periodo })
       if (codigo !== 200) return `No pude generar el link: ${cuerpo.error}.`
-      return `Aquí está tu link de pago de Mercado Pago:\n${cuerpo.url}\n\nCuando Mercado Pago confirme el pago, tu cobro queda pagado solo.`
+      const nombre = NOMBRE_PROVEEDOR[cuerpo.proveedor] || 'pago en línea'
+      return `Aquí está tu link de ${nombre}:\n${cuerpo.url}\n\nCuando ${nombre} confirme el pago, tu cobro queda pagado solo.`
     }
     if (accion.tipo === 'reserva') {
       const [codigo, r] = await reservas.acciones.crear(d)

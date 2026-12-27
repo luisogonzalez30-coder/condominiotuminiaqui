@@ -8,7 +8,7 @@ const { db, projectId } = iniciarDb('pagos')
 const AHORA = Date.parse('2026-12-26T15:00:00Z')
 const SECRETO = 'secreto-webhook'
 const COD = 'K7M2XQ9P4R3T'
-const config = { mpWebhookSecret: SECRETO, urlBot: 'https://bot.example', urlBase: 'https://edificia.web.app', mpApiBase: 'https://mp.falso' }
+const config = { mpWebhookSecret: SECRETO, mpClientId: 'app', mpClientSecret: 'sec', mpTokenKey: 'k', urlBot: 'https://bot.example', urlBase: 'https://edificia.web.app', mpApiBase: 'https://mp.falso' }
 const permitidos = ['https://edificia.web.app']
 // Cada edificio cobra en SU cuenta: el módulo de conexiones entrega el token de ese edificio
 // (aquí uno falso; su cifrado y renovación se prueban en mp-conexiones.test.js).
