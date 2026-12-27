@@ -368,6 +368,20 @@ function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvRes
         if (r.encomiendas.length === 0) return 'No hay encomiendas esperando en conserjería para esta unidad.'
         return `Hay ${r.encomiendas.length} en conserjería:\n${r.encomiendas.map((x) => `• ${x.descripcion || 'Paquete'}${x.destinatario ? ` (para ${x.destinatario})` : ''}`).join('\n')}`
       }),
+      herramienta('mis_asambleas', 'Lista las asambleas del edificio citadas, en curso o cerradas hace poco, con la tabla, el voto de la unidad y el resultado. Por aquí no se vota: se vota en la página del edificio (Asambleas) con el código de la unidad.', {}, async (u) => {
+        const [codigo, r] = await comunidad.acciones.mis_asambleas({ condominio: u.condominio_id, codigo: u.codigo })
+        if (codigo !== 200) return r.error
+        if (r.asambleas.length === 0) return 'No hay asambleas citadas ni recientes en el edificio.'
+        const voto = { si: 'a favor', no: 'en contra', abstencion: 'abstención' }
+        return r.asambleas.map((a) => {
+          const cabeza = `• ${a.titulo} (${a.tipo}), ${formatearFechaISO(a.fecha)} a las ${a.hora_primera}: ${a.estado}`
+          const materias = a.materias.map((m, i) => {
+            const extra = m.resultado ? (m.resultado.aprobada ? ' — aprobada' : ' — no aprobada') : m.mi_voto ? ` — tu unidad votó ${voto[m.mi_voto]}` : m.abierta ? ' — votación abierta en la web' : ''
+            return `  ${i + 1}. ${m.texto}${extra}`
+          })
+          return [cabeza, ...materias].join('\n')
+        }).join('\n')
+      }),
       herramienta('preparar_cancelacion_reserva', 'Prepara la cancelación de una reserva de la unidad. No cancela hasta que el vecino confirma.', {
         reserva: { type: 'string', description: 'id de la reserva (de mis_reservas)' },
       }, async (u, e) => propuesta(await ac.proponerCancelacion(numero, u, e))),
