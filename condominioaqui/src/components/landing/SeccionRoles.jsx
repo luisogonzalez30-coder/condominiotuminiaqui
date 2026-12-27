@@ -51,7 +51,8 @@ const ROLES = [
 export default function SeccionRoles({ maquetaResidente }) {
   const [activo, setActivo] = useState(ROLES[0].id)
   const refs = useRef({})
-  const rol = ROLES.find((r) => r.id === activo)
+  const indiceActivo = ROLES.findIndex((r) => r.id === activo)
+  const rol = ROLES[indiceActivo]
 
   // Teclado de pestañas (patrón WAI-ARIA): flechas, Inicio y Fin cambian de pestaña y mueven el foco.
   function alTeclear(e, indice) {
@@ -69,13 +70,23 @@ export default function SeccionRoles({ maquetaResidente }) {
   }
 
   return (
-    <section aria-label="Qué resuelve para cada rol" className="mx-auto max-w-5xl px-5 pb-12">
-      <h2 className="text-center text-2xl font-bold">Qué resuelve para cada persona</h2>
-      <p className="mx-auto mt-2 max-w-xl text-center text-sm text-gray-600">
+    <section aria-label="Qué resuelve para cada rol" className="mx-auto max-w-5xl px-5 py-20 sm:py-24">
+      <p data-revelar className="revelar text-center text-[11px] font-medium uppercase tracking-[0.24em] text-bronce">Para cada persona</p>
+      <h2 data-revelar className="revelar mx-auto mt-3 max-w-xl text-center text-3xl font-semibold tracking-[-0.02em] text-tinta-fuerte sm:text-4xl">
+        Qué resuelve para cada persona
+      </h2>
+      <p data-revelar className="revelar mx-auto mt-3 max-w-xl text-center text-[15px] leading-relaxed text-tinta-suave">
         Cada persona del edificio ve solo lo que le sirve. Elige un rol.
       </p>
 
-      <div role="tablist" aria-label="Rol" className="mx-auto mt-6 flex max-w-md rounded-xl bg-gray-200/70 p-1">
+      {/* El indicador blanco se desliza bajo la pestaña activa: un solo elemento que se
+          traslada (transform), en vez de repintar el fondo de cada botón. */}
+      <div role="tablist" aria-label="Rol" className="relative mx-auto mt-8 flex max-w-md rounded-full bg-noche/[0.05] p-1 ring-1 ring-inset ring-noche/[0.06]">
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-1 left-1 rounded-full bg-white shadow-tarjeta ring-1 ring-noche/[0.06] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          style={{ width: `calc((100% - 0.5rem) / ${ROLES.length})`, transform: `translateX(${indiceActivo * 100}%)` }}
+        />
         {ROLES.map((r, i) => {
           const seleccionado = r.id === activo
           return (
@@ -92,8 +103,8 @@ export default function SeccionRoles({ maquetaResidente }) {
               tabIndex={seleccionado ? 0 : -1}
               onClick={() => setActivo(r.id)}
               onKeyDown={(e) => alTeclear(e, i)}
-              className={`min-h-[44px] flex-1 rounded-lg px-2 text-sm font-medium transition ${
-                seleccionado ? 'bg-white text-primary shadow-sm' : 'text-gray-600 hover:text-gray-900'
+              className={`relative z-10 min-h-[44px] flex-1 rounded-full px-2 text-sm font-medium transition-colors duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-bronce/50 ${
+                seleccionado ? 'text-tinta-fuerte' : 'text-tinta-suave hover:text-tinta-fuerte'
               }`}
             >
               {r.etiqueta}
@@ -103,18 +114,19 @@ export default function SeccionRoles({ maquetaResidente }) {
       </div>
 
       <div
+        key={rol.id}
         role="tabpanel"
         id={`panel-${rol.id}`}
         aria-labelledby={`tab-${rol.id}`}
         tabIndex={0}
-        className={`mx-auto mt-6 grid items-start gap-6 ${rol.id === 'residente' ? 'max-w-3xl md:grid-cols-[1fr_auto]' : 'max-w-2xl'}`}
+        className={`panel-entra mx-auto mt-10 grid items-start gap-8 rounded-3xl focus:outline-none focus-visible:ring-2 focus-visible:ring-bronce/40 ${rol.id === 'residente' ? 'max-w-3xl md:grid-cols-[1fr_auto]' : 'max-w-2xl'}`}
       >
         <div>
-          <h3 className="text-lg font-semibold">{rol.titulo}</h3>
-          <ul className="mt-3 space-y-2.5">
+          <h3 className="text-xl font-semibold tracking-[-0.01em] text-tinta-fuerte">{rol.titulo}</h3>
+          <ul className="mt-4 space-y-3">
             {rol.puntos.map((punto) => (
-              <li key={punto} className="flex gap-2 text-sm text-gray-700">
-                <Check size={16} className="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+              <li key={punto} className="flex gap-3 text-[15px] leading-relaxed text-tinta">
+                <Check size={16} className="mt-1 shrink-0 text-bronce" aria-hidden="true" />
                 <span>{punto}</span>
               </li>
             ))}
@@ -122,21 +134,21 @@ export default function SeccionRoles({ maquetaResidente }) {
           {rol.id === 'residente' && (
             <Link
               to="/estado"
-              className="mt-4 inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-primary"
+              className="mt-5 inline-flex min-h-[44px] items-center gap-1 text-sm font-medium text-tinta-fuerte underline decoration-bronce/50 underline-offset-4 hover:decoration-bronce"
             >
               Soy residente: consultar mi reporte <ArrowRight size={16} />
             </Link>
           )}
         </div>
         {rol.id === 'residente' && (
-          <div className="flex justify-center">
+          <div className="flex justify-center rounded-[30px] bg-noche p-6">
             {maquetaResidente}
           </div>
         )}
       </div>
 
       {rol.id === 'residente' && (
-        <p className="mt-6 text-center text-xs text-gray-500">Ilustración con datos ficticios.</p>
+        <p className="mt-6 text-center text-xs text-tinta-tenue">Ilustración con datos ficticios.</p>
       )}
     </section>
   )

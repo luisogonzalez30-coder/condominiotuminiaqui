@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight,
@@ -7,7 +7,6 @@ import {
   CalendarDays,
   Camera,
   Check,
-  CheckCheck,
   ConciergeBell,
   Eye,
   FileDown,
@@ -15,6 +14,7 @@ import {
   Home,
   LogIn,
   Mail,
+  Plus,
   MessageCircle,
   MessagesSquare,
   Scale,
@@ -28,6 +28,8 @@ import { restaurarTemaPorDefecto } from '../utils/tema'
 import { CORREO_CONTACTO, EMPRESA, MENSAJE_COTIZACION, enlaceWhatsApp } from '../utils/contacto'
 import MarcaEdificia from '../components/common/MarcaEdificia'
 import SeccionRoles from '../components/landing/SeccionRoles'
+import HeroEscena from '../components/landing/HeroEscena'
+import { MaquetaConciliar, MaquetaPagos, MaquetaPanel, MaquetaWhatsApp } from '../components/landing/MaquetasProducto'
 
 // Portada de Edificia. Tiene DOS públicos y los atiende en este orden:
 //   1. El administrador que evalúa comprar: el dolor que tiene hoy, cómo se ve el producto,
@@ -156,109 +158,105 @@ const ENLACES_PIE = [
   { to: '/privacidad', texto: 'Privacidad' },
 ]
 
-function BotonContacto({ className = '', href = CONTACTO, children = 'Agendar demo por WhatsApp' }) {
+// Botón de contacto. `tono`: "claro" sobre fondos oscuros (hero, precio), "oscuro" sobre papel.
+const TONOS_BOTON = {
+  oscuro: 'bg-noche text-white shadow-[0_1px_0_rgb(255_255_255/0.08)_inset,0_8px_24px_-8px_rgb(14_16_21/0.5)] hover:bg-noche/90',
+  claro: 'bg-white text-noche shadow-[0_8px_30px_-10px_rgb(0_0_0/0.6)] hover:bg-papel',
+}
+
+function BotonContacto({ className = '', href = CONTACTO, tono = 'oscuro', children = 'Agendar demo por WhatsApp' }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className={`flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-primary px-6 font-medium text-white shadow-sm shadow-primary/30 transition hover:brightness-110 active:scale-[0.98] ${className}`}
+      className={`flex min-h-[48px] items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 text-[15px] font-medium transition duration-300 active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-bronce/60 focus-visible:ring-offset-2 focus-visible:ring-offset-noche ${TONOS_BOTON[tono]} ${className}`}
     >
-      <MessageCircle size={20} /> {children}
+      <MessageCircle size={18} aria-hidden="true" /> {children}
     </a>
   )
 }
 
-// Maqueta ilustrativa del aviso de "reporte resuelto" que manda el bot, con datos ficticios.
-function MaquetaWhatsApp() {
+// Encabezado de sección: antetítulo en versalitas bronce, título con interletra apretada y
+// bajada opcional. Una sola pieza para que todas las secciones tengan la misma jerarquía.
+function Encabezado({ antetitulo, titulo, bajada, claro = false, className = '' }) {
   return (
-    <div className="w-64 overflow-hidden rounded-3xl border border-gray-200 bg-white shadow-xl">
-      <div className="flex items-center gap-3 bg-[#075e54] px-4 py-3 text-white">
-        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-sm font-bold">E</span>
-        <div>
-          <p className="text-sm font-semibold leading-tight">Edificia</p>
-          <p className="text-[11px] text-white/70">Cuenta de empresa</p>
-        </div>
-      </div>
-      <div className="space-y-2 bg-[#ece5dd] px-3 py-3 text-[13px]">
-        <div className="max-w-[92%] rounded-2xl rounded-tl-sm bg-white px-3 py-2 text-gray-800 shadow-sm">
-          <p>Tu reporte <strong>482 173</strong> (ascensor detenido, Torre B) quedó <strong>resuelto</strong>.</p>
-          <span className="mt-0.5 block text-right text-[10px] text-gray-500">10:31</span>
-        </div>
-        <div className="ml-auto max-w-[70%] rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-gray-800 shadow-sm">
-          Gracias, súper rápido 🙌
-          <span className="mt-0.5 flex items-center justify-end gap-0.5 text-[10px] text-gray-500">
-            10:33 <CheckCheck size={12} className="text-sky-500" />
-          </span>
-        </div>
-      </div>
+    <div className={`mx-auto max-w-2xl text-center ${className}`}>
+      {antetitulo && (
+        <p data-revelar className={`revelar text-[11px] font-medium uppercase tracking-[0.24em] ${claro ? 'text-bronce-claro' : 'text-bronce'}`}>
+          {antetitulo}
+        </p>
+      )}
+      <h2
+        data-revelar
+        className={`revelar mt-3 text-3xl font-semibold tracking-[-0.02em] sm:text-4xl ${claro ? 'text-white' : 'text-tinta-fuerte'}`}
+        style={{ '--retraso': '60ms' }}
+      >
+        {titulo}
+      </h2>
+      {bajada && (
+        <p
+          data-revelar
+          className={`revelar mx-auto mt-4 max-w-xl text-[15px] leading-relaxed ${claro ? 'text-white/60' : 'text-tinta-suave'}`}
+          style={{ '--retraso': '120ms' }}
+        >
+          {bajada}
+        </p>
+      )}
     </div>
   )
 }
 
-// Ilustración del panel del administrador, hecha en HTML (no una captura): se ve nítida en
-// cualquier pantalla y no hay que regenerar imágenes cada vez que cambia el diseño. Reproduce la
-// estructura real del panel —menú lateral, indicadores y cola del día— con datos ficticios.
-function MaquetaPanel() {
-  const menu = ['Inicio', 'Reportes', 'Gastos comunes', 'Ley 21.442', 'Reservas', 'Reglamento', 'Usuarios']
-  const reportes = [
-    { folio: '482 173', texto: 'Ascensor detenido · Torre B', estado: 'En curso', tono: 'bg-blue-50 text-blue-700' },
-    { folio: '391 820', texto: 'Filtración en subterráneo', estado: 'Pendiente', tono: 'bg-amber-50 text-amber-800' },
-    { folio: '275 044', texto: 'Luz quemada en el hall', estado: 'Resuelto', tono: 'bg-green-50 text-green-700' },
-  ]
-  return (
-    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-2xl shadow-gray-900/10">
-      <div className="flex items-center gap-1.5 border-b border-gray-100 bg-gray-50 px-4 py-2.5">
-        <span className="h-2.5 w-2.5 rounded-full bg-red-300" />
-        <span className="h-2.5 w-2.5 rounded-full bg-amber-300" />
-        <span className="h-2.5 w-2.5 rounded-full bg-green-300" />
-        <span className="ml-3 truncate rounded-md bg-white px-3 py-0.5 text-[11px] text-gray-400 ring-1 ring-gray-200">edificia.web.app/panel</span>
-      </div>
-      <div className="flex text-left">
-        <aside className="hidden w-40 shrink-0 border-r border-gray-100 bg-gray-50/60 p-3 sm:block">
-          <p className="px-2 pb-3 text-xs font-bold text-primary">Edificia</p>
-          <ul className="space-y-0.5 text-xs">
-            {menu.map((item, i) => (
-              <li key={item} className={`rounded-lg px-2 py-1.5 ${i === 0 ? 'bg-primary/10 font-semibold text-primary' : 'text-gray-500'}`}>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </aside>
-        <div className="min-w-0 flex-1 p-4">
-          <p className="text-[11px] text-gray-400">Condominio Parque Demo</p>
-          <p className="text-sm font-bold text-gray-900">Resumen de hoy</p>
-          <div className="mt-3 grid grid-cols-3 gap-2">
-            {[
-              { k: 'Reportes abiertos', v: '7', d: '2 de gravedad alta' },
-              { k: 'Cobrado del mes', v: '47%', d: '3 por revisar' },
-              { k: 'Ley 21.442', v: '86%', d: '1 por vencer' },
-            ].map(({ k, v, d }) => (
-              <div key={k} className="rounded-xl border border-gray-100 p-2.5">
-                <p className="truncate text-[10px] text-gray-500">{k}</p>
-                <p className="text-lg font-bold tabular-nums text-gray-900">{v}</p>
-                <p className="truncate text-[10px] text-gray-400">{d}</p>
-              </div>
-            ))}
-          </div>
-          <p className="mt-4 text-[11px] font-semibold uppercase tracking-wide text-gray-400">Para hoy</p>
-          <ul className="mt-1.5 space-y-1.5">
-            {reportes.map((r) => (
-              <li key={r.folio} className="flex items-center justify-between gap-2 rounded-lg border border-gray-100 px-2.5 py-2">
-                <span className="min-w-0 truncate text-xs text-gray-700">
-                  <span className="font-mono text-gray-400">{r.folio}</span> · {r.texto}
-                </span>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${r.tono}`}>{r.estado}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-    </div>
-  )
+// Un solo IntersectionObserver para toda la portada: marca .revelado en cada [data-revelar]
+// cuando entra en pantalla y deja de observarlo. Sin IntersectionObserver (o con movimiento
+// reducido) todo se muestra de inmediato: el contenido nunca queda oculto.
+function useRevelarAlScroll(raiz) {
+  useEffect(() => {
+    const nodos = raiz.current?.querySelectorAll('[data-revelar]') ?? []
+    const reducido = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reducido || !('IntersectionObserver' in window)) {
+      nodos.forEach((n) => n.classList.add('revelado'))
+      return undefined
+    }
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        for (const e of entradas) {
+          if (!e.isIntersecting) continue
+          e.target.classList.add('revelado')
+          observador.unobserve(e.target)
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
+    )
+    nodos.forEach((n) => observador.observe(n))
+    return () => observador.disconnect()
+  }, [raiz])
+}
+
+// Borde que sigue al puntero en las tarjetas .brillo. Un solo listener delegado; solo con
+// mouse (en táctil no hay hover y el efecto no aporta).
+function useBrilloTarjetas(raiz) {
+  useEffect(() => {
+    const nodo = raiz.current
+    if (!nodo) return undefined
+    const mover = (e) => {
+      if (e.pointerType !== 'mouse') return
+      const tarjeta = e.target.closest?.('.brillo')
+      if (!tarjeta) return
+      const caja = tarjeta.getBoundingClientRect()
+      tarjeta.style.setProperty('--px', `${e.clientX - caja.left}px`)
+      tarjeta.style.setProperty('--py', `${e.clientY - caja.top}px`)
+    }
+    nodo.addEventListener('pointermove', mover, { passive: true })
+    return () => nodo.removeEventListener('pointermove', mover)
+  }, [raiz])
 }
 
 export default function LandingPage() {
+  const raiz = useRef(null)
+  useRevelarAlScroll(raiz)
+  useBrilloTarjetas(raiz)
+
   useEffect(() => {
     restaurarTemaPorDefecto()
   }, [])
@@ -266,109 +264,142 @@ export default function LandingPage() {
   const anio = new Date().getFullYear()
 
   return (
-    <div className="min-h-screen bg-white pb-24 text-gray-900 sm:pb-0">
-      <header className="sticky top-0 z-20 border-b border-gray-200/70 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3">
-          <MarcaEdificia />
-          <nav aria-label="Secciones" className="hidden items-center gap-6 text-sm text-gray-600 md:flex">
-            <a href="#producto" className="hover:text-primary">Producto</a>
-            <a href="#comparacion" className="hover:text-primary">Por qué Edificia</a>
-            <a href="#preguntas" className="hover:text-primary">Preguntas</a>
+    <div ref={raiz} className="min-h-screen bg-papel pb-24 text-tinta sm:pb-0">
+      <header className="fixed inset-x-0 top-0 z-30 border-b border-white/[0.08] bg-noche/55 backdrop-blur-xl backdrop-saturate-150">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-3">
+          <MarcaEdificia clara />
+          <nav aria-label="Secciones" className="hidden items-center gap-7 text-[13px] text-white/60 md:flex">
+            <a href="#producto" className="transition-colors hover:text-white">Producto</a>
+            <a href="#comparacion" className="transition-colors hover:text-white">Por qué Edificia</a>
+            <a href="#precio" className="transition-colors hover:text-white">Precio</a>
+            <a href="#preguntas" className="transition-colors hover:text-white">Preguntas</a>
           </nav>
           <div className="flex items-center gap-4">
-            <Link to="/estado" className="flex min-h-[40px] items-center gap-1 text-sm font-medium text-gray-700 hover:text-primary">
-              <Home size={16} aria-hidden="true" /> Soy residente
+            <Link to="/estado" className="flex min-h-[40px] items-center gap-1.5 text-[13px] font-medium text-white/80 transition-colors hover:text-white">
+              <Home size={15} aria-hidden="true" /> Soy residente
             </Link>
-            <Link to="/login" className="hidden min-h-[40px] items-center gap-1 text-sm text-gray-500 hover:text-primary sm:flex">
-              <LogIn size={16} /> Acceso del equipo
+            <Link to="/login" className="hidden min-h-[40px] items-center gap-1.5 text-[13px] text-white/55 transition-colors hover:text-white sm:flex">
+              <LogIn size={15} aria-hidden="true" /> Acceso del equipo
             </Link>
-            <BotonContacto className="!min-h-[40px] !px-4 text-sm">Pedir demo</BotonContacto>
+            <BotonContacto tono="claro" className="hidden !min-h-[38px] !px-4 !text-[13px] sm:flex">Pedir demo</BotonContacto>
           </div>
         </div>
       </header>
 
       <main>
-        {/* Hero */}
-        <section className="relative overflow-hidden bg-gradient-to-b from-primary/[0.06] to-white">
-          <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-14 pt-10 sm:pt-16 lg:grid-cols-[1.05fr_1fr]">
-            <div className="text-center lg:text-left">
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-medium text-primary shadow-sm ring-1 ring-primary/15">
-                <ShieldCheck size={14} /> Para administradores de condominios en Chile
+        {/* Hero: escena arquitectónica a sangre, titular en el espacio negativo de la izquierda. */}
+        <section className="relative isolate flex min-h-[640px] items-end overflow-hidden bg-noche pt-24 text-white sm:min-h-[760px] lg:min-h-[820px]">
+          <HeroEscena />
+          <div className="relative mx-auto w-full max-w-6xl px-5 pb-44 sm:pb-56">
+            <div className="max-w-2xl">
+              <p data-revelar className="revelar inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.24em] text-bronce-claro">
+                <span className="h-px w-8 bg-bronce-claro/60" aria-hidden="true" /> Administración de condominios · Chile
               </p>
-              <h1 className="mt-4 text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-                Tu edificio al día, <span className="text-primary">sin perseguir a nadie</span>
+              <h1
+                data-revelar
+                className="revelar mt-6 text-[2.6rem] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-6xl lg:text-[4.6rem]"
+                style={{ '--retraso': '80ms' }}
+              >
+                Tu edificio al día, <span className="text-white/55">sin perseguir a nadie.</span>
               </h1>
-              <p className="mx-auto mt-5 max-w-xl text-base text-gray-600 sm:text-lg lg:mx-0">
+              <p
+                data-revelar
+                className="revelar mt-6 max-w-lg text-base leading-relaxed text-white/70 sm:text-lg"
+                style={{ '--retraso': '160ms' }}
+              >
                 Reportes de los residentes, gastos comunes y cumplimiento de la Ley 21.442 en un solo panel, con avisos
                 por WhatsApp.
               </p>
-              <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:flex-wrap sm:justify-center lg:justify-start">
-                <BotonContacto className="w-full sm:w-auto" />
+              <div data-revelar className="revelar mt-9 flex flex-col gap-3 sm:flex-row" style={{ '--retraso': '240ms' }}>
+                <BotonContacto tono="claro" className="w-full sm:w-auto" />
                 <Link
                   to="/ver-por-dentro"
-                  className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-gray-300 bg-white px-6 font-medium text-gray-800 transition hover:border-primary hover:text-primary sm:w-auto"
+                  className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 text-[15px] font-medium text-white ring-1 ring-inset ring-white/25 transition duration-300 hover:bg-white/[0.06] hover:ring-white/45 focus:outline-none focus-visible:ring-2 focus-visible:ring-bronce/60 sm:w-auto"
                 >
-                  <Eye size={20} /> Probar la demo
+                  <Eye size={18} aria-hidden="true" /> Probar la demo
                 </Link>
               </div>
-              <ul className="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm text-gray-600 lg:justify-start">
+              <ul data-revelar className="revelar mt-8 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-white/55" style={{ '--retraso': '320ms' }}>
                 {['Sin app para los residentes', 'Avisos por WhatsApp', 'Ley 21.442 incluida'].map((t) => (
                   <li key={t} className="flex items-center gap-1.5">
-                    <Check size={16} className="text-estado-bueno" /> {t}
+                    <Check size={14} className="text-bronce-claro" aria-hidden="true" /> {t}
                   </li>
                 ))}
               </ul>
             </div>
+          </div>
+        </section>
 
-            <div className="relative mx-auto w-full max-w-xl">
+        {/* Producto: las maquetas en cristal sobre un fondo ambiental oscuro, montadas sobre el
+            borde del hero para dar profundidad. */}
+        <section id="producto" aria-label="El producto" className="grano relative scroll-mt-20 bg-noche pb-20 text-white sm:pb-28">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="absolute -left-40 top-10 h-[520px] w-[520px] rounded-full bg-[#b98a6f]/[0.16] blur-[120px]" />
+            <div className="absolute -right-32 top-72 h-[480px] w-[480px] rounded-full bg-[#4a5578]/[0.22] blur-[120px]" />
+          </div>
+          <div className="relative mx-auto -mt-36 max-w-6xl px-5 sm:-mt-44">
+            <div data-revelar className="revelar mx-auto max-w-4xl">
               <MaquetaPanel />
-              <div className="absolute -bottom-20 -left-4 hidden sm:block lg:-left-12">
-                <MaquetaWhatsApp />
-              </div>
-              <p className="mt-3 text-center text-xs text-gray-400 sm:mt-6 sm:pl-64 sm:text-right">Ilustración con datos ficticios.</p>
             </div>
+            <div className="mx-auto mt-6 grid max-w-5xl gap-6 lg:grid-cols-2">
+              <div data-revelar className="revelar" style={{ '--retraso': '80ms' }}>
+                <MaquetaConciliar />
+                <p className="mt-3 px-2 text-[13px] leading-relaxed text-white/55">
+                  <span className="font-medium text-white/85">Conciliar.</span> Sube la cartola del banco y Edificia propone qué
+                  abono paga cada cobro.
+                </p>
+              </div>
+              <div data-revelar className="revelar" style={{ '--retraso': '160ms' }}>
+                <MaquetaPagos />
+                <p className="mt-3 px-2 text-[13px] leading-relaxed text-white/55">
+                  <span className="font-medium text-white/85">Pagos y WhatsApp.</span> Cada cobro pasa de por pagar a pagado, y el
+                  vecino se entera en cada paso.
+                </p>
+              </div>
+            </div>
+            <p className="mt-8 text-center text-xs text-white/35">Ilustraciones con datos ficticios.</p>
           </div>
         </section>
 
         {/* El problema */}
-        <section aria-label="El problema de hoy" className="border-y border-gray-100 bg-gray-50">
-          <div className="mx-auto max-w-6xl px-5 py-14">
-            <h2 className="text-center text-2xl font-bold sm:text-3xl">Administrar así desgasta</h2>
-            <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              {DOLORES.map(({ icono: Icono, titulo, texto }) => (
-                <div key={titulo} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-100">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50">
-                    <Icono size={22} className="text-estado-critico" />
-                  </span>
-                  <h3 className="mt-4 font-semibold">{titulo}</h3>
-                  <p className="mt-1 text-sm text-gray-600">{texto}</p>
-                </div>
-              ))}
-            </div>
+        <section aria-label="El problema de hoy" className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+          <Encabezado antetitulo="El punto de partida" titulo="Administrar así desgasta" />
+          <div className="mt-12 grid gap-px overflow-hidden rounded-3xl bg-noche/[0.08] ring-1 ring-noche/[0.08] sm:grid-cols-3">
+            {DOLORES.map(({ icono: Icono, titulo, texto }, i) => (
+              <div key={titulo} data-revelar className="revelar bg-papel p-8" style={{ '--retraso': `${i * 80}ms` }}>
+                <Icono size={20} strokeWidth={1.6} className="text-estado-critico/80" aria-hidden="true" />
+                <h3 className="mt-6 text-[17px] font-semibold tracking-[-0.01em] text-tinta-fuerte">{titulo}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-tinta-suave">{texto}</p>
+              </div>
+            ))}
           </div>
         </section>
 
         {/* Funciones */}
-        <section id="producto" aria-label="Qué resuelve" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-16">
-          <p className="text-center text-sm font-semibold uppercase tracking-wide text-primary">Todo en un solo lugar</p>
-          <h2 className="mx-auto mt-2 max-w-2xl text-center text-2xl font-bold sm:text-3xl">
-            Una herramienta para la administración, el comité y los vecinos
-          </h2>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {FUNCIONES.map(({ icono: Icono, titulo, texto }) => (
-              <div key={titulo} className="rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-primary/40 hover:shadow-md">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10">
-                  <Icono size={22} className="text-primary" />
-                </span>
-                <h3 className="mt-4 font-semibold">{titulo}</h3>
-                <p className="mt-1 text-sm text-gray-600">{texto}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-8 flex justify-center">
-            <p className="flex items-center gap-2 rounded-full bg-gray-50 px-4 py-2 text-center text-sm text-gray-600 ring-1 ring-gray-200">
-              <FileDown size={16} className="shrink-0 text-primary" /> Y un informe de gestión en PDF para el comité, en un clic.
-            </p>
+        <section aria-label="Qué resuelve" className="border-t border-noche/[0.06] bg-white">
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+            <Encabezado antetitulo="Todo en un solo lugar" titulo="Una herramienta para la administración, el comité y los vecinos" />
+            <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {FUNCIONES.map(({ icono: Icono, titulo, texto }, i) => (
+                <div
+                  key={titulo}
+                  data-revelar
+                  className="revelar brillo rounded-2xl bg-papel/60 p-6 ring-1 ring-noche/[0.07] transition-[background-color,box-shadow] duration-500 hover:bg-white hover:shadow-[0_24px_48px_-24px_rgb(14_16_21/0.18)]"
+                  style={{ '--retraso': `${(i % 4) * 60}ms` }}
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white ring-1 ring-noche/[0.08]">
+                    <Icono size={19} strokeWidth={1.7} className="text-tinta-fuerte" aria-hidden="true" />
+                  </span>
+                  <h3 className="mt-5 font-semibold tracking-[-0.01em] text-tinta-fuerte">{titulo}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-tinta-suave">{texto}</p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-10 flex justify-center">
+              <p className="flex items-center gap-2 rounded-full bg-papel px-4 py-2 text-center text-sm text-tinta-suave ring-1 ring-noche/[0.07]">
+                <FileDown size={15} className="shrink-0 text-bronce" aria-hidden="true" /> Y un informe de gestión en PDF para el comité, en un clic.
+              </p>
+            </div>
           </div>
         </section>
 
@@ -376,27 +407,28 @@ export default function LandingPage() {
         <SeccionRoles maquetaResidente={<MaquetaWhatsApp />} />
 
         {/* Comparación con la forma de trabajar de hoy */}
-        <section id="comparacion" aria-label="Por qué Edificia" className="scroll-mt-20 border-y border-gray-100 bg-gray-50">
-          <div className="mx-auto max-w-4xl px-5 py-16">
-            <h2 className="text-center text-2xl font-bold sm:text-3xl">Lo mismo de siempre, pero ordenado</h2>
-            <p className="mx-auto mt-3 max-w-xl text-center text-gray-600">
-              Tus vecinos siguen usando WhatsApp. Lo que cambia es que del otro lado queda un registro.
-            </p>
-            <div className="mt-8 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-gray-200">
-              <div className="hidden grid-cols-[9rem_1fr_1fr] border-b border-gray-100 bg-gray-50 px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500 sm:grid">
+        <section id="comparacion" aria-label="Por qué Edificia" className="scroll-mt-20 border-y border-noche/[0.06] bg-white">
+          <div className="mx-auto max-w-4xl px-5 py-20 sm:py-28">
+            <Encabezado
+              antetitulo="Por qué Edificia"
+              titulo="Lo mismo de siempre, pero ordenado"
+              bajada="Tus vecinos siguen usando WhatsApp. Lo que cambia es que del otro lado queda un registro."
+            />
+            <div data-revelar className="revelar mt-12 overflow-hidden rounded-3xl bg-papel/50 ring-1 ring-noche/[0.08]">
+              <div className="hidden grid-cols-[9rem_1fr_1fr] border-b border-noche/[0.07] px-6 py-3.5 text-[11px] font-medium uppercase tracking-[0.18em] text-tinta-tenue sm:grid">
                 <span />
                 <span>Hoy</span>
-                <span className="text-primary">Con Edificia</span>
+                <span className="text-bronce">Con Edificia</span>
               </div>
-              <ul className="divide-y divide-gray-100">
+              <ul className="divide-y divide-noche/[0.06]">
                 {COMPARACION.map(({ tema, antes, ahora }) => (
-                  <li key={tema} className="grid gap-2 px-5 py-4 sm:grid-cols-[9rem_1fr_1fr] sm:items-center sm:gap-4">
-                    <span className="font-semibold text-gray-900">{tema}</span>
-                    <span className="flex items-start gap-2 text-sm text-gray-500">
-                      <X size={16} className="mt-0.5 shrink-0 text-estado-critico" /> {antes}
+                  <li key={tema} className="grid gap-2 px-6 py-5 sm:grid-cols-[9rem_1fr_1fr] sm:items-center sm:gap-5">
+                    <span className="font-semibold text-tinta-fuerte">{tema}</span>
+                    <span className="flex items-start gap-2 text-sm text-tinta-suave">
+                      <X size={15} className="mt-0.5 shrink-0 text-tinta-tenue" aria-hidden="true" /> {antes}
                     </span>
-                    <span className="flex items-start gap-2 text-sm text-gray-800">
-                      <Check size={16} className="mt-0.5 shrink-0 text-estado-bueno" /> {ahora}
+                    <span className="flex items-start gap-2 text-sm text-tinta-fuerte">
+                      <Check size={15} className="mt-0.5 shrink-0 text-estado-bueno" aria-hidden="true" /> {ahora}
                     </span>
                   </li>
                 ))}
@@ -406,126 +438,125 @@ export default function LandingPage() {
         </section>
 
         {/* Cómo empezamos */}
-        <section aria-label="Cómo funciona" className="mx-auto max-w-6xl px-5 py-16">
-          <h2 className="text-center text-2xl font-bold sm:text-3xl">Cómo empezamos</h2>
-          <ol className="mt-10 grid gap-4 sm:grid-cols-3">
+        <section aria-label="Cómo funciona" className="mx-auto max-w-6xl px-5 py-20 sm:py-28">
+          <Encabezado antetitulo="Puesta en marcha" titulo="Cómo empezamos" />
+          <ol className="mt-14 grid gap-10 sm:grid-cols-3 sm:gap-6">
             {PASOS.map(({ titulo, texto }, i) => (
-              <li key={titulo} className="rounded-2xl border border-gray-200 bg-white p-6">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
-                  {i + 1}
-                </span>
-                <h3 className="mt-4 font-semibold">{titulo}</h3>
-                <p className="mt-1 text-sm text-gray-600">{texto}</p>
+              <li key={titulo} data-revelar className="revelar border-t border-noche/[0.12] pt-6" style={{ '--retraso': `${i * 80}ms` }}>
+                <span className="font-mono text-xs tabular-nums text-bronce">0{i + 1}</span>
+                <h3 className="mt-3 text-[17px] font-semibold tracking-[-0.01em] text-tinta-fuerte">{titulo}</h3>
+                <p className="mt-2 text-[15px] leading-relaxed text-tinta-suave">{texto}</p>
               </li>
             ))}
           </ol>
-          <div className="mt-8 flex justify-center">
-            <Link to="/ver-por-dentro" className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-primary hover:underline">
-              Recorrer la demo paso a paso <ArrowRight size={16} />
+          <div className="mt-12 flex justify-center">
+            <Link
+              to="/ver-por-dentro"
+              className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-tinta-fuerte underline decoration-bronce/50 underline-offset-4 transition hover:decoration-bronce"
+            >
+              Recorrer la demo paso a paso <ArrowRight size={16} aria-hidden="true" />
             </Link>
           </div>
         </section>
 
-        {/* Precio */}
-        <section aria-label="Precio" className="px-5 pb-16">
-          <div className="mx-auto max-w-4xl rounded-3xl bg-gradient-to-br from-primary to-primary-dark px-6 py-12 text-center text-white shadow-xl shadow-primary/20">
-            <h2 className="text-2xl font-bold sm:text-3xl">Desde $65.000 CLP + IVA / mes por edificio</h2>
-            <dl className="mx-auto mt-7 grid max-w-xl gap-3 text-left sm:grid-cols-2">
-              <div className="rounded-2xl bg-white/10 p-4 ring-1 ring-white/20">
+        {/* Precio. El ancla "Desde $65.000 CLP + IVA / mes por edificio" la fijó el dueño del
+            producto: no cambiar el texto sin que él lo indique. */}
+        <section id="precio" aria-label="Precio" className="scroll-mt-20 px-5 pb-20 sm:pb-28">
+          <div data-revelar className="revelar grano relative mx-auto max-w-4xl overflow-hidden rounded-[32px] bg-noche px-6 py-14 text-center text-white ring-1 ring-white/10 sm:px-12">
+            <div aria-hidden="true" className="pointer-events-none absolute -top-40 left-1/2 h-80 w-[36rem] -translate-x-1/2 rounded-full bg-[#b98a6f]/20 blur-[100px]" />
+            <p className="relative text-[11px] font-medium uppercase tracking-[0.24em] text-bronce-claro">Precio</p>
+            <h2 className="relative mt-4 text-3xl font-semibold tracking-[-0.025em] sm:text-[2.6rem] sm:leading-tight">
+              Desde $65.000 CLP + IVA / mes por edificio
+            </h2>
+            <dl className="relative mx-auto mt-10 grid max-w-xl gap-3 text-left sm:grid-cols-2">
+              <div className="cristal rounded-2xl p-5">
                 <dt className="text-sm font-semibold">1 a 4 edificios</dt>
-                <dd className="mt-1 text-sm text-white/85">Desde $65.000 CLP + IVA al mes por cada edificio.</dd>
+                <dd className="mt-1.5 text-sm leading-relaxed text-white/65">Desde $65.000 CLP + IVA al mes por cada edificio.</dd>
               </div>
-              <div className="rounded-2xl bg-white/15 p-4 ring-1 ring-white/40">
+              <div className="cristal rounded-2xl p-5 ring-1 ring-bronce-claro/30">
                 <dt className="text-sm font-semibold">5 o más edificios</dt>
-                <dd className="mt-1 text-sm text-white/85">Evaluación especial: cuéntanos tu cartera y armamos la propuesta.</dd>
+                <dd className="mt-1.5 text-sm leading-relaxed text-white/65">Evaluación especial: cuéntanos tu cartera y armamos la propuesta.</dd>
               </div>
             </dl>
-            <p className="mx-auto mt-4 max-w-xl text-sm text-white/85">
+            <p className="relative mx-auto mt-6 max-w-xl text-sm text-white/55">
               Te confirmamos el valor exacto en la propuesta, que te respondemos por WhatsApp.
             </p>
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <a
-                href={CONTACTO_COTIZACION}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-white px-6 font-semibold text-primary transition hover:bg-white/90 active:scale-[0.98] sm:w-max"
-              >
-                <MessageCircle size={20} /> Pedir cotización
-              </a>
+            <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <BotonContacto tono="claro" href={CONTACTO_COTIZACION} className="w-full sm:w-auto">Pedir cotización</BotonContacto>
               <Link
                 to="/ver-por-dentro"
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl px-6 font-medium text-white ring-1 ring-white/50 transition hover:bg-white/10 sm:w-max"
+                className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 text-[15px] font-medium text-white ring-1 ring-inset ring-white/25 transition duration-300 hover:bg-white/[0.06] hover:ring-white/45 sm:w-auto"
               >
-                <Eye size={20} /> Ver la demo
+                <Eye size={18} aria-hidden="true" /> Ver la demo
               </Link>
             </div>
           </div>
         </section>
 
         {/* Preguntas */}
-        <section id="preguntas" aria-label="Preguntas frecuentes" className="mx-auto max-w-3xl scroll-mt-20 px-5 pb-16">
-          <h2 className="text-center text-2xl font-bold sm:text-3xl">Preguntas frecuentes</h2>
-          <div className="mt-8 space-y-3">
+        <section id="preguntas" aria-label="Preguntas frecuentes" className="mx-auto max-w-3xl scroll-mt-20 px-5 pb-24">
+          <Encabezado antetitulo="Preguntas" titulo="Preguntas frecuentes" />
+          <div className="mt-12 divide-y divide-noche/[0.08] border-y border-noche/[0.08]">
             {PREGUNTAS.map(({ p, r }) => (
-              <details key={p} className="group rounded-xl border border-gray-200 bg-white p-4 transition open:shadow-sm">
-                <summary className="flex min-h-[32px] cursor-pointer list-none items-center justify-between gap-3 font-medium">
+              <details key={p} className="group py-1">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 text-[15px] font-medium text-tinta-fuerte">
                   {p}
-                  <ArrowRight size={16} className="shrink-0 text-gray-400 transition-transform group-open:rotate-90" />
+                  <Plus size={16} className="shrink-0 text-tinta-tenue transition-transform duration-300 group-open:rotate-45" aria-hidden="true" />
                 </summary>
-                <p className="mt-2 text-sm text-gray-600">{r}</p>
+                <p className="pb-5 pr-8 text-[15px] leading-relaxed text-tinta-suave">{r}</p>
               </details>
             ))}
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-gray-200 bg-gray-50">
-        <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-[1.5fr_1fr_1fr]">
+      <footer className="grano relative bg-noche text-white/55">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-[1.5fr_1fr_1fr]">
           <div>
-            <MarcaEdificia />
-            <p className="mt-3 max-w-xs text-sm text-gray-500">
+            <MarcaEdificia clara />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed">
               Reportes, gastos comunes y cumplimiento de la Ley 21.442 para condominios y edificios en Chile.
             </p>
           </div>
           <div>
-            <p className="text-sm font-semibold text-gray-900">Contacto</p>
-            <ul className="mt-3 space-y-2 text-sm text-gray-500">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/80">Contacto</p>
+            <ul className="mt-4 space-y-2.5 text-sm">
               <li>
-                <a href={CONTACTO} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-primary">
-                  <MessageCircle size={14} /> WhatsApp +56 9 8654 1306
+                <a href={CONTACTO} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 transition-colors hover:text-white">
+                  <MessageCircle size={14} aria-hidden="true" /> WhatsApp +56 9 8654 1306
                 </a>
               </li>
               <li>
-                <a href={`mailto:${CORREO_CONTACTO}`} className="flex items-center gap-1.5 hover:text-primary">
-                  <Mail size={14} /> {CORREO_CONTACTO}
+                <a href={`mailto:${CORREO_CONTACTO}`} className="flex items-center gap-1.5 transition-colors hover:text-white">
+                  <Mail size={14} aria-hidden="true" /> {CORREO_CONTACTO}
                 </a>
               </li>
             </ul>
           </div>
           <nav aria-label="Enlaces">
-            <p className="text-sm font-semibold text-gray-900">Edificia</p>
-            <ul className="mt-3 space-y-2 text-sm text-gray-500">
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-white/80">Edificia</p>
+            <ul className="mt-4 space-y-2.5 text-sm">
               {ENLACES_PIE.map(({ to, texto }) => (
                 <li key={to}>
-                  <Link to={to} className="hover:text-primary">{texto}</Link>
+                  <Link to={to} className="transition-colors hover:text-white">{texto}</Link>
                 </li>
               ))}
             </ul>
           </nav>
         </div>
-        <div className="border-t border-gray-200">
-          <p className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-5 py-4 text-xs text-gray-400">
+        <div className="border-t border-white/[0.08]">
+          <p className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-5 py-5 text-xs text-white/40">
             <span>© {anio} {EMPRESA}</span>
-            <Link to="/estado" className="flex items-center gap-1 hover:text-primary">
-              <Search size={12} /> ¿Ya reportaste? Consulta tu ticket
+            <Link to="/estado" className="flex items-center gap-1 transition-colors hover:text-white">
+              <Search size={12} aria-hidden="true" /> ¿Ya reportaste? Consulta tu ticket
             </Link>
           </p>
         </div>
       </footer>
 
       {/* Móvil: el contacto queda siempre al alcance del pulgar. */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-gray-200 bg-white/95 p-3 backdrop-blur sm:hidden">
-        <BotonContacto className="w-full" />
+      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-noche/80 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] backdrop-blur-xl sm:hidden">
+        <BotonContacto tono="claro" className="w-full" />
       </div>
     </div>
   )
