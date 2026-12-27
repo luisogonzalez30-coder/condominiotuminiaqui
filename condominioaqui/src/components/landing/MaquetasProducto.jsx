@@ -94,6 +94,7 @@ function Ventana({ ruta, children, className = '' }) {
 
 export function MaquetaPanel() {
   return (
+    <div className="relative">
     <Ventana ruta="/panel/inicio">
       <div className="flex items-center justify-between gap-3 border-b border-borde px-4 py-2.5">
         <span className="flex items-center gap-1.5 text-xs font-semibold text-tinta-fuerte">
@@ -102,22 +103,10 @@ export function MaquetaPanel() {
           </span>
           Edificia
         </span>
-        {/* Selector de edificio, abierto: así se ve el cambio entre edificios de una cartera. */}
-        <div className="relative">
+        <div>
           <span className="flex items-center gap-1 rounded-lg border border-borde bg-white px-2 py-1 text-[11px] font-medium text-tinta-fuerte">
             <Building2 size={11} aria-hidden="true" /> Condominio Parque Demo <ChevronDown size={11} aria-hidden="true" />
           </span>
-          <ul className="absolute right-0 top-[calc(100%+6px)] z-10 hidden w-52 rounded-xl border border-borde bg-white p-1 text-[11px] shadow-flotante sm:block">
-            {EDIFICIOS.map((nombre, i) => (
-              <li key={nombre} className={`flex items-center justify-between rounded-lg px-2 py-1.5 ${i === 0 ? 'bg-noche/[0.04] font-medium text-tinta-fuerte' : 'text-tinta'}`}>
-                {nombre}
-                {i === 0 && <Check size={12} className="text-bronce" aria-hidden="true" />}
-              </li>
-            ))}
-            <li className="mt-1 flex items-center gap-1 border-t border-borde px-2 pb-1 pt-2 text-tinta-suave">
-              <Plus size={12} aria-hidden="true" /> Agregar edificio
-            </li>
-          </ul>
         </div>
       </div>
       <div className="flex">
@@ -163,6 +152,24 @@ export function MaquetaPanel() {
         </div>
       </div>
     </Ventana>
+    {/* Selector de edificio abierto, como pieza desplegada fuera de la ventana: muestra el
+        cambio entre los edificios de una cartera sin tapar los indicadores. Solo en pantallas
+        anchas, donde hay margen a la derecha. */}
+    <div className="cristal absolute -right-8 top-16 hidden w-56 rounded-2xl p-1 xl:block" aria-hidden="true">
+      <ul className="cristal-hoja rounded-xl p-1 text-[11px]">
+        <li className="px-2 pb-1 pt-1.5 text-[10px] uppercase tracking-[0.16em] text-tinta-tenue">Tus edificios</li>
+        {EDIFICIOS.map((nombre, i) => (
+          <li key={nombre} className={`flex items-center justify-between rounded-lg px-2 py-1.5 ${i === 0 ? 'bg-noche/[0.05] font-medium text-tinta-fuerte' : 'text-tinta'}`}>
+            {nombre}
+            {i === 0 && <Check size={12} className="text-bronce" aria-hidden="true" />}
+          </li>
+        ))}
+        <li className="mt-1 flex items-center gap-1 border-t border-borde px-2 pb-1 pt-2 text-tinta-suave">
+          <Plus size={12} aria-hidden="true" /> Agregar edificio
+        </li>
+      </ul>
+    </div>
+    </div>
   )
 }
 
