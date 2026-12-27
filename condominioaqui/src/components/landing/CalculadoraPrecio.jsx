@@ -50,10 +50,13 @@ export default function CalculadoraPrecio() {
         style={{ '--avance': `${((edificios - 1) / (MAXIMO - 1)) * 100}%` }}
         aria-valuetext={`${edificios} ${edificios === 1 ? 'edificio' : 'edificios'}`}
       />
-      <div className="mt-1 flex justify-between text-[11px] text-white/40" aria-hidden="true">
-        <span>1</span>
-        <span>{DESDE_ESPECIAL}</span>
-        <span>{MAXIMO}+</span>
+      {/* Marcas bajo la pista, en la posición real de cada valor (el tirador mide 22 px). */}
+      <div className="relative mx-[11px] mt-1 h-4 text-[11px] text-white/40" aria-hidden="true">
+        {[1, DESDE_ESPECIAL, MAXIMO].map((v) => (
+          <span key={v} className="absolute -translate-x-1/2" style={{ left: `${((v - 1) / (MAXIMO - 1)) * 100}%` }}>
+            {v === MAXIMO ? `${MAXIMO}+` : v}
+          </span>
+        ))}
       </div>
 
       <div className="mt-6 min-h-[84px] border-t border-white/10 pt-5" aria-live="polite">
