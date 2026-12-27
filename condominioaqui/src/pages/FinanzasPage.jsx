@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useCondominio } from '../hooks/useCondominio'
 import CuentasDelMes from '../components/finanzas/CuentasDelMes'
+import FondoReserva from '../components/finanzas/FondoReserva'
 import Spinner from '../components/common/Spinner'
 import LayoutPanel from '../components/layout/LayoutPanel'
 
 // Finanzas del comité: "/panel/finanzas". La cuenta que la administración rinde cada mes y el
-// comité aprueba (Ley 21.442 art. 21).
+// comité aprueba (Ley 21.442 art. 21) y el fondo común de reserva (art. 39).
 //
 //   ADMINISTRADOR  anota ingresos y egresos, y envía la cuenta del mes
 //   COMITE         revisa, aprueba u observa
@@ -16,6 +17,7 @@ import LayoutPanel from '../components/layout/LayoutPanel'
 
 const PESTANAS = [
   { id: 'cuentas', texto: 'Cuentas del mes' },
+  { id: 'fondo', texto: 'Fondo de reserva' },
 ]
 
 export default function FinanzasPage() {
@@ -55,6 +57,7 @@ export default function FinanzasPage() {
           </div>
         )}
         {pestana === 'cuentas' && <CuentasDelMes condominio={condominio} esAdministracion={esAdministracion} esComite={esComite} />}
+        {pestana === 'fondo' && <FondoReserva condominio={condominio} esAdministracion={esAdministracion} esComite={esComite} />}
       </div>
     </LayoutPanel>
   )
