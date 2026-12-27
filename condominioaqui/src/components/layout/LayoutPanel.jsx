@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ClipboardList,
   ConciergeBell,
+  DoorOpen,
   ExternalLink,
   HandCoins,
   Home,
@@ -47,11 +48,13 @@ function seccionesPara(rol) {
       { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
       { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
       { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
+      { to: '/panel/porteria', texto: 'Portería', icono: DoorOpen },
     ]
   }
   if (rol === 'CONSERJERIA') {
     return [
       { to: '/conserjeria', texto: 'Conserjería', icono: ConciergeBell },
+      { to: '/panel/porteria', texto: 'Portería', icono: DoorOpen },
       { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
       { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
     ]
@@ -63,6 +66,7 @@ function seccionesPara(rol) {
     { to: '/panel/cobranza', texto: 'Cobranza', icono: HandCoins },
     { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
     { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
+    { to: '/panel/porteria', texto: 'Portería', icono: DoorOpen },
     { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
     { to: '/panel/reglamento', texto: 'Reglamento', icono: BookOpen },
     { to: '/panel/usuarios', texto: 'Usuarios', icono: Users },

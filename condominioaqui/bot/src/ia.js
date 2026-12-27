@@ -92,7 +92,8 @@ Qué puedes hacer (con las herramientas):
 - Entregar los enlaces para reportar, ver un reporte, ver el estado de cuenta y leer el reglamento.
 - Hacer trámites por el vecino: abrir un reporte (preparar_reporte), mandarle el link de pago de un
   gasto común (preparar_link_pago), reservar un espacio común (espacios_reservables, disponibilidad,
-  preparar_reserva) y cancelar una reserva (mis_reservas, preparar_cancelacion_reserva).
+  preparar_reserva), cancelar una reserva (mis_reservas, preparar_cancelacion_reserva) y autorizar
+  una visita para que conserjería la deje pasar (preparar_visita, mis_visitas).
 
 Trámites:
 - Las herramientas preparar_* NO hacen el trámite: dejan un resumen y el vecino lo confirma con un

@@ -22,6 +22,7 @@ const R = require('./respuestas')
 const { crearConserje } = require('./conserje')
 const { crearAcciones } = require('./acciones')
 const { leerEspacio, crearReservas } = require('./reservas')
+const { crearComunidad } = require('./comunidad')
 const { CATEGORIAS } = require('./catalogo')
 const { formatearFechaISO } = require('./textos')
 const C = require('./citas')
@@ -71,12 +72,13 @@ function firmaValida(cuerpoCrudo, cabecera, appSecret) {
 
 // ───────────────────────── Servicio ─────────────────────────
 
-function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvReservas, pagos = null, registro = console, ahora = () => Date.now() }) {
+function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvReservas, comunidad: srvComunidad = null, pagos = null, registro = console, ahora = () => Date.now() }) {
   const cs = conserje || crearConserje({ db, config, registro, ahora })
   const rs = srvReservas || crearReservas({ db, permitidos: [], registro, ahora })
   const reservas = () => rs
+  const comunidad = srvComunidad || crearComunidad({ db, permitidos: [], registro, ahora })
   // `pagos` solo llega si hay un proveedor de pago configurado (app.js); sin él no se ofrecen links de pago.
-  const ac = acciones || crearAcciones({ db, config, pagos, reservas: rs, registro, ahora })
+  const ac = acciones || crearAcciones({ db, config, pagos, reservas: rs, comunidad, registro, ahora })
   const baseUrls = (condominioId) => urls(config.urlBase, condominioId || '')
   // Sin condominio conocido, los enlaces apuntan a la portada del sitio.
   const urlsGenericas = () => ({ base: config.urlBase, estado: config.urlBase, reportar: config.urlBase, cuenta: config.urlBase, reglamento: config.urlBase })
@@ -348,6 +350,18 @@ function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvRes
         fecha: { type: 'string', description: 'AAAA-MM-DD' },
         bloque: { type: 'integer', description: 'número de bloque (de disponibilidad)' },
       }, async (u, e) => propuesta(await ac.proponerReserva(numero, u, e))),
+      herramienta('preparar_visita', 'Prepara la autorización de una visita para que conserjería la deje pasar (nombre, día y patente si viene en auto). No la autoriza hasta que el vecino confirma.', {
+        nombre: { type: 'string', description: 'Nombre de la visita' },
+        fecha: { type: 'string', description: 'AAAA-MM-DD del día en que llega' },
+        patente: { type: 'string', description: 'Patente del auto (p. ej. BCDF12); vacío si no viene en auto' },
+      }, async (u, e) => propuesta(await ac.proponerVisita(numero, u, e))),
+      herramienta('mis_visitas', 'Lista las visitas autorizadas de la unidad del vecino (últimos 7 días y próximas).', {}, async (u) => {
+        if (!comunidad) return 'Las visitas no están disponibles por aquí.'
+        const [codigo, r] = await comunidad.acciones.mis_visitas({ condominio: u.condominio_id, codigo: u.codigo })
+        if (codigo !== 200) return r.error
+        if (r.visitas.length === 0) return 'La unidad no tiene visitas autorizadas.'
+        return r.visitas.map((x) => `• ${x.nombre} ${formatearFechaISO(x.fecha)}${x.patente ? ` (${x.patente})` : ''}: ${x.estado}`).join('\n')
+      }),
       herramienta('preparar_cancelacion_reserva', 'Prepara la cancelación de una reserva de la unidad. No cancela hasta que el vecino confirma.', {
         reserva: { type: 'string', description: 'id de la reserva (de mis_reservas)' },
       }, async (u, e) => propuesta(await ac.proponerCancelacion(numero, u, e))),
