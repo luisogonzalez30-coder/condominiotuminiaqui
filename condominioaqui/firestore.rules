@@ -523,7 +523,7 @@ service cloud.firestore {
           'condominio_id', 'codigo_unidad', 'periodo', 'unidad_etiqueta', 'concepto', 'monto',
           'vencimiento', 'estado', 'link_pago', 'instrucciones_pago', 'comprobante_url',
           'comprobante_fecha', 'motivo_rechazo', 'pagado_el', 'fecha_creacion', 'creado_por',
-          'actualizado_en', 'actualizado_por', 'pago_en_linea'
+          'actualizado_en', 'actualizado_por', 'pago_en_linea', 'interes_mora', 'mora_hasta'
         ]) &&
         d.keys().hasAll([
           'condominio_id', 'codigo_unidad', 'periodo', 'unidad_etiqueta', 'concepto', 'monto',
@@ -535,6 +535,10 @@ service cloud.firestore {
         d.unidad_etiqueta is string && d.unidad_etiqueta.size() > 0 && d.unidad_etiqueta.size() <= 80 &&
         d.concepto is string && d.concepto.size() > 0 && d.concepto.size() <= 80 &&
         d.monto is int && d.monto > 0 && d.monto <= 100000000 &&
+        // Interés por mora de meses anteriores (Ley 21.442 art. 7°), ya sumado al monto: es una
+        // parte del monto, nunca el todo. mora_hasta es el corte hasta donde se cobró.
+        (!('interes_mora' in d) || (d.interes_mora is int && d.interes_mora >= 0 && d.interes_mora < d.monto)) &&
+        (!('mora_hasta' in d) || esFechaISO(d.mora_hasta)) &&
         esFechaISO(d.vencimiento) &&
         d.estado in ['Pendiente', 'Comprobante enviado', 'Pagado'] &&
         esLinkDePago(d.get('link_pago', '')) &&
@@ -553,7 +557,10 @@ service cloud.firestore {
     // se corrige: se borra (si está pendiente) y se vuelve a cargar.
     function noCambiaIdentidadDelCobro(antes, despues) {
       return !despues.diff(antes).affectedKeys().hasAny([
-        'condominio_id', 'codigo_unidad', 'periodo', 'unidad_etiqueta', 'fecha_creacion', 'creado_por'
+        'condominio_id', 'codigo_unidad', 'periodo', 'unidad_etiqueta', 'fecha_creacion', 'creado_por',
+        // El interés y su corte se fijan al generar el cobro: cambiarlos después descuadraría el
+        // cálculo del mes siguiente. Si están mal, el cobro pendiente se borra y se genera de nuevo.
+        'interes_mora', 'mora_hasta'
       ]);
     }
 
@@ -672,6 +679,38 @@ service cloud.firestore {
                       resource.data.get('comprobante_url', null) == null;
     }
 
+    // --- Bitácora de cobranza (gestiones_cobranza) ---
+    // Lo que se hizo con cada unidad morosa: el recordatorio, el convenio, el aviso al comité.
+    // Es la constancia que pide el art. 20 n°4 (informar al comité las gestiones de cobro), así
+    // que NO se edita ni se borra: un error se corrige con otra anotación.
+    //
+    //   ADMINISTRADOR  anota las gestiones
+    //   COMITE         anota sus acuerdos y observaciones (la suspensión de servicios necesita
+    //                  su autorización, art. 36), y lee todo
+    // La unidad se nombra por su etiqueta, nunca por su código (que es la llave del hogar).
+    // Los tipos deben coincidir con TIPOS_GESTION en src/utils/cobranza.js.
+    match /gestiones_cobranza/{gestionId} {
+      allow get, list: if esPersonalDeCuentas() && esDelMismoCondominio(resource.data.condominio_id);
+
+      allow create: if esPersonalDeCuentas() &&
+                      esDelMismoCondominio(request.resource.data.condominio_id) &&
+                      request.resource.data.keys().hasOnly(['condominio_id', 'unidad_etiqueta', 'tipo', 'nota', 'creado_en', 'creado_por', 'rol']) &&
+                      request.resource.data.keys().hasAll(['condominio_id', 'unidad_etiqueta', 'tipo', 'nota', 'creado_en', 'creado_por', 'rol']) &&
+                      request.resource.data.unidad_etiqueta is string &&
+                      request.resource.data.unidad_etiqueta.size() > 0 && request.resource.data.unidad_etiqueta.size() <= 80 &&
+                      request.resource.data.nota is string && request.resource.data.nota.size() <= 500 &&
+                      request.resource.data.creado_en == request.time &&
+                      request.resource.data.creado_por == request.auth.uid &&
+                      request.resource.data.rol == perfilUsuario().rol &&
+                      ((perfilUsuario().rol == 'ADMINISTRADOR' &&
+                          request.resource.data.tipo in ['llamada', 'aviso', 'convenio', 'escalado_comite', 'escalado_presidente', 'solicitud_suspension', 'otro']) ||
+                        (perfilUsuario().rol == 'COMITE' &&
+                          request.resource.data.tipo in ['acuerdo_comite', 'observacion_comite'] &&
+                          request.resource.data.nota.size() > 0));
+
+      allow update, delete: if false;
+    }
+
     // =====================================================================
     // RESERVAS DE ESPACIOS COMUNES
     // =====================================================================
@@ -769,12 +808,30 @@ service cloud.firestore {
         d.actualizado_por == request.auth.uid;
     }
 
+    // Configuración de la cobranza (documentos/cobranza): la tasa de interés por mora del
+    // reglamento (Ley 21.442 art. 7°), los días de gracia y desde cuándo se cobra. La escribe la
+    // administración; el tope de 5% mensual ataja un error de tipeo ("15" por "1,5"), no es el
+    // tope legal, que depende del interés corriente del mes y lo advierte la pantalla.
+    function cobranzaValida(d) {
+      return d.keys().hasOnly(['tasa_mora_mensual', 'dias_gracia', 'vigente_desde', 'actualizado_en', 'actualizado_por']) &&
+        d.keys().hasAll(['tasa_mora_mensual', 'dias_gracia', 'vigente_desde', 'actualizado_en', 'actualizado_por']) &&
+        d.tasa_mora_mensual is number && d.tasa_mora_mensual >= 0 && d.tasa_mora_mensual <= 5 &&
+        d.dias_gracia is int && d.dias_gracia >= 0 && d.dias_gracia <= 30 &&
+        esFechaISO(d.vigente_desde) &&
+        d.actualizado_en == request.time &&
+        d.actualizado_por == request.auth.uid;
+    }
+
     match /condominios/{condominioId}/documentos/{docId} {
       // Se pregunta primero por el personal: si el documento no existe, `resource`
       // es null y leerle .data sería un error, no un "false".
       allow get: if docId == 'reglamento' &&
                    (esDelMismoCondominio(condominioId) ||
                      (resource != null && resource.data.publico == true));
+
+      allow get: if docId == 'cobranza' && esPersonalDeCuentas() && esDelMismoCondominio(condominioId);
+      allow create, update: if docId == 'cobranza' && esAdministrador() && esDelMismoCondominio(condominioId) &&
+                              cobranzaValida(request.resource.data);
 
       allow list: if false;
 
