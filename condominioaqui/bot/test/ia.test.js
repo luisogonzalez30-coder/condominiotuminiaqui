@@ -171,8 +171,9 @@ describe('IA: conversación con herramientas', () => {
     await ia.responderConversacion({ historial: [{ rol: 'user', texto: 'hola' }], herramientas: [] })
     const s = llamadas[0].system[0].text
     assert.match(s, /NUNCA inventes/)
-    assert.match(s, /NUNCA des ni inventes montos/)
-    assert.match(s, /NUNCA cites artículos/)
+    assert.match(s, /NUNCA inventes montos, deudas, artículos ni reglas/)
+    assert.match(s, /\[\[R1\]\]/)
+    assert.match(s, /SOLO salen de mi_saldo/)
     assert.match(s, /132/)
   })
 })

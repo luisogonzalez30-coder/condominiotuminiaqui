@@ -35,9 +35,38 @@ src/libro.js        avisos_whatsapp/{clave}: idempotencia, reintentos acotados y
 src/limites.js      deduplicación de webhooks y topes de ritmo, en Firestore
 src/webhook.js      firma de Meta, ticket → "mis reportes" → IA → menú de botones
 src/ia.js           Claude: clasificar, duplicados, resumen, conversación. Gasto mensual en Firestore
+src/conserje.js     conserje IA: quién escribe (unidad registrada), saldo, búsqueda en reglamento y Ley 21.442
+src/citas.js        verificación de la respuesta de la IA: citas literales y montos que salieron de una herramienta
+src/reglamento-motor.js  COPIA GENERADA del buscador de la web (node scripts/generar-reglamento-bot.mjs)
 src/rutas-ia.js     CORS, tope por IP, tope de tamaño de foto
 catalogo.json       COPIA GENERADA del catálogo de la app (node scripts/generar-catalogo-bot.mjs)
 ```
+
+## Conserje IA (qué contesta el bot cuando el vecino escribe libre)
+
+El vecino escribe "¿cuánto debo?" o "¿puedo tener perro?" y la IA contesta usando herramientas:
+
+| Herramienta | Qué entrega | De dónde |
+|---|---|---|
+| `mi_unidad` | A qué unidad está registrado el número | `cuentas_unidad.contacto_whatsapp` |
+| `mi_saldo` | Total por pagar, lo vencido y cada cobro abierto | `gastos_comunes` de esa unidad, calculado en `conserje.js` |
+| `buscar_reglamento` | Los artículos que responden la pregunta, con referencia `[[R1]]` | Reglamento publicado del edificio y `ley-21442.json` del sitio |
+| `buscar_ticket`, `mis_reportes`, `enlaces` | Lo de antes | |
+
+**Quién es el vecino.** Un número ve el saldo de una unidad solo si la administración lo registró en esa
+unidad (campo WhatsApp de la unidad en Gastos comunes). El número lo garantiza Meta (webhook firmado):
+no se pide RUT ni el código de la unidad por chat, y el código nunca se escribe en el chat. Una unidad
+desactivada deja de responder al instante.
+
+**Citas verificadas.** La IA no escribe el texto de un artículo: escribe `[[R1]]` y el código lo
+reemplaza por el texto literal guardado (el mismo que muestra la web, verificado al cargarlo). Antes de
+mandar, `citas.js` revisa que (1) cada referencia exista, (2) todo "artículo N" nombrado sea uno que el
+buscador devolvió y (3) todo monto en pesos haya salido de una herramienta. Si algo no cuadra, se descarta
+la respuesta y se manda lo que dijeron las herramientas, tal cual. Un reglamento marcado como privado no
+se lee (tampoco se ve en la web); entonces se contesta solo con la Ley 21.442.
+
+**Costo.** Cada mensaje libre es una conversación con Claude (Haiku por defecto) y suma al tope
+`IA_TOPE_USD_MES`. Con la IA apagada o sin saldo, el vecino recibe el menú de botones, como antes.
 
 ## Seguridad de `/api/notificar`
 
