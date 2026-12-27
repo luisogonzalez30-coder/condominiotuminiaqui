@@ -58,7 +58,25 @@ const TEXTO_NO_REGISTRADO =
 const TEXTO_EMERGENCIA =
   'Si es una emergencia en este momento, llama a Bomberos (132), Ambulancia (131) o Carabineros (133).'
 
+// Notas de voz (ver src/voz.js).
+const TEXTO_AUDIO_APAGADO = 'Por ahora no puedo escuchar audios 🙏 Escríbeme tu consulta y te ayudo.'
+const TEXTO_AUDIO_TOPE = 'Hoy ya recibí muchos audios tuyos. ¿Me escribes tu consulta, por favor?'
+const TEXTO_AUDIO_LARGO = 'El audio es muy largo para mí. ¿Me lo mandas más corto o por escrito?'
+const TEXTO_AUDIO_FALLO = 'No pude escuchar tu audio. ¿Me lo escribes, por favor?'
+const TEXTO_AUDIO_VACIO = 'No alcancé a entender el audio. ¿Me lo escribes, por favor?'
+const MAX_ENTENDIDO = 300
+const textoAudioEntendido = (texto) => {
+  const corto = texto.length > MAX_ENTENDIDO ? `${texto.slice(0, MAX_ENTENDIDO).trimEnd()}…` : texto
+  return `🎤 Entendí: «${corto}»`
+}
+
 module.exports = {
+  TEXTO_AUDIO_APAGADO,
+  TEXTO_AUDIO_TOPE,
+  TEXTO_AUDIO_LARGO,
+  TEXTO_AUDIO_FALLO,
+  TEXTO_AUDIO_VACIO,
+  textoAudioEntendido,
   ESTADO_LEGIBLE,
   armarRespuestaTicket,
   textoNoEncontrado,
