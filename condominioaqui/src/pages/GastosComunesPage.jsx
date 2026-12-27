@@ -20,6 +20,8 @@ import {
   sumarMeses,
 } from '../utils/gastosComunes'
 import { descargarCsv } from '../utils/descargarCsv'
+import { leerConfigMora } from '../utils/cobranza'
+import { suscribirConfigCobranza } from '../services/cobranzaService'
 import Spinner from '../components/common/Spinner'
 import Boton from '../components/common/Boton'
 import ResumenGastos from '../components/gastos/ResumenGastos'
@@ -73,6 +75,13 @@ export default function GastosComunesPage() {
       return
     }
     return suscribirUnidades(condominio.id, setUnidades)
+  }, [condominio?.id, puedeEditar])
+
+  // La tasa de interés por mora (Cobranza → Interés por mora): solo hace falta para generar.
+  const [configMora, setConfigMora] = useState(null)
+  useEffect(() => {
+    if (!condominio?.id || !puedeEditar) return
+    return suscribirConfigCobranza(condominio.id, (d) => setConfigMora(leerConfigMora(d)))
   }, [condominio?.id, puedeEditar])
 
   useEffect(() => {
@@ -300,6 +309,7 @@ export default function GastosComunesPage() {
           unidades={unidades}
           cobrosDelPeriodo={cobros || []}
           uid={perfil.uid}
+          configMora={configMora}
           onCerrar={() => setGenerando(false)}
         />
       )}

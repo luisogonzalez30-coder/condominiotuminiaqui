@@ -173,7 +173,7 @@ export function suscribirCobrosPendientes(condominioId, callback) {
   )
 }
 
-// Genera los cobros de un mes. `filas` es [{ codigo, etiqueta, monto }]; las que
+// Genera los cobros de un mes. `filas` es [{ codigo, etiqueta, monto, interes? }]; las que
 // ya tienen cobro en ese período (`yaCargados`, un Set de códigos) se saltan:
 // volver a pulsar "generar" nunca pisa un pago ni duplica nada.
 //
@@ -195,6 +195,9 @@ export async function crearCobros({ condominioId, periodo, filas, yaCargados = n
           unidad_etiqueta: fila.etiqueta,
           concepto: datos.concepto,
           monto: fila.monto,
+          // Interés por mora de meses anteriores, ya sumado a `monto` (ver utils/cobranza.js).
+          // El corte viaja aunque el interés sea 0: así el mes siguiente no vuelve a contar estos días.
+          ...(datos.moraHasta ? { interes_mora: fila.interes || 0, mora_hasta: datos.moraHasta } : {}),
           vencimiento: datos.vencimiento,
           estado: ESTADO_COBRO.PENDIENTE,
           // Los opcionales solo viajan si hay algo que decir: un string vacío no

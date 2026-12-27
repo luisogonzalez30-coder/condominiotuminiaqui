@@ -100,6 +100,7 @@ export default function ModalCobro({ cobro, hoy, puedeEditar, uid, onCerrar }) {
           <>
             <dl className="grid grid-cols-2 gap-3">
               <Dato titulo="Monto">{formatearMonto(cobro.monto)}</Dato>
+              {cobro.interes_mora > 0 && <Dato titulo="Incluye mora">{formatearMonto(cobro.interes_mora)}</Dato>}
               <Dato titulo="Estado"><BadgeCobro estado={estado} /></Dato>
               {estadoPagoEnLinea(cobro) && <Dato titulo="Pago en línea"><BadgePagoEnLinea estado={estadoPagoEnLinea(cobro)} /></Dato>}
               <Dato titulo="Vencimiento">{formatearFechaISO(cobro.vencimiento)}</Dato>

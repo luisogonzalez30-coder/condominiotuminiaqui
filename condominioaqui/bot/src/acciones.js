@@ -16,6 +16,7 @@
 const crypto = require('crypto')
 const { FieldValue, Timestamp } = require('firebase-admin/firestore')
 const { consumirCupo } = require('./limites')
+const { normalizarPatente, RE_PATENTE } = require('./comunidad')
 const { POR_VALOR, etiquetaCategoria } = require('./catalogo')
 const { formatearMonto, formatearFechaISO, etiquetaPeriodo, formatearNumeroTicket, urls } = require('./textos')
 
@@ -32,7 +33,7 @@ const nuevoTicket = () => String(crypto.randomInt(0, 1_000_000)).padStart(6, '0'
 
 
 const NOMBRE_PROVEEDOR = { mercadopago: 'Mercado Pago', khipu: 'Khipu' }
-function crearAcciones({ db, config, pagos = null, reservas = null, ahora = () => Date.now(), registro = console }) {
+function crearAcciones({ db, config, pagos = null, reservas = null, comunidad = null, ahora = () => Date.now(), registro = console }) {
   const ref = (id) => db.collection('acciones_whatsapp').doc(id)
 
   // ── Proponer ──
@@ -97,6 +98,24 @@ function crearAcciones({ db, config, pagos = null, reservas = null, ahora = () =
       `Te mando el link de ${NOMBRE_PROVEEDOR[pagos.proveedores[0]] || 'pago'}. Pagas allá; el cobro queda pagado cuando se confirme el pago.`,
     ].join('\n')
     return guardar(numero, 'pago', { codigo: unidad.codigo, periodo }, resumen)
+  }
+
+  async function proponerVisita(numero, unidad, { nombre, fecha, patente }) {
+    if (!comunidad) return { error: 'Las visitas no están disponibles por aquí. Que el vecino avise directo a conserjería.' }
+    const quien = String(nombre || '').replace(/\s+/g, ' ').trim().slice(0, 60)
+    if (quien.length < 2) return { error: 'Falta el nombre de la visita: pídeselo al vecino.' }
+    if (!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(fecha || ''))) return { error: 'La fecha tiene que ser AAAA-MM-DD.' }
+    const placa = normalizarPatente(patente)
+    if (placa && !RE_PATENTE.test(placa)) return { error: 'Esa patente no tiene un formato chileno válido (por ejemplo BCDF12 o AB1234). Pídesela de nuevo al vecino.' }
+    const resumen = [
+      '🚪 *Visita autorizada*',
+      `${quien} · ${formatearFechaISO(fecha)}`,
+      placa ? `Patente: ${placa}` : 'Sin auto',
+      `Para: ${unidad.etiqueta}`,
+      '',
+      '¿Le aviso a conserjería?',
+    ].join('\n')
+    return guardar(numero, 'visita', { condominio: unidad.condominio_id, codigo: unidad.codigo, nombre: quien, fecha, patente: placa }, resumen)
   }
 
   async function proponerReserva(numero, unidad, { espacio, fecha, bloque }) {
@@ -213,6 +232,11 @@ function crearAcciones({ db, config, pagos = null, reservas = null, ahora = () =
       const nombre = NOMBRE_PROVEEDOR[cuerpo.proveedor] || 'pago en línea'
       return `Aquí está tu link de ${nombre}:\n${cuerpo.url}\n\nCuando ${nombre} confirme el pago, tu cobro queda pagado solo.`
     }
+    if (accion.tipo === 'visita') {
+      const [codigo, r] = await comunidad.acciones.autorizar_visita({ ...d, origen: 'whatsapp' })
+      if (codigo !== 201) return `No pude autorizar la visita: ${r.error}.`
+      return `✅ Listo: conserjería ya ve a ${r.visita.nombre} autorizada para el ${formatearFechaISO(r.visita.fecha)}${r.visita.patente ? ` (patente ${r.visita.patente})` : ''}.`
+    }
     if (accion.tipo === 'reserva') {
       const [codigo, r] = await reservas.acciones.crear(d)
       if (codigo !== 201) return `No pude reservar: ${r.error}.`
@@ -269,7 +293,7 @@ function crearAcciones({ db, config, pagos = null, reservas = null, ahora = () =
     return 'Ok, no hice nada. ¿Te ayudo con otra cosa?'
   }
 
-  return { proponerReporte, proponerPago, proponerReserva, proponerCancelacion, confirmar, cancelar }
+  return { proponerReporte, proponerPago, proponerReserva, proponerCancelacion, proponerVisita, confirmar, cancelar }
 }
 
 module.exports = { crearAcciones, TIPOS, VIDA_PROPUESTA_MS, REPORTES_POR_DIA_POR_NUMERO }

@@ -23,6 +23,9 @@ const GestionUsuariosPage = lazy(() => import('./pages/GestionUsuariosPage'))
 const CumplimientoPage = lazy(() => import('./pages/CumplimientoPage'))
 // Gastos comunes: cobros mensuales por unidad. El residente consulta con el código de su unidad.
 const GastosComunesPage = lazy(() => import('./pages/GastosComunesPage'))
+const CobranzaPage = lazy(() => import('./pages/CobranzaPage'))
+const PorteriaPage = lazy(() => import('./pages/PorteriaPage'))
+const VisitasResidentePage = lazy(() => import('./pages/VisitasResidentePage'))
 const CuentaResidentePage = lazy(() => import('./pages/CuentaResidentePage'))
 // Asistente de reglamento y Ley 21.442: busca y cita el artículo textual, sin IA generativa.
 const AsistenteReglamentoPage = lazy(() => import('./pages/AsistenteReglamentoPage'))
@@ -138,6 +141,24 @@ function App() {
               </RutaProtegida>
             }
           />
+          {/* Portería: conserjería y la administración marcan ingresos; el Comité mira. */}
+          <Route
+            path="/panel/porteria"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE', 'CONSERJERIA']}>
+                {conSuspenso(<PorteriaPage />)}
+              </RutaProtegida>
+            }
+          />
+          {/* Cobranza: la administración gestiona; el Comité mira y anota sus acuerdos. */}
+          <Route
+            path="/panel/cobranza"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE']}>
+                {conSuspenso(<CobranzaPage />)}
+              </RutaProtegida>
+            }
+          />
           {/* Reservas: la administración configura y cancela; el Comité y la conserjería miran
               (la conserjería entrega el espacio). La distinción real está en firestore.rules. */}
           <Route
@@ -214,6 +235,7 @@ function App() {
           <Route path="/:condominioSlug/avisos" element={conSuspenso(<AvisosResidentePage />)} />
           <Route path="/:condominioSlug/reglamento" element={conSuspenso(<AsistenteReglamentoPage />)} />
           <Route path="/:condominioSlug/reservas" element={conSuspenso(<ReservasResidentePage />)} />
+          <Route path="/:condominioSlug/visitas" element={conSuspenso(<VisitasResidentePage />)} />
 
           {/* Formulario de reporte propiamente tal — antes vivía directo en
               "/:condominioSlug"; se corrió acá para que esa ruta pueda mostrar

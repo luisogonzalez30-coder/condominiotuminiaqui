@@ -16,6 +16,7 @@ const { crearPagos } = require('./pagos')
 const { crearConexiones } = require('./mp-conexiones')
 const { crearMpOauth } = require('./mp-oauth')
 const { crearReservas } = require('./reservas')
+const { crearComunidad } = require('./comunidad')
 const { diagnostico } = require('./salud')
 const { aPeticion, responder, json } = require('./http')
 
@@ -31,6 +32,7 @@ const REQUISITOS = {
   pagos: [...REQUERIDAS.base, ...REQUERIDAS.pagos],
   mpOauth: [...REQUERIDAS.base, ...REQUERIDAS.pagos, ...REQUERIDAS.mercadopago],
   reservas: [...REQUERIDAS.base],
+  comunidad: [...REQUERIDAS.base],
 }
 
 let memo = null
@@ -62,13 +64,14 @@ function construir(env = process.env) {
   const permitidos = origenesPermitidos(config.urlBase, config.origenesExtra)
   const pagos = crearPagos({ db, config, permitidos, conexiones })
   const reservas = crearReservas({ db, permitidos })
+  const comunidad = crearComunidad({ db, permitidos })
   // El conserje ofrece links de pago solo si hay al menos un proveedor con sus claves.
   const pagosEnLinea = pagos.proveedores.length > 0 ? pagos : null
 
   return {
     config,
     manejadores: {
-      webhook: crearWebhook({ db, wa, ia, config, reservas, pagos: pagosEnLinea }).manejar,
+      webhook: crearWebhook({ db, wa, ia, config, reservas, comunidad, pagos: pagosEnLinea }).manejar,
       ia: crearManejadorIa({ db, ia, permitidos }),
       notificar: crearNotificador({ db, auth, avisos, permitidos }),
       condominios: crearAltaCondominio({ db, auth, permitidos }),
@@ -76,6 +79,7 @@ function construir(env = process.env) {
       pagos,
       mpOauth: crearMpOauth({ db, auth, config, conexiones, permitidos }),
       reservas,
+      comunidad,
       salud: async () => {
         const informe = await diagnostico(db)
         return json(informe.ok ? 200 : 503, informe)
