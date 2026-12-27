@@ -362,6 +362,12 @@ function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvRes
         if (r.visitas.length === 0) return 'La unidad no tiene visitas autorizadas.'
         return r.visitas.map((x) => `• ${x.nombre} ${formatearFechaISO(x.fecha)}${x.patente ? ` (${x.patente})` : ''}: ${x.estado}`).join('\n')
       }),
+      herramienta('mis_encomiendas', 'Dice si la unidad del vecino tiene encomiendas esperando en conserjería.', {}, async (u) => {
+        const [codigo, r] = await comunidad.acciones.mis_encomiendas({ condominio: u.condominio_id, codigo: u.codigo })
+        if (codigo !== 200) return r.error
+        if (r.encomiendas.length === 0) return 'No hay encomiendas esperando en conserjería para esta unidad.'
+        return `Hay ${r.encomiendas.length} en conserjería:\n${r.encomiendas.map((x) => `• ${x.descripcion || 'Paquete'}${x.destinatario ? ` (para ${x.destinatario})` : ''}`).join('\n')}`
+      }),
       herramienta('preparar_cancelacion_reserva', 'Prepara la cancelación de una reserva de la unidad. No cancela hasta que el vecino confirma.', {
         reserva: { type: 'string', description: 'id de la reserva (de mis_reservas)' },
       }, async (u, e) => propuesta(await ac.proponerCancelacion(numero, u, e))),

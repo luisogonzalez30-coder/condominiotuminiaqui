@@ -13,6 +13,7 @@
 //   autorizar_visita { condominio, codigo, nombre, fecha, patente?, nota? }  → la visita
 //   mis_visitas      { condominio, codigo }                                  → las de la unidad
 //   cancelar_visita  { condominio, codigo, visita }                          → anula una propia
+//   mis_encomiendas  { condominio, codigo }                                  → lo que espera en conserjería
 
 const crypto = require('crypto')
 const { FieldValue } = require('firebase-admin/firestore')
@@ -110,6 +111,22 @@ function crearComunidad({ db, permitidos, registro = console, ahora = () => Date
         tx.update(ref, { estado: 'Cancelada', cancelada_en: FieldValue.serverTimestamp() })
         return [200, { visita: publica(visita, { ...v, estado: 'Cancelada' }) }]
       })
+    },
+
+    // Lo que espera a la unidad en conserjería. Sin quién lo recibió ni quién lo retiró.
+    async mis_encomiendas({ condominio, codigo }) {
+      const unidad = await unidadDe(condominio, codigo)
+      if (!unidad) return [404, { error: 'No encontramos ese código de unidad' }]
+      const snap = await db.collection('encomiendas')
+        .where('condominio_id', '==', condominio)
+        .where('unidad_etiqueta', '==', String(unidad.etiqueta || ''))
+        .where('estado', '==', 'En conserjería')
+        .limit(50)
+        .get()
+      const encomiendas = snap.docs
+        .map((d) => ({ id: d.id, descripcion: d.data().descripcion || '', destinatario: d.data().destinatario || '', recibida_ms: d.data().recibida_en?.toMillis?.() ?? null }))
+        .sort((a, b) => (b.recibida_ms ?? 0) - (a.recibida_ms ?? 0))
+      return [200, { encomiendas }]
     },
   }
 

@@ -136,6 +136,7 @@ barrido puede reenviar una vez el aviso de rechazo.
 | `AVISOS_MAX_POR_NUMERO_DIA` | No | 3. Tope de avisos "recibimos tu reporte" por teléfono cada 24 h (0 = sin tope) |
 | `AVISOS_MAX_POR_CONDOMINIO_DIA` | No | 150. Mismo aviso, por condominio cada 24 h (0 = sin tope) |
 | `AVISOS_RECORDATORIOS` | No | `on` enciende los recordatorios de vencimiento. **Solo después** de que Meta apruebe `ca_cobro_por_vencer` y `ca_cobro_vencido` |
+| `AVISOS_ENCOMIENDAS` | No | `on` enciende el aviso de encomienda recibida. **Solo después** de que Meta apruebe `ca_encomienda_recibida` |
 | `RECORDATORIO_DIAS_ANTES` | No | 3. "Por vencer" sale cuando faltan entre 0 y estos días |
 | `RECORDATORIO_DIAS_DESPUES` | No | 3. "Vencido" sale una vez si venció hace entre 1 y estos días |
 
@@ -178,13 +179,14 @@ npm run probar:bot        # 140+ pruebas contra el emulador de Firestore
 npm run probar:bot:e2e    # los api/*.js reales por HTTP, emuladores de Firestore y Auth, Meta falso
 ```
 
-## Las 7 plantillas (se crean y aprueban en Meta; no se editan después)
+## Las 8 plantillas (se crean y aprueban en Meta; no se editan después)
 
 Categoría **Utilidad**, idioma **Spanish (CHL)** (`es_CL`). Textos exactos en `src/plantillas.js`
 (`textoEnMeta`), con una prueba que valida las reglas de Meta. Nombres: `ca_reporte_recibido`,
 `ca_reporte_resuelto`, `ca_cobro_emitido`, `ca_comprobante_aprobado`, `ca_comprobante_rechazado`,
 y las dos de recordatorio, `ca_cobro_por_vencer` y `ca_cobro_vencido` (se usan solo con
-`AVISOS_RECORDATORIOS=on`; el barrido diario las manda una vez por cobro).
+`AVISOS_RECORDATORIOS=on`; el barrido diario las manda una vez por cobro), y `ca_encomienda_recibida`
+(solo con `AVISOS_ENCOMIENDAS=on`; sale cuando conserjería registra el paquete).
 Editar una plantilla aprobada reinicia su revisión y los envíos fallan (error 132005) mientras tanto.
 
 ## Avisos de cobranza

@@ -27,6 +27,7 @@ beforeEach(async () => {
     await perfil('conserje', { rol: 'CONSERJERIA', condominio_id: 'demo' })
     await perfil('conserjeOtro', { rol: 'CONSERJERIA', condominio_id: 'otro' })
     await setDoc(doc(db, 'visitas/autorizada'), { condominio_id: 'demo', fecha: '2026-12-27', nombre: 'Ana', patente: 'BCDF12', nota: '', unidad_etiqueta: 'Torre A · 402', unidad_huella: 'h', estado: 'Autorizada', origen: 'residente', creada_en: new Date() })
+    await setDoc(doc(db, 'encomiendas/caja'), { condominio_id: 'demo', unidad_etiqueta: 'Torre A · 402', descripcion: 'Caja', destinatario: '', estado: 'En conserjería', recibida_en: new Date(), recibida_por: 'conserje' })
     await setDoc(doc(db, 'patentes/demo__BCDF12'), { condominio_id: 'demo', patente: 'BCDF12', unidad_etiqueta: 'Torre A · 402', descripcion: 'Rojo', actualizado_en: new Date(), actualizado_por: 'admin' })
   })
 })
@@ -98,5 +99,35 @@ describe('Patentes', () => {
     await assertFails(getDoc(doc(anonimo(), 'patentes/demo__BCDF12')))
     await assertFails(getDoc(doc(como('conserjeOtro'), 'patentes/demo__BCDF12')))
     await assertFails(setDoc(doc(como('adminOtro'), 'patentes/demo__BCDF12'), patente('adminOtro', { condominio_id: 'otro', patente: 'BCDF12' })))
+  })
+})
+
+describe('Encomiendas', () => {
+  const nueva = (uid, extra = {}) => ({ condominio_id: 'demo', unidad_etiqueta: 'Torre A · 402', descripcion: 'Sobre Chilexpress', destinatario: 'Ana', estado: 'En conserjería', recibida_en: serverTimestamp(), recibida_por: uid, ...extra })
+  const entrega = (uid, extra = {}) => ({ estado: 'Retirada', retirada_en: serverTimestamp(), retirada_por: uid, retirada_por_nombre: 'Ana Pérez', ...extra })
+
+  test('conserjería la recibe firmada; el comité, un anónimo y otro edificio no', async () => {
+    await assertSucceeds(setDoc(doc(como('conserje'), 'encomiendas/n'), nueva('conserje')))
+    await assertFails(setDoc(doc(como('conserje'), 'encomiendas/a'), nueva('admin')))
+    await assertFails(setDoc(doc(como('conserje'), 'encomiendas/b'), nueva('conserje', { estado: 'Retirada' })))
+    await assertFails(setDoc(doc(como('conserje'), 'encomiendas/c'), nueva('conserje', { descripcion: '' })))
+    await assertFails(setDoc(doc(como('comite'), 'encomiendas/d'), nueva('comite')))
+    await assertFails(setDoc(doc(anonimo(), 'encomiendas/e'), nueva('x')))
+    await assertFails(setDoc(doc(como('conserjeOtro'), 'encomiendas/f'), nueva('conserjeOtro')))
+  })
+
+  test('se entrega una vez, con el nombre de quien retira, y nada más cambia', async () => {
+    const ref = doc(como('conserje'), 'encomiendas/caja')
+    await assertFails(updateDoc(ref, entrega('conserje', { retirada_por_nombre: '' })))
+    await assertFails(updateDoc(ref, { ...entrega('conserje'), unidad_etiqueta: 'Otra' }))
+    await assertSucceeds(updateDoc(ref, entrega('conserje')))
+    await assertFails(updateDoc(ref, entrega('conserje')), 'ya retirada')
+  })
+
+  test('el personal del edificio la lee; se lista acotada; no se borra', async () => {
+    await assertSucceeds(getDoc(doc(como('comite'), 'encomiendas/caja')))
+    await assertSucceeds(getDocs(query(collection(como('conserje'), 'encomiendas'), where('condominio_id', '==', 'demo'), where('estado', '==', 'En conserjería'))))
+    await assertFails(getDoc(doc(anonimo(), 'encomiendas/caja')))
+    await assertFails(deleteDoc(doc(como('admin'), 'encomiendas/caja')))
   })
 })

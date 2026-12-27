@@ -10,6 +10,7 @@ export const TIPOS_AVISO = Object.freeze({
   REPORTE_RESUELTO: 'reporte_resuelto',
   COBROS_EMITIDOS: 'cobros_emitidos',
   COMPROBANTE_REVISADO: 'comprobante_revisado',
+  ENCOMIENDA_RECIBIDA: 'encomienda_recibida',
 })
 
 // Debe coincidir con MAX_COBROS_POR_LLAMADA de bot/src/notificar.js.
@@ -19,6 +20,7 @@ const TIPOS_DEL_PERSONAL = new Set([
   TIPOS_AVISO.REPORTE_RESUELTO,
   TIPOS_AVISO.COBROS_EMITIDOS,
   TIPOS_AVISO.COMPROBANTE_REVISADO,
+  TIPOS_AVISO.ENCOMIENDA_RECIBIDA,
 ])
 
 // Quita barras finales y un "/api" sobrante: la variable es la URL base del proyecto.

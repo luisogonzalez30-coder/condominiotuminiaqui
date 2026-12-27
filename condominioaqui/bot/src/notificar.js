@@ -96,7 +96,7 @@ function crearNotificador({ db, auth, avisos, permitidos, registro = console, ah
     }
 
     // ── Lo demás es del personal ──
-    if (!['reporte_resuelto', 'cobros_emitidos', 'comprobante_revisado'].includes(tipo)) {
+    if (!['reporte_resuelto', 'cobros_emitidos', 'comprobante_revisado', 'encomienda_recibida'].includes(tipo)) {
       return json(400, { error: 'Tipo de aviso desconocido' })
     }
     const { perfil, error } = await autenticarPersonal(peticion)
@@ -113,6 +113,18 @@ function crearNotificador({ db, auth, avisos, permitidos, registro = console, ah
       return conReintentoDiferido(async () =>
         resultadoDe(await avisos.alActualizarSolicitud(cuerpo.id, { ...despues, estado: 'En Proceso' }, despues)),
       )
+    }
+
+    // Una encomienda la recibe conserjería o la administración.
+    if (tipo === 'encomienda_recibida') {
+      if (!['ADMINISTRADOR', 'CONSERJERIA'].includes(perfil.rol)) return json(403, { error: 'Solo conserjería o la administración' })
+      if (!esIdDoc(cuerpo.id)) return json(400, { error: 'ID inválido' })
+      const snap = await db.collection('encomiendas').doc(cuerpo.id).get()
+      if (!snap.exists) return json(404, { error: 'No existe' })
+      const e = snap.data()
+      if (!tieneAcceso(perfil, e.condominio_id)) return json(403, { error: 'Es de otro condominio' })
+      if (e.estado !== 'En conserjería') return json(409, { resultado: 'ya_retirada' })
+      return conReintentoDiferido(async () => resultadoDe(await avisos.alRecibirEncomienda(cuerpo.id, e)))
     }
 
     // La cobranza es solo de la administración (el Comité fiscaliza, no cobra).

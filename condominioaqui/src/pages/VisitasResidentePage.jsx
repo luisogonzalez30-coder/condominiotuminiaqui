@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AlertTriangle, ArrowLeft, CheckCircle2, DoorOpen, KeyRound, MapPinOff } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, CheckCircle2, DoorOpen, KeyRound, MapPinOff, Package } from 'lucide-react'
 import { useCondominio } from '../hooks/useCondominio'
-import { autorizarVisita, cancelarVisita, misVisitas, visitasEnLineaDisponibles } from '../services/porteriaService'
+import { autorizarVisita, cancelarVisita, misEncomiendas, misVisitas, visitasEnLineaDisponibles } from '../services/porteriaService'
 import { esCodigoValido, formatearCodigo, normalizarCodigo } from '../utils/codigoUnidad'
 import { guardarCodigo, leerCodigoGuardado, olvidarCodigo } from '../utils/codigoGuardado'
 import { esPatenteValida, formatearPatente } from '../utils/patentes'
@@ -11,7 +11,7 @@ import { sumarDias } from '../utils/cobranza'
 import Boton from '../components/common/Boton'
 import Spinner from '../components/common/Spinner'
 
-// Visitas para el residente: "/:condominioSlug/visitas".
+// Visitas y encomiendas para el residente: "/:condominioSlug/visitas".
 //
 // El residente avisa a conserjería quién viene, qué día y en qué auto, con el código de su
 // unidad (el mismo del estado de cuenta). Pasa por el servidor (api/comunidad): la visita
@@ -111,7 +111,7 @@ export default function VisitasResidentePage() {
             <ArrowLeft size={20} />
           </Link>
           <div className="min-w-0">
-            <h1 className="truncate text-base font-bold text-tinta-fuerte">Autorizar una visita</h1>
+            <h1 className="truncate text-base font-bold text-tinta-fuerte">Visitas y encomiendas</h1>
             <p className="truncate text-xs text-tinta-suave">{condominio.nombre}</p>
           </div>
         </div>
@@ -159,6 +159,7 @@ export default function VisitasResidentePage() {
           <>
             <NuevaVisita condominioId={condominio.id} codigo={codigo} hoy={hoy} alGuardar={refrescar} />
             <MisVisitas condominioId={condominio.id} codigo={codigo} visitas={mias || []} hoy={hoy} alCambiar={refrescar} />
+            <MisEncomiendas condominioId={condominio.id} codigo={codigo} />
             <button type="button" onClick={salir} className="mx-auto text-xs text-tinta-tenue underline">Usar otro código</button>
           </>
         )}
@@ -255,6 +256,33 @@ function MisVisitas({ condominioId, codigo, visitas, hoy, alCambiar }) {
         ))}
       </ul>
       {error && <div className="mt-3"><Alerta>{error}</Alerta></div>}
+    </section>
+  )
+}
+
+function MisEncomiendas({ condominioId, codigo }) {
+  const [lista, setLista] = useState(null)
+  useEffect(() => {
+    let cancelado = false
+    misEncomiendas(condominioId, codigo)
+      .then(({ encomiendas }) => { if (!cancelado) setLista(encomiendas) })
+      .catch(() => { if (!cancelado) setLista([]) })
+    return () => { cancelado = true }
+  }, [condominioId, codigo])
+  if (!lista) return null
+  return (
+    <section className="rounded-2xl border border-borde bg-white p-5 shadow-tarjeta">
+      <div className="mb-2 flex items-center gap-2 text-tinta-fuerte">
+        <Package size={20} className="text-primary" />
+        <h2 className="font-semibold">Encomiendas en conserjería</h2>
+      </div>
+      {lista.length === 0 ? (
+        <p className="text-sm text-tinta-suave">No tienes nada esperando.</p>
+      ) : (
+        <ul className="flex flex-col gap-1.5 text-sm text-tinta">
+          {lista.map((e) => <li key={e.id}>• {e.descripcion || 'Paquete'}{e.destinatario ? ` (para ${e.destinatario})` : ''}</li>)}
+        </ul>
+      )}
     </section>
   )
 }
