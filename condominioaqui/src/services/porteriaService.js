@@ -127,7 +127,7 @@ export function eliminarPatente(id) {
 
 // ── Visitas (residente, vía servidor) ────────────────────────────────────
 
-async function llamar(cuerpo) {
+export async function llamarComunidad(cuerpo) {
   if (!URL_BOT) throw new Error('Las visitas en línea no están disponibles en este momento.')
   const abortador = new AbortController()
   const reloj = setTimeout(() => abortador.abort(), TIMEOUT_MS)
@@ -154,10 +154,10 @@ async function llamar(cuerpo) {
 }
 
 export const autorizarVisita = (condominio, codigo, { nombre, fecha, patente, nota }) =>
-  llamar({ accion: 'autorizar_visita', condominio, codigo, nombre, fecha, patente, nota })
+  llamarComunidad({ accion: 'autorizar_visita', condominio, codigo, nombre, fecha, patente, nota })
 
-export const misVisitas = (condominio, codigo) => llamar({ accion: 'mis_visitas', condominio, codigo })
+export const misVisitas = (condominio, codigo) => llamarComunidad({ accion: 'mis_visitas', condominio, codigo })
 
-export const cancelarVisita = (condominio, codigo, visita) => llamar({ accion: 'cancelar_visita', condominio, codigo, visita })
+export const cancelarVisita = (condominio, codigo, visita) => llamarComunidad({ accion: 'cancelar_visita', condominio, codigo, visita })
 
-export const misEncomiendas = (condominio, codigo) => llamar({ accion: 'mis_encomiendas', condominio, codigo })
+export const misEncomiendas = (condominio, codigo) => llamarComunidad({ accion: 'mis_encomiendas', condominio, codigo })

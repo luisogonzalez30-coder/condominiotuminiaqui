@@ -194,7 +194,7 @@ describe('IA conversacional con memoria en Firestore', () => {
     const { w, wa } = montar({ ia })
     await enviar(w, evento(texto(NUMERO, 'oye, cómo va lo del ascensor?')))
     assert.deepEqual(vistas.nombres, ['buscar_ticket', 'mis_reportes', 'enlaces', 'mi_unidad', 'mi_saldo', 'buscar_reglamento',
-      'espacios_reservables', 'disponibilidad', 'mis_reservas', 'preparar_reporte', 'preparar_link_pago', 'preparar_reserva', 'preparar_visita', 'mis_visitas', 'mis_encomiendas', 'preparar_cancelacion_reserva'])
+      'espacios_reservables', 'disponibilidad', 'mis_reservas', 'preparar_reporte', 'preparar_link_pago', 'preparar_reserva', 'preparar_visita', 'mis_visitas', 'mis_encomiendas', 'mis_asambleas', 'preparar_cancelacion_reserva'])
     assert.match(wa.textos[0].texto, /Claro: 📋 \*Reporte 482 173\*/)
     const conv = (await db.collection('conversaciones_whatsapp').doc(NUMERO).get()).data()
     assert.equal(conv.usuario, 1)

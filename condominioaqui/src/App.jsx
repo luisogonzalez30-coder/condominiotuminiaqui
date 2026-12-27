@@ -26,6 +26,8 @@ const GastosComunesPage = lazy(() => import('./pages/GastosComunesPage'))
 const CobranzaPage = lazy(() => import('./pages/CobranzaPage'))
 const PorteriaPage = lazy(() => import('./pages/PorteriaPage'))
 const VisitasResidentePage = lazy(() => import('./pages/VisitasResidentePage'))
+const AsambleasResidentePage = lazy(() => import('./pages/AsambleasResidentePage'))
+const AsambleasPage = lazy(() => import('./pages/AsambleasPage'))
 const CuentaResidentePage = lazy(() => import('./pages/CuentaResidentePage'))
 // Asistente de reglamento y Ley 21.442: busca y cita el artículo textual, sin IA generativa.
 const AsistenteReglamentoPage = lazy(() => import('./pages/AsistenteReglamentoPage'))
@@ -150,6 +152,15 @@ function App() {
               </RutaProtegida>
             }
           />
+          {/* Asambleas: la administración y el comité citan, llevan la votación y cierran el acta. */}
+          <Route
+            path="/panel/asambleas"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE']}>
+                {conSuspenso(<AsambleasPage />)}
+              </RutaProtegida>
+            }
+          />
           {/* Cobranza: la administración gestiona; el Comité mira y anota sus acuerdos. */}
           <Route
             path="/panel/cobranza"
@@ -236,6 +247,7 @@ function App() {
           <Route path="/:condominioSlug/reglamento" element={conSuspenso(<AsistenteReglamentoPage />)} />
           <Route path="/:condominioSlug/reservas" element={conSuspenso(<ReservasResidentePage />)} />
           <Route path="/:condominioSlug/visitas" element={conSuspenso(<VisitasResidentePage />)} />
+          <Route path="/:condominioSlug/asambleas" element={conSuspenso(<AsambleasResidentePage />)} />
 
           {/* Formulario de reporte propiamente tal — antes vivía directo en
               "/:condominioSlug"; se corrió acá para que esa ruta pueda mostrar

@@ -14,6 +14,7 @@ import {
   MoreHorizontal,
   ShieldCheck,
   Users,
+  Vote,
   Wallet,
   X,
 } from 'lucide-react'
@@ -49,6 +50,7 @@ function seccionesPara(rol) {
       { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
       { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
       { to: '/panel/porteria', texto: 'Portería', icono: DoorOpen },
+      { to: '/panel/asambleas', texto: 'Asambleas', icono: Vote },
     ]
   }
   if (rol === 'CONSERJERIA') {
@@ -68,6 +70,7 @@ function seccionesPara(rol) {
     { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
     { to: '/panel/porteria', texto: 'Portería', icono: DoorOpen },
     { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
+    { to: '/panel/asambleas', texto: 'Asambleas', icono: Vote },
     { to: '/panel/reglamento', texto: 'Reglamento', icono: BookOpen },
     { to: '/panel/usuarios', texto: 'Usuarios', icono: Users },
   ]

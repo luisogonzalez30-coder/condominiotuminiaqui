@@ -16,7 +16,7 @@ llamada haya perdido.
 | `/api/barrido` | `api/barrido.js` | Red de seguridad: recorre lo reciente y manda lo que faltó. Requiere `CRON_SECRET` |
 | `/api/condominios` | `api/condominios.js` | Un administrador da de alta un edificio y se lo agrega a su lista (`condominios_ids`). Requiere ID token y rol ADMINISTRADOR. No usa WhatsApp |
 | `/api/ia` (`/ia/estado`, `/ia/clasificar`, `/ia/duplicado`, `/ia/resumen`) | `api/ia.js` | IA para el formulario de la app |
-| `/api/comunidad` | `api/comunidad.js` | El residente, con el código de su unidad: autorizar, listar y anular visitas para conserjería. La visita guarda la huella del código, nunca el código |
+| `/api/comunidad` | `api/comunidad.js` | El residente, con el código de su unidad: autorizar, listar y anular visitas para conserjería, ver sus encomiendas, ver las asambleas y votar. La visita guarda la huella del código, nunca el código; el voto queda a nombre de la unidad (etiqueta), como en la sala |
 | `/api/salud` (también `/salud`) | `api/salud.js` | Estado de los envíos, calculado desde el libro. 503 si algo anda mal |
 
 ## Cómo está armado
