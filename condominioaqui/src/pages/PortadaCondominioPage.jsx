@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom'
-import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff, Wallet, BookOpen, CalendarDays } from 'lucide-react'
+import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff, Wallet, BookOpen, CalendarDays, DoorOpen } from 'lucide-react'
 import { useCondominio } from '../hooks/useCondominio'
 import Spinner from '../components/common/Spinner'
 import AvisosDestacados from '../components/residente/AvisosDestacados'
@@ -68,6 +68,12 @@ export default function PortadaCondominioPage() {
       icono: CalendarDays,
       titulo: 'Reservar quincho o sala',
       descripcion: 'Mira qué horarios están libres y reserva con el código de tu unidad.',
+    },
+    {
+      to: `/${condominioSlug}/visitas`,
+      icono: DoorOpen,
+      titulo: 'Autorizar una visita',
+      descripcion: 'Avisa a conserjería quién viene, qué día y en qué auto. También por WhatsApp.',
     },
     {
       to: `/${condominioSlug}/reglamento`,
