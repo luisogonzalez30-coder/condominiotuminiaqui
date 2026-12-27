@@ -142,25 +142,35 @@ En Vercel: **Root Directory = `condominioaqui/bot`**, Framework = Other. En GitH
 secreto): `VITE_URL_BOT` = URL base del proyecto en Vercel, **sin barra final y sin `/api`**, y
 republicar el sitio.
 
-## Pago en línea con Mercado Pago (apagado hasta que estén las claves)
+## Pago en línea: Mercado Pago y Khipu (apagados hasta que estén las claves)
 
-`/api/pagos` arma el pago (Checkout Pro) y recibe el aviso de Mercado Pago cuando se aprueba; recién ahí el
-cobro queda Pagado. El monto sale de Firestore, el código de la unidad no viaja a Mercado Pago y la
-notificación se verifica con la firma `x-signature` y consultando el pago a la API.
+`/api/pagos` arma el pago y recibe el aviso del proveedor cuando se acredita; recién ahí el cobro queda
+Pagado. El monto sale de Firestore, el código de la unidad no viaja al proveedor y cada aviso se verifica
+con su firma y consultando el pago a la API del proveedor. Cada proveedor se enciende **por separado**,
+solo con sus claves: se puede tener uno, el otro o los dos.
+
+| Proveedor | Para qué | Variables (Vercel) | Aviso (webhook) |
+|---|---|---|---|
+| Mercado Pago (Checkout Pro) | Tarjetas, débito, saldo MP | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` | `URL_BOT/api/pagos?evento=mp` |
+| Khipu (API v3) | Transferencia bancaria simplificada | `KHIPU_API_KEY`, `KHIPU_SECRET` | `URL_BOT/api/pagos?evento=khipu` (lo manda el propio pago: `notify_url`) |
 
 | Variable (Vercel) | Qué es |
 |---|---|
+| `URL_BOT` | La URL pública de este bot, sin barra final. Obligatoria para los dos |
 | `MP_ACCESS_TOKEN` | Access Token de la aplicación en Mercado Pago Developers (primero el de prueba, después el de producción) |
 | `MP_WEBHOOK_SECRET` | La clave secreta que muestra Mercado Pago al configurar el webhook |
-| `URL_BOT` | La URL pública de este bot, sin barra final. El webhook es `URL_BOT/api/pagos?evento=mp` |
+| `KHIPU_API_KEY` | La llave de la API v3 de la cuenta de cobro (Khipu → Opciones de la cuenta → Desarrolladores) |
+| `KHIPU_SECRET` | La **llave secreta** de la misma cuenta de cobro: con ella Khipu firma sus avisos (`x-khipu-signature`) |
 
-Y en GitHub, la **variable** `VITE_PAGOS_EN_LINEA=mercadopago` para que la app muestre el botón.
+Y en GitHub, la **variable** `VITE_PAGOS_EN_LINEA` con los que estén encendidos, separados por coma
+(`mercadopago`, `khipu` o `mercadopago,khipu`), para que la app muestre un botón por cada uno.
+
+Khipu da por pagado un cobro solo con `status=done` y `status_detail=normal`. Un pago "marcado como pagado"
+a mano dentro de Khipu no salda el cobro (esa plata no pasó por Khipu): se registra en Edificia.
 
 **Cada edificio se activa a mano:** `condominios/{id}.pagos_en_linea = true` en la consola de Firebase. Sin eso
-ese edificio no cobra en línea, porque el dinero entra a la cuenta de Mercado Pago del token. Para que cada
-administración cobre en su propia cuenta falta conectar la cuenta de cada una (OAuth de Mercado Pago).
-
-
+ese edificio no cobra en línea, porque el dinero entra a la cuenta del proveedor. Para que cada
+administración cobre en su propia cuenta falta conectar la cuenta de cada una.
 
 ```bash
 npm run probar:bot        # 140+ pruebas contra el emulador de Firestore
