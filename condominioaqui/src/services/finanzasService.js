@@ -1,8 +1,9 @@
 import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+  addDoc, collection, deleteDoc, doc, getDocs, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
 } from 'firebase/firestore'
 import { auth, db } from '../firebase/firebase'
 import { idRendicion, ESTADO_RENDICION } from '../utils/finanzas'
+import { ESTADO_PRESUPUESTO, idPresupuesto } from '../utils/presupuesto'
 import { subirDocumento } from './storageService'
 
 // Cuenta mensual del comité (Ley 21.442 art. 21). Qué puede cada rol está en firestore.rules
@@ -197,5 +198,76 @@ export function decidirUsoFondo(id, { autorizar, nota = '' }) {
   return updateDoc(doc(db, 'movimientos_fondo', id), {
     estado: autorizar ? 'Autorizado' : 'Rechazado',
     autorizacion: { por: uidActual(), en: serverTimestamp(), nota: String(nota || '').trim().slice(0, 500) },
+  })
+}
+
+// ── Presupuesto anual (Ley 21.442 art. 22) ───────────────────────────────────
+//
+//   presupuestos/{condominio}__{AAAA-MM}  doce meses desde ese mes; lo aprueba el comité
+
+export function suscribirPresupuestos(condominioId, callback, alFallar) {
+  if (!condominioId) return () => {}
+  return onSnapshot(
+    query(collection(db, 'presupuestos'), where('condominio_id', '==', condominioId)),
+    (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.desde.localeCompare(a.desde))),
+    (error) => {
+      console.error('[finanzasService] Error al leer los presupuestos:', error)
+      alFallar?.(error)
+      callback([])
+    },
+  )
+}
+
+// Los egresos de varios meses de una vez (para comparar y para proponer partidas). Igualdad +
+// `in` no pide índice compuesto; el tipo se filtra aquí para no pedir uno.
+export async function leerEgresosDePeriodos(condominioId, periodos) {
+  const lotes = []
+  for (let i = 0; i < periodos.length; i += 30) lotes.push(periodos.slice(i, i + 30))
+  const snaps = await Promise.all(
+    lotes.map((lote) => getDocs(query(collection(db, 'movimientos_caja'), where('condominio_id', '==', condominioId), where('periodo', 'in', lote)))),
+  )
+  return snaps.flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }))).filter((m) => m.tipo === 'egreso')
+}
+
+// `datos` validado con validarPresupuesto(). Sin `existente`, crea el borrador.
+export function guardarPresupuesto(condominioId, datos, { existente = null, fondoDisponible = 0, enviar = false } = {}) {
+  const uid = uidActual()
+  const ref = doc(db, 'presupuestos', idPresupuesto(condominioId, datos.desde))
+  const cifras = {
+    partidas: datos.partidas,
+    ingresos_proyectados: datos.ingresos_proyectados,
+    uso_fondo_proyectado: datos.uso_fondo_proyectado,
+    recargo_pct: datos.recargo_pct,
+    nota: datos.nota,
+    fondo_disponible: Math.max(0, Math.round(fondoDisponible || 0)),
+  }
+  const envio = enviar
+    ? { estado: ESTADO_PRESUPUESTO.ENVIADO, envios: (existente?.envios || 0) + 1, enviado_en: serverTimestamp(), enviado_por: uid }
+    : {}
+  if (!existente) {
+    return setDoc(ref, {
+      condominio_id: condominioId,
+      desde: datos.desde,
+      estado: ESTADO_PRESUPUESTO.BORRADOR,
+      envios: 0,
+      ...cifras,
+      creado_en: serverTimestamp(),
+      creado_por: uid,
+    })
+  }
+  return updateDoc(ref, { ...cifras, ...envio, actualizado_en: serverTimestamp(), actualizado_por: uid })
+}
+
+export const borrarPresupuesto = (id) => deleteDoc(doc(db, 'presupuestos', id))
+
+export function decidirPresupuesto(id, { aprobar, nota = '' }) {
+  return updateDoc(doc(db, 'presupuestos', id), {
+    estado: aprobar ? ESTADO_PRESUPUESTO.APROBADO : ESTADO_PRESUPUESTO.OBSERVADO,
+    revision: {
+      decision: aprobar ? 'aprobado' : 'observado',
+      nota: String(nota || '').trim().slice(0, 1000),
+      por: uidActual(),
+      en: serverTimestamp(),
+    },
   })
 }
