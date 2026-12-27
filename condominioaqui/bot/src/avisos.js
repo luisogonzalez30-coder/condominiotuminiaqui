@@ -281,6 +281,27 @@ function crearManejadores({ db, wa, config, leer, ahora = () => Date.now(), regi
       })
     },
 
+    // Llegó una encomienda a conserjería. La unidad se busca por su etiqueta (conserjería no
+    // conoce los códigos); si hay más de una con la misma etiqueta, no se adivina: se omite.
+    async alRecibirEncomienda(id, e) {
+      if (!config.avisosEncomiendas) return { resultado: 'apagado' }
+      if (!e || e.estado !== 'En conserjería') return null
+      const unidades = leer.unidadesPorEtiqueta ? await leer.unidadesPorEtiqueta(e.condominio_id, e.unidad_etiqueta) : []
+      const decision = unidades.length === 1
+        ? decidirContactoDeUnidad(unidades[0])
+        : omitir(unidades.length === 0 ? 'no hay una unidad con esa etiqueta' : 'hay más de una unidad con esa etiqueta')
+      const nombre = decision.accion === 'enviar' ? await nombreDe(e.condominio_id) : ''
+      return entregar(ctx(), {
+        clave: `encomienda_recibida_${id}`,
+        tipo: 'encomienda_recibida',
+        ref: `encomiendas/${id}`,
+        condominioId: e.condominio_id,
+        decision,
+        plantilla: PLANTILLAS.encomiendaRecibida,
+        parametros: () => [nombre, e.unidad_etiqueta, e.descripcion || 'paquete'],
+      })
+    },
+
     async alActualizarCobro(id, antes, despues) {
       if (!antes || antes.estado !== 'Comprobante enviado' || despues.estado === 'Comprobante enviado') return null
       const unidad = await leer.unidad(despues.codigo_unidad)

@@ -65,6 +65,15 @@ const PLANTILLAS = {
       'Aviso de {{1}}: el gasto común de {{2}} de {{3}} por {{4}} venció el {{5}} y figura sin pago. ' +
       'Si ya pagaste, sube tu comprobante en {{6}}. Mensaje automático de tu cuenta.',
   },
+  // Encomienda recibida en conserjería. Sale solo con AVISOS_ENCOMIENDAS=on, que se enciende
+  // DESPUÉS de que Meta apruebe la plantilla: antes, cada envío fallaría.
+  encomiendaRecibida: {
+    nombre: 'ca_encomienda_recibida',
+    variables: ['condominio', 'unidad', 'descripción'],
+    textoEnMeta:
+      'Aviso de {{1}}: llegó una encomienda para {{2}} ({{3}}). Puedes retirarla en conserjería. ' +
+      'Mensaje automático de tu edificio.',
+  },
 }
 
 module.exports = { PLANTILLAS }

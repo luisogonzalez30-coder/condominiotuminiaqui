@@ -72,8 +72,8 @@ export default function PortadaCondominioPage() {
     {
       to: `/${condominioSlug}/visitas`,
       icono: DoorOpen,
-      titulo: 'Autorizar una visita',
-      descripcion: 'Avisa a conserjería quién viene, qué día y en qué auto. También por WhatsApp.',
+      titulo: 'Visitas y encomiendas',
+      descripcion: 'Avisa a conserjería quién viene y revisa si te llegó un paquete. También por WhatsApp.',
     },
     {
       to: `/${condominioSlug}/reglamento`,

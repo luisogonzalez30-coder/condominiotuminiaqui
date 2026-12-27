@@ -773,6 +773,38 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // encomiendas/{auto}: lo que llega a conserjería para una unidad. La recibe conserjería o la
+    // administración (firmado y fechado por el servidor) y se marca entregada con el nombre de
+    // quien la retiró. No se borra: es la constancia de la entrega. El residente ve las suyas
+    // por el servidor (api/comunidad), con el código de su unidad.
+    match /encomiendas/{encomiendaId} {
+      allow get, list: if esDelMismoCondominio(resource.data.condominio_id);
+
+      allow create: if esPortero() &&
+                      esDelMismoCondominio(request.resource.data.condominio_id) &&
+                      request.resource.data.keys().hasOnly(['condominio_id', 'unidad_etiqueta', 'descripcion', 'destinatario', 'estado', 'recibida_en', 'recibida_por']) &&
+                      request.resource.data.keys().hasAll(['condominio_id', 'unidad_etiqueta', 'descripcion', 'destinatario', 'estado', 'recibida_en', 'recibida_por']) &&
+                      request.resource.data.unidad_etiqueta is string &&
+                      request.resource.data.unidad_etiqueta.size() > 0 && request.resource.data.unidad_etiqueta.size() <= 80 &&
+                      request.resource.data.descripcion is string &&
+                      request.resource.data.descripcion.size() > 0 && request.resource.data.descripcion.size() <= 80 &&
+                      request.resource.data.destinatario is string && request.resource.data.destinatario.size() <= 60 &&
+                      request.resource.data.estado == 'En conserjería' &&
+                      request.resource.data.recibida_en == request.time &&
+                      request.resource.data.recibida_por == request.auth.uid;
+
+      allow update: if esPortero() && esDelMismoCondominio(resource.data.condominio_id) &&
+                      resource.data.estado == 'En conserjería' &&
+                      request.resource.data.estado == 'Retirada' &&
+                      request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'retirada_en', 'retirada_por', 'retirada_por_nombre']) &&
+                      request.resource.data.retirada_en == request.time &&
+                      request.resource.data.retirada_por == request.auth.uid &&
+                      request.resource.data.retirada_por_nombre is string &&
+                      request.resource.data.retirada_por_nombre.size() >= 2 && request.resource.data.retirada_por_nombre.size() <= 60;
+
+      allow delete: if false;
+    }
+
     match /patentes/{patenteId} {
       allow get, list: if esDelMismoCondominio(resource.data.condominio_id);
 
