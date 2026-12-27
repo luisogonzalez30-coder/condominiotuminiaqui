@@ -25,10 +25,11 @@ import {
   X,
 } from 'lucide-react'
 import { restaurarTemaPorDefecto } from '../utils/tema'
-import { CORREO_CONTACTO, EMPRESA, MENSAJE_COTIZACION, enlaceWhatsApp } from '../utils/contacto'
+import { CORREO_CONTACTO, EMPRESA, enlaceWhatsApp } from '../utils/contacto'
 import MarcaEdificia from '../components/common/MarcaEdificia'
 import SeccionRoles from '../components/landing/SeccionRoles'
 import HeroEscena from '../components/landing/HeroEscena'
+import CalculadoraPrecio from '../components/landing/CalculadoraPrecio'
 import { MaquetaConciliar, MaquetaPagos, MaquetaPanel, MaquetaWhatsApp } from '../components/landing/MaquetasProducto'
 
 // Portada de Edificia. Tiene DOS públicos y los atiende en este orden:
@@ -45,7 +46,6 @@ import { MaquetaConciliar, MaquetaPagos, MaquetaPanel, MaquetaWhatsApp } from '.
 // otra empresa ofrece cambia y no se puede afirmar sin verificarlo en su sitio.
 
 const CONTACTO = enlaceWhatsApp()
-const CONTACTO_COTIZACION = enlaceWhatsApp(MENSAJE_COTIZACION)
 
 const DOLORES = [
   {
@@ -338,6 +338,9 @@ export default function LandingPage() {
             <div className="absolute -right-32 top-72 h-[480px] w-[480px] rounded-full bg-[#4a5578]/[0.22] blur-[120px]" />
           </div>
           <div className="relative mx-auto -mt-36 max-w-6xl px-5 sm:-mt-44">
+            <p data-revelar className="revelar mb-4 text-center text-[13px] text-white/60">
+              <span className="font-medium text-white/85">Pruébalo:</span> cambia de edificio, abre una sección o toca un reporte.
+            </p>
             <div data-revelar className="revelar mx-auto max-w-4xl">
               <MaquetaPanel />
             </div>
@@ -346,14 +349,14 @@ export default function LandingPage() {
                 <MaquetaConciliar />
                 <p className="mt-3 px-2 text-[13px] leading-relaxed text-white/55">
                   <span className="font-medium text-white/85">Conciliar.</span> Sube la cartola del banco y Edificia propone qué
-                  abono paga cada cobro.
+                  abono paga cada cobro. Marca, elige y confirma.
                 </p>
               </div>
               <div data-revelar className="revelar" style={{ '--retraso': '160ms' }}>
                 <MaquetaPagos />
                 <p className="mt-3 px-2 text-[13px] leading-relaxed text-white/55">
                   <span className="font-medium text-white/85">Pagos y WhatsApp.</span> Cada cobro pasa de por pagar a pagado, y el
-                  vecino se entera en cada paso.
+                  vecino se entera en cada paso. Avánzalo con el botón.
                 </p>
               </div>
             </div>
@@ -468,21 +471,14 @@ export default function LandingPage() {
             <h2 className="relative mt-4 text-3xl font-semibold tracking-[-0.025em] sm:text-[2.6rem] sm:leading-tight">
               Desde $65.000 CLP + IVA / mes por edificio
             </h2>
-            <dl className="relative mx-auto mt-10 grid max-w-xl gap-3 text-left sm:grid-cols-2">
-              <div className="cristal rounded-2xl p-5">
-                <dt className="text-sm font-semibold">1 a 4 edificios</dt>
-                <dd className="mt-1.5 text-sm leading-relaxed text-white/65">Desde $65.000 CLP + IVA al mes por cada edificio.</dd>
-              </div>
-              <div className="cristal rounded-2xl p-5 ring-1 ring-bronce-claro/30">
-                <dt className="text-sm font-semibold">5 o más edificios</dt>
-                <dd className="mt-1.5 text-sm leading-relaxed text-white/65">Evaluación especial: cuéntanos tu cartera y armamos la propuesta.</dd>
-              </div>
-            </dl>
+            <p className="relative mx-auto mt-4 max-w-xl text-sm leading-relaxed text-white/60">
+              De 1 a 4 edificios, desde $65.000 CLP + IVA al mes por cada uno. Desde 5 edificios, evaluación especial.
+            </p>
+            <CalculadoraPrecio />
             <p className="relative mx-auto mt-6 max-w-xl text-sm text-white/55">
               Te confirmamos el valor exacto en la propuesta, que te respondemos por WhatsApp.
             </p>
             <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
-              <BotonContacto tono="claro" href={CONTACTO_COTIZACION} className="w-full sm:w-auto">Pedir cotización</BotonContacto>
               <Link
                 to="/ver-por-dentro"
                 className="flex min-h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 text-[15px] font-medium text-white ring-1 ring-inset ring-white/25 transition duration-300 hover:bg-white/[0.06] hover:ring-white/45 sm:w-auto"

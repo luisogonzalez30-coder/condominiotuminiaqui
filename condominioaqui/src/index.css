@@ -260,3 +260,50 @@ body {
   .parallax { transform: none; will-change: auto; }
   .brillo::before { transition: none; }
 }
+
+/* Control deslizante de la calculadora de precio (portada). Pista fina con el
+   avance en blanco (--avance lo escribe el componente) y un tirador de 22 px
+   dentro de un área táctil de 44 px. */
+.rango-edificia {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 44px;
+  background: transparent;
+  cursor: pointer;
+}
+.rango-edificia::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(to right, rgb(255 255 255 / 0.9) var(--avance, 0%), rgb(255 255 255 / 0.15) var(--avance, 0%));
+}
+.rango-edificia::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.15);
+}
+.rango-edificia::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+}
+.rango-edificia::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 6px rgb(var(--bronce-claro-rgb) / 0.18), 0 4px 12px rgb(0 0 0 / 0.4);
+  transition: box-shadow 200ms ease;
+}
+.rango-edificia::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 6px rgb(var(--bronce-claro-rgb) / 0.18), 0 4px 12px rgb(0 0 0 / 0.4);
+}
+.rango-edificia:focus-visible { outline: none; }
+.rango-edificia:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 6px rgb(var(--bronce-claro-rgb) / 0.55), 0 4px 12px rgb(0 0 0 / 0.4); }
+.rango-edificia:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 6px rgb(var(--bronce-claro-rgb) / 0.55), 0 4px 12px rgb(0 0 0 / 0.4); }
