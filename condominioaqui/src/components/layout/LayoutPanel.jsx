@@ -6,6 +6,7 @@ import {
   ClipboardList,
   ConciergeBell,
   ExternalLink,
+  HandCoins,
   Home,
   LogOut,
   Megaphone,
@@ -42,6 +43,7 @@ function seccionesPara(rol) {
     return [
       { to: '/panel/area', texto: 'Reportes', icono: ClipboardList },
       { to: '/panel/gastos-comunes', texto: 'Gastos comunes', icono: Wallet },
+      { to: '/panel/cobranza', texto: 'Cobranza', icono: HandCoins },
       { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
       { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
       { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
@@ -58,6 +60,7 @@ function seccionesPara(rol) {
     { to: '/panel/inicio', texto: 'Inicio', icono: Home },
     { to: '/panel/administracion', texto: 'Reportes', icono: ClipboardList, alerta: 'reportes' },
     { to: '/panel/gastos-comunes', texto: 'Gastos comunes', icono: Wallet, alerta: 'gastos' },
+    { to: '/panel/cobranza', texto: 'Cobranza', icono: HandCoins },
     { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
     { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
     { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },

@@ -77,6 +77,9 @@ export default function TarjetaCobro({ cobro, hoy, onSubirComprobante, onPagarEn
       </div>
 
       <p className="mt-2 text-2xl font-bold tabular-nums text-tinta-fuerte">{formatearMonto(cobro.monto)}</p>
+      {cobro.interes_mora > 0 && (
+        <p className="text-xs text-amber-800">Incluye {formatearMonto(cobro.interes_mora)} de interés por mora de meses anteriores.</p>
+      )}
       <p className="text-xs text-tinta-suave">
         {estado === ESTADO_VISIBLE.PAGADO && cobro.pagado_el
           ? `Pagado el ${formatearFechaISO(cobro.pagado_el)}`

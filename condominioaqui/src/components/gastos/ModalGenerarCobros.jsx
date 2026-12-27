@@ -1,12 +1,15 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ClipboardPaste } from 'lucide-react'
-import { crearCobros } from '../../services/gastosComunesService'
+import { crearCobros, obtenerCobrosDePeriodos } from '../../services/gastosComunesService'
+import { interesMoraParaPeriodo } from '../../utils/cobranza'
 import {
   esFechaISOValida,
   etiquetaPeriodo,
   formatearMonto,
+  hoyISO,
   leerMonto,
   parsearMontosCsv,
+  sumarMeses,
   vencimientoPorDefecto,
 } from '../../utils/gastosComunes'
 import Modal from '../common/Modal'
@@ -23,12 +26,18 @@ import Boton from '../common/Boton'
 //
 // Solo se generan las unidades con código activo que todavía no tienen cobro en
 // el mes. Volver a pulsar "Crear" completa lo que falte y nunca duplica ni pisa.
+//
+// Si el edificio configuró el interés por mora (configMora, ver utils/cobranza.js), a cada
+// unidad se le suma lo que corrió desde el último corte por sus cobros atrasados de los últimos
+// 12 meses. La vista previa lo muestra aparte, y la administración puede no sumarlo este mes.
+
+const MESES_MORA = 12
 
 const campo = 'w-full rounded-2xl border border-gray-300 p-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30'
 
 const porEtiqueta = (a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es', { numeric: true })
 
-export default function ModalGenerarCobros({ condominio, periodo, unidades, cobrosDelPeriodo, uid, onCerrar }) {
+export default function ModalGenerarCobros({ condominio, periodo, unidades, cobrosDelPeriodo, uid, configMora = null, onCerrar }) {
   const yaCargados = useMemo(() => new Set(cobrosDelPeriodo.map((c) => c.codigo_unidad)), [cobrosDelPeriodo])
   const filas = useMemo(
     () => unidades.filter((u) => u.activa && !yaCargados.has(u.codigo)).sort(porEtiqueta),
@@ -45,6 +54,30 @@ export default function ModalGenerarCobros({ condominio, periodo, unidades, cobr
   const [corregidos, setCorregidos] = useState({}) // codigo → texto escrito a mano en la vista previa
   const [progreso, setProgreso] = useState(null)
   const [error, setError] = useState(null)
+  const [hoy] = useState(() => hoyISO())
+  const [sumarMora, setSumarMora] = useState(true)
+  const [anteriores, setAnteriores] = useState(null) // Map codigo → cobros de meses anteriores
+  const [errorMora, setErrorMora] = useState(null)
+
+  useEffect(() => {
+    if (!configMora) return
+    let cancelado = false
+    const periodos = Array.from({ length: MESES_MORA }, (_, i) => sumarMeses(periodo, -(i + 1)))
+    obtenerCobrosDePeriodos(condominio.id, periodos)
+      .then((lista) => {
+        if (cancelado) return
+        const porUnidad = new Map()
+        for (const c of lista) {
+          if (!porUnidad.has(c.codigo_unidad)) porUnidad.set(c.codigo_unidad, [])
+          porUnidad.get(c.codigo_unidad).push(c)
+        }
+        setAnteriores(porUnidad)
+      })
+      .catch(() => { if (!cancelado) setErrorMora('No se pudieron leer los meses anteriores para calcular el interés por mora.') })
+    return () => { cancelado = true }
+  }, [configMora, condominio.id, periodo])
+
+  const conMora = Boolean(configMora) && sumarMora && anteriores !== null
 
   const planilla = useMemo(
     () => (textoPlanilla.trim() ? parsearMontosCsv(textoPlanilla, filas) : { montos: {}, errores: [] }),
@@ -55,15 +88,18 @@ export default function ModalGenerarCobros({ condominio, periodo, unidades, cobr
   // trajo la planilla, el monto base.
   const detalle = filas.map((u) => {
     const texto = corregidos[u.codigo] ?? (planilla.montos[u.codigo] ? String(planilla.montos[u.codigo]) : montoBase)
-    return { ...u, texto, monto: leerMonto(texto) }
+    const interes = conMora ? interesMoraParaPeriodo(anteriores.get(u.codigo) || [], { periodo, hoy, config: configMora }).total : 0
+    return { ...u, texto, monto: leerMonto(texto), interes }
   })
   const sinMonto = detalle.filter((f) => f.monto === null)
-  const total = detalle.reduce((suma, f) => suma + (f.monto || 0), 0)
+  const totalMora = detalle.reduce((suma, f) => suma + (f.interes || 0), 0)
+  const total = detalle.reduce((suma, f) => suma + (f.monto || 0) + (f.interes || 0), 0)
+  const esperandoMora = Boolean(configMora) && sumarMora && anteriores === null && !errorMora
 
   const linkValido = linkPago.trim() === '' || /^https:\/\/\S+$/.test(linkPago.trim())
   const encabezadoValido =
     concepto.trim().length > 0 && concepto.trim().length <= 80 && esFechaISOValida(vencimiento) && linkValido && instrucciones.trim().length <= 600
-  const puedeCrear = filas.length > 0 && sinMonto.length === 0 && encabezadoValido && !progreso
+  const puedeCrear = filas.length > 0 && sinMonto.length === 0 && encabezadoValido && !progreso && !esperandoMora && !(sumarMora && errorMora)
 
   async function crear() {
     setError(null)
@@ -72,13 +108,14 @@ export default function ModalGenerarCobros({ condominio, periodo, unidades, cobr
       await crearCobros({
         condominioId: condominio.id,
         periodo,
-        filas: detalle.map((f) => ({ codigo: f.codigo, etiqueta: f.etiqueta, monto: f.monto })),
+        filas: detalle.map((f) => ({ codigo: f.codigo, etiqueta: f.etiqueta, monto: f.monto + (f.interes || 0), interes: f.interes || 0 })),
         yaCargados,
         datos: {
           concepto: concepto.trim(),
           vencimiento,
           linkPago: linkPago.trim(),
           instruccionesPago: instrucciones.trim(),
+          moraHasta: conMora ? hoy : null,
         },
         uid,
         onProgreso: (hechos, totalFilas) => setProgreso({ hechos, total: totalFilas }),
@@ -177,6 +214,26 @@ export default function ModalGenerarCobros({ condominio, periodo, unidades, cobr
               )}
             </div>
 
+            {configMora && (
+              <div className="rounded-2xl border border-borde bg-gray-50 p-3">
+                <label className="flex items-start gap-3 text-sm text-tinta">
+                  <input type="checkbox" checked={sumarMora} onChange={(e) => setSumarMora(e.target.checked)} className="mt-1 h-4 w-4 accent-primary" />
+                  <span>
+                    <span className="font-medium text-tinta-fuerte">Sumar el interés por mora</span> de los meses atrasados
+                    ({String(configMora.tasaMensual).replace('.', ',')}% mensual según el reglamento).
+                    {esperandoMora && <span className="block text-xs text-tinta-suave">Calculando con los últimos {MESES_MORA} meses…</span>}
+                    {conMora && (
+                      <span className="block text-xs text-tinta-suave">
+                        {totalMora > 0 ? `${formatearMonto(totalMora)} en total, ya incluido en los montos de abajo.` : 'Ninguna unidad tiene mora que sumar este mes.'}
+                      </span>
+                    )}
+                    {!sumarMora && <span className="block text-xs text-tinta-suave">No se pierde: se sumará el mes que lo vuelvas a incluir.</span>}
+                    {errorMora && sumarMora && <span className="block text-xs text-red-600">{errorMora} Desmarca la casilla para generar sin interés.</span>}
+                  </span>
+                </label>
+              </div>
+            )}
+
             <div>
               <div className="mb-1 flex items-baseline justify-between">
                 <h4 className="text-sm font-medium text-tinta">Vista previa · {filas.length} unidades</h4>
@@ -185,7 +242,10 @@ export default function ModalGenerarCobros({ condominio, periodo, unidades, cobr
               <ul className="max-h-64 divide-y divide-borde overflow-y-auto rounded-2xl border border-borde">
                 {detalle.map((f) => (
                   <li key={f.codigo} className="flex items-center gap-3 px-3 py-2">
-                    <span className="min-w-0 flex-1 truncate text-sm text-tinta">{f.etiqueta}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-tinta">
+                      {f.etiqueta}
+                      {f.interes > 0 && <span className="block text-xs text-amber-700">+ {formatearMonto(f.interes)} de mora</span>}
+                    </span>
                     <input
                       type="text"
                       inputMode="numeric"

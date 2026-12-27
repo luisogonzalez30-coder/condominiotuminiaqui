@@ -23,6 +23,7 @@ const GestionUsuariosPage = lazy(() => import('./pages/GestionUsuariosPage'))
 const CumplimientoPage = lazy(() => import('./pages/CumplimientoPage'))
 // Gastos comunes: cobros mensuales por unidad. El residente consulta con el código de su unidad.
 const GastosComunesPage = lazy(() => import('./pages/GastosComunesPage'))
+const CobranzaPage = lazy(() => import('./pages/CobranzaPage'))
 const CuentaResidentePage = lazy(() => import('./pages/CuentaResidentePage'))
 // Asistente de reglamento y Ley 21.442: busca y cita el artículo textual, sin IA generativa.
 const AsistenteReglamentoPage = lazy(() => import('./pages/AsistenteReglamentoPage'))
@@ -135,6 +136,15 @@ function App() {
             element={
               <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE']}>
                 {conSuspenso(<GastosComunesPage />)}
+              </RutaProtegida>
+            }
+          />
+          {/* Cobranza: la administración gestiona; el Comité mira y anota sus acuerdos. */}
+          <Route
+            path="/panel/cobranza"
+            element={
+              <RutaProtegida rolesPermitidos={['ADMINISTRADOR', 'COMITE']}>
+                {conSuspenso(<CobranzaPage />)}
               </RutaProtegida>
             }
           />
