@@ -1,0 +1,62 @@
+# Pruebas de Edificia en cada PR y en main: la lógica de la app y el bot de WhatsApp.
+#
+# El bot (condominioaqui/bot) lo publica Vercel al fusionar, sin pasar por ningún otro
+# workflow: hasta ahora nada impedía que llegara a producción un cambio que rompía sus
+# pruebas. Este workflow es esa barrera. No publica nada ni usa secretos.
+
+name: Probar Edificia
+
+on:
+  pull_request:
+    paths:
+      - 'condominioaqui/**'
+      - '.github/workflows/probar-condominioaqui.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'condominioaqui/**'
+      - '.github/workflows/probar-condominioaqui.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: probar-condominioaqui-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: condominioaqui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            condominioaqui/package-lock.json
+            condominioaqui/bot/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependencias de la app
+        run: npm ci
+
+      - name: Instalar dependencias del bot
+        working-directory: condominioaqui/bot
+        run: npm ci
+
+      - name: Lógica de la app (sin emulador)
+        run: npm run probar:logica
+
+      - name: Bot de WhatsApp (emulador de Firestore)
+        run: npm run probar:bot
