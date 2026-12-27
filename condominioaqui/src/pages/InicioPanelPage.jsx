@@ -119,7 +119,16 @@ export default function InicioPanelPage() {
 
   const [descargarInforme, generando] = useAccionUnica(async () => {
     try {
-      await generarReporteGerencial({ solicitudes: solicitudes || [], condominio, generadoPor: perfil?.nombre })
+      const deudaAnterior = (cobrosPendientes || [])
+        .filter((c) => c.periodo < periodo)
+        .reduce((suma, c) => suma + (Number(c.monto) || 0), 0)
+      await generarReporteGerencial({
+        solicitudes: solicitudes || [],
+        condominio,
+        generadoPor: perfil?.nombre,
+        ...(cobros ? { gastos, periodo, deudaAnterior: cobrosPendientes ? deudaAnterior : null } : {}),
+        ...(mantenciones ? { plan, cumplimiento } : {}),
+      })
     } catch (error) {
       console.error('[InicioPanelPage] No se pudo generar el informe:', error)
     }
