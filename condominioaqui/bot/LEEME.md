@@ -139,10 +139,30 @@ barrido puede reenviar una vez el aviso de rechazo.
 | `AVISOS_ENCOMIENDAS` | No | `on` enciende el aviso de encomienda recibida. **Solo después** de que Meta apruebe `ca_encomienda_recibida` |
 | `RECORDATORIO_DIAS_ANTES` | No | 3. "Por vencer" sale cuando faltan entre 0 y estos días |
 | `RECORDATORIO_DIAS_DESPUES` | No | 3. "Vencido" sale una vez si venció hace entre 1 y estos días |
+| `NOTAS_DE_VOZ` | No | `on` enciende las notas de voz a texto. Necesita `TRANSCRIPCION_API_KEY` |
+| `TRANSCRIPCION_API_KEY` | No | Clave del proveedor de transcripción (por defecto Groq) |
+| `TRANSCRIPCION_URL`, `TRANSCRIPCION_MODELO` | No | `https://api.groq.com/openai/v1/audio/transcriptions`, `whisper-large-v3-turbo`. Cualquier API compatible con `/v1/audio/transcriptions` de OpenAI sirve |
+| `VOZ_MAX_MB`, `VOZ_MAX_POR_DIA` | No | 5 MB por audio y 20 audios por número cada 24 h |
 
 En Vercel: **Root Directory = `condominioaqui/bot`**, Framework = Other. En GitHub (variable, no
 secreto): `VITE_URL_BOT` = URL base del proyecto en Vercel, **sin barra final y sin `/api`**, y
 republicar el sitio.
+
+## Notas de voz (apagadas hasta que esté la clave)
+
+El vecino manda un audio y el bot lo baja de Meta, lo pasa a texto (`src/voz.js`), le contesta
+«🎤 Entendí: …» para que vea si se entendió bien, y sigue igual que con un mensaje escrito: número de
+ticket, "mis reportes" o el conserje IA. El audio no se guarda y el texto no va al registro.
+
+Apagadas, el bot contesta que todavía no escucha audios y muestra el menú. Para encenderlas:
+
+1. Crear una cuenta en el proveedor (por defecto Groq, `console.groq.com`) y una clave de API.
+2. En Vercel: `TRANSCRIPCION_API_KEY` con esa clave y `NOTAS_DE_VOZ=on`. Volver a desplegar.
+3. Mandar un audio corto al número para probar.
+
+Costo de referencia (página de Groq, 27-dic-2026): US$0,04 por hora de audio con
+`whisper-large-v3-turbo`, con un mínimo de 10 segundos por audio. La respuesta del conserje IA se
+cobra aparte, igual que un mensaje escrito, dentro del mismo `IA_TOPE_USD_MES`.
 
 ## Pago en línea: Mercado Pago y Khipu (apagados hasta que estén las claves)
 
