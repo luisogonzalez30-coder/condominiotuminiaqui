@@ -10,7 +10,7 @@
 
 import { execFileSync, spawn } from 'node:child_process'
 import { createServer } from 'node:http'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -147,10 +147,18 @@ async function ir(p, nombre, ruta) {
   if (await link.count()) { const b = await link.boundingBox(); if (b) await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 25 }); await link.click() } else await p.goto(`${URL_APP}${ruta}`)
   await p.waitForTimeout(1200)
 }
-async function leer(p, texto, seg, scroll) {
-  await pie(p, texto); await p.waitForTimeout(1500)
-  if (scroll) for (let k = 0; k < 3; k++) { await p.mouse.wheel(0, 240); await p.waitForTimeout((seg * 1000 - 1500) / 3) } else await p.waitForTimeout(seg * 1000 - 1500)
-  await p.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' })); await p.waitForTimeout(500)
+const marcas = []
+let t0 = 0
+// Subtítulos por tramos (proporcionales al largo del texto) mientras la página se desplaza.
+async function leer(p, tramos, seg, scroll) {
+  marcas.push((Date.now() - t0) / 1000)
+  const total = tramos.join('').length
+  for (const t of tramos) {
+    await pie(p, t)
+    if (scroll) await p.mouse.wheel(0, 200)
+    await p.waitForTimeout((seg * 1000 * t.length) / total)
+  }
+  await p.evaluate(() => scrollTo({ top: 0, behavior: 'smooth' })); await p.waitForTimeout(400)
 }
 
 async function principal() {
@@ -167,6 +175,7 @@ async function principal() {
     navegador = await chromium.launch()
     const contexto = await navegador.newContext({ viewport: { width: 1366, height: 768 }, recordVideo: { dir: destino, size: { width: 1366, height: 768 } } })
     const p = await contexto.newPage()
+    t0 = Date.now()
     await p.goto(`${URL_APP}/login`)
     await p.fill('input[type=email]', 'admin@demo.cl')
     await p.fill('input[type=password]', 'demo1234')
@@ -174,15 +183,17 @@ async function principal() {
     await p.waitForURL('**/panel/**', { timeout: 15000 })
     await p.waitForTimeout(1200)
     await p.waitForTimeout(1500)
-    await leer(p, 'Edificia: tu edificio al día, sin planillas ni cadenas de WhatsApp', 4)
+    await leer(p, ['Administrar un edificio no debería ser un caos de planillas y grupos de WhatsApp.', 'Esto es Edificia.'], 8)
     await ir(p, 'Ley 21.442', '/panel/cumplimiento')
-    await leer(p, 'Ley 21.442: qué mantenciones obligatorias están al día, por vencer o vencidas', 7, true)
+    await leer(p, ['La Ley 21.442 exige mantener al día las mantenciones obligatorias.', 'Aquí ves cuáles están vigentes, por vencer o vencidas,', 'cada una con su respaldo, listas para una fiscalización.'], 14.6, true)
     await ir(p, 'Gastos comunes', '/panel/gastos-comunes')
-    await leer(p, 'Gastos comunes: los cobros del mes de cada unidad, con su estado', 6, true)
+    await leer(p, ['Emite los gastos comunes del mes para cada unidad,', 'y mira de un vistazo quién pagó y quién no.'], 6.8, true)
     await ir(p, 'Cobranza', '/panel/cobranza')
-    await leer(p, 'Cobranza: morosos, interés por atraso y aviso a cada residente', 7, true)
-    await pie(p, 'Edificia · edificia.web.app'); await p.waitForTimeout(2500)
+    await leer(p, ['Y la cobranza se ordena: morosos, días de atraso', 'y seguimiento de cada residente,', 'con el recordatorio listo para copiar y enviar.'], 9.6, true)
+    await leer(p, ['Edificia. Tu edificio al día.', 'Pruébalo en edificia.web.app'], 7.2)
+    marcas.push((Date.now() - t0) / 1000)
     await contexto.close()
+    writeFileSync(path.join(destino, 'marcas.json'), JSON.stringify(marcas))
   } finally {
     if (navegador) await navegador.close()
     if (preview) preview.kill()
