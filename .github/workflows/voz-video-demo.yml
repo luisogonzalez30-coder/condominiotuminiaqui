@@ -1,0 +1,39 @@
+# Temporal: genera la voz en off del video demo de Edificia (voces neuronales de Microsoft, gratis).
+# Se borra junto con la rama claude/voz-video-demo al terminar.
+name: Voz video demo
+on:
+  push:
+    branches: [claude/voz-video-demo]
+    paths:
+      - 'video-demo/guion.txt'
+      - '.github/workflows/voz-video-demo.yml'
+permissions:
+  contents: write
+jobs:
+  voz:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install "edge-tts>=7"
+      - name: Generar audio por bloque
+        run: |
+          mkdir -p video-demo/salida
+          voz=es-CL-LorenzoNeural
+          i=0
+          while IFS= read -r linea; do
+            [ -z "$linea" ] && continue
+            i=$((i+1))
+            edge-tts --voice "$voz" --rate=+4% --text "$linea" \
+              --write-media "video-demo/salida/bloque_$(printf %02d $i).mp3"
+          done < video-demo/guion.txt
+          ls -la video-demo/salida
+      - name: Guardar en la rama
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add video-demo/salida
+          git commit -m "Voz del video demo"
+          git push
