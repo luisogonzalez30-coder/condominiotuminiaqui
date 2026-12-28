@@ -35,6 +35,13 @@ export default {
           suave: 'rgb(var(--tinta-suave-rgb) / <alpha-value>)',
           tenue: 'rgb(var(--tinta-tenue-rgb) / <alpha-value>)',
         },
+        // Paleta de la portada (ver index.css, sección "Portada"). No se usa en el panel.
+        papel: 'rgb(var(--papel-rgb) / <alpha-value>)',
+        noche: 'rgb(var(--noche-rgb) / <alpha-value>)',
+        bronce: {
+          DEFAULT: 'rgb(var(--bronce-rgb) / <alpha-value>)',
+          claro: 'rgb(var(--bronce-claro-rgb) / <alpha-value>)',
+        },
         // Paleta de estado fija de la skill dataviz. Nunca se usa para
         // identidad (una serie, un area) — solo para bueno/malo.
         estado: {

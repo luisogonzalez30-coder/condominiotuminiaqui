@@ -57,6 +57,11 @@ function construir(env = process.env) {
   const leer = {
     condominio: async (id) => (id ? (await db.collection('condominios').doc(id).get()).data() : undefined),
     unidad: async (codigo) => (codigo ? (await db.collection('cuentas_unidad').doc(codigo).get()).data() : undefined),
+    unidadesPorEtiqueta: async (condominioId, etiqueta) => {
+      if (!condominioId || !etiqueta) return []
+      const snap = await db.collection('cuentas_unidad').where('condominio_id', '==', condominioId).where('etiqueta', '==', etiqueta).limit(2).get()
+      return snap.docs.map((d) => d.data())
+    },
   }
   const avisos = crearManejadores({ db, wa, config, leer })
   // Cada edificio cobra en SU cuenta de Mercado Pago: sus tokens (cifrados) los guarda este módulo.

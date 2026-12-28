@@ -36,6 +36,7 @@ async function enviar(tipo, datos) {
 export const notificarReporteCreado = (id) => void enviar(TIPOS_AVISO.REPORTE_CREADO, { id })
 export const notificarReporteResuelto = (id) => void enviar(TIPOS_AVISO.REPORTE_RESUELTO, { id })
 export const notificarComprobanteRevisado = (id) => void enviar(TIPOS_AVISO.COMPROBANTE_REVISADO, { id })
+export const notificarEncomiendaRecibida = (id) => void enviar(TIPOS_AVISO.ENCOMIENDA_RECIBIDA, { id })
 export function notificarCobrosEmitidos(ids) {
   for (const grupo of partirCobros(ids)) void enviar(TIPOS_AVISO.COBROS_EMITIDOS, { ids: grupo })
 }

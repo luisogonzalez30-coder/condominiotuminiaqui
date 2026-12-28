@@ -44,6 +44,17 @@ function leerConfig(env = process.env) {
     // Recordatorios de vencimiento: APAGADOS hasta que Meta apruebe ca_cobro_por_vencer y
     // ca_cobro_vencido. Se encienden con AVISOS_RECORDATORIOS=on en Vercel.
     recordatoriosCobro: String(env.AVISOS_RECORDATORIOS || '').trim().toLowerCase() === 'on',
+    // Aviso de encomienda recibida: APAGADO hasta que Meta apruebe ca_encomienda_recibida. Se
+    // enciende con AVISOS_ENCOMIENDAS=on en Vercel.
+    avisosEncomiendas: String(env.AVISOS_ENCOMIENDAS || '').trim().toLowerCase() === 'on',
+    // Notas de voz a texto: APAGADAS hasta que haya cuenta del proveedor de transcripción. Se
+    // encienden con NOTAS_DE_VOZ=on y TRANSCRIPCION_API_KEY en Vercel (ver src/voz.js).
+    notasDeVoz: String(env.NOTAS_DE_VOZ || '').trim().toLowerCase() === 'on',
+    transcripcionApiKey: env.TRANSCRIPCION_API_KEY,
+    transcripcionUrl: env.TRANSCRIPCION_URL || 'https://api.groq.com/openai/v1/audio/transcriptions',
+    transcripcionModelo: env.TRANSCRIPCION_MODELO || 'whisper-large-v3-turbo',
+    vozMaxBytes: numero(env.VOZ_MAX_MB, 5) * 1024 * 1024,
+    vozMaxPorDia: numero(env.VOZ_MAX_POR_DIA, 20),
     recordatorioDiasAntes: numero(env.RECORDATORIO_DIAS_ANTES, 3),
     recordatorioDiasDespues: numero(env.RECORDATORIO_DIAS_DESPUES, 3),
     iaModelo: env.IA_MODELO || 'claude-haiku-5-5',

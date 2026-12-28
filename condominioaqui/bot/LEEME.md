@@ -16,7 +16,7 @@ llamada haya perdido.
 | `/api/barrido` | `api/barrido.js` | Red de seguridad: recorre lo reciente y manda lo que faltó. Requiere `CRON_SECRET` |
 | `/api/condominios` | `api/condominios.js` | Un administrador da de alta un edificio y se lo agrega a su lista (`condominios_ids`). Requiere ID token y rol ADMINISTRADOR. No usa WhatsApp |
 | `/api/ia` (`/ia/estado`, `/ia/clasificar`, `/ia/duplicado`, `/ia/resumen`) | `api/ia.js` | IA para el formulario de la app |
-| `/api/comunidad` | `api/comunidad.js` | El residente, con el código de su unidad: autorizar, listar y anular visitas para conserjería. La visita guarda la huella del código, nunca el código |
+| `/api/comunidad` | `api/comunidad.js` | El residente, con el código de su unidad: autorizar, listar y anular visitas para conserjería, ver sus encomiendas, ver las asambleas y votar. La visita guarda la huella del código, nunca el código; el voto queda a nombre de la unidad (etiqueta), como en la sala |
 | `/api/salud` (también `/salud`) | `api/salud.js` | Estado de los envíos, calculado desde el libro. 503 si algo anda mal |
 
 ## Cómo está armado
@@ -136,12 +136,33 @@ barrido puede reenviar una vez el aviso de rechazo.
 | `AVISOS_MAX_POR_NUMERO_DIA` | No | 3. Tope de avisos "recibimos tu reporte" por teléfono cada 24 h (0 = sin tope) |
 | `AVISOS_MAX_POR_CONDOMINIO_DIA` | No | 150. Mismo aviso, por condominio cada 24 h (0 = sin tope) |
 | `AVISOS_RECORDATORIOS` | No | `on` enciende los recordatorios de vencimiento. **Solo después** de que Meta apruebe `ca_cobro_por_vencer` y `ca_cobro_vencido` |
+| `AVISOS_ENCOMIENDAS` | No | `on` enciende el aviso de encomienda recibida. **Solo después** de que Meta apruebe `ca_encomienda_recibida` |
 | `RECORDATORIO_DIAS_ANTES` | No | 3. "Por vencer" sale cuando faltan entre 0 y estos días |
 | `RECORDATORIO_DIAS_DESPUES` | No | 3. "Vencido" sale una vez si venció hace entre 1 y estos días |
+| `NOTAS_DE_VOZ` | No | `on` enciende las notas de voz a texto. Necesita `TRANSCRIPCION_API_KEY` |
+| `TRANSCRIPCION_API_KEY` | No | Clave del proveedor de transcripción (por defecto Groq) |
+| `TRANSCRIPCION_URL`, `TRANSCRIPCION_MODELO` | No | `https://api.groq.com/openai/v1/audio/transcriptions`, `whisper-large-v3-turbo`. Cualquier API compatible con `/v1/audio/transcriptions` de OpenAI sirve |
+| `VOZ_MAX_MB`, `VOZ_MAX_POR_DIA` | No | 5 MB por audio y 20 audios por número cada 24 h |
 
 En Vercel: **Root Directory = `condominioaqui/bot`**, Framework = Other. En GitHub (variable, no
 secreto): `VITE_URL_BOT` = URL base del proyecto en Vercel, **sin barra final y sin `/api`**, y
 republicar el sitio.
+
+## Notas de voz (apagadas hasta que esté la clave)
+
+El vecino manda un audio y el bot lo baja de Meta, lo pasa a texto (`src/voz.js`), le contesta
+«🎤 Entendí: …» para que vea si se entendió bien, y sigue igual que con un mensaje escrito: número de
+ticket, "mis reportes" o el conserje IA. El audio no se guarda y el texto no va al registro.
+
+Apagadas, el bot contesta que todavía no escucha audios y muestra el menú. Para encenderlas:
+
+1. Crear una cuenta en el proveedor (por defecto Groq, `console.groq.com`) y una clave de API.
+2. En Vercel: `TRANSCRIPCION_API_KEY` con esa clave y `NOTAS_DE_VOZ=on`. Volver a desplegar.
+3. Mandar un audio corto al número para probar.
+
+Costo de referencia (página de Groq, 27-dic-2026): US$0,04 por hora de audio con
+`whisper-large-v3-turbo`, con un mínimo de 10 segundos por audio. La respuesta del conserje IA se
+cobra aparte, igual que un mensaje escrito, dentro del mismo `IA_TOPE_USD_MES`.
 
 ## Pago en línea: Mercado Pago y Khipu (apagados hasta que estén las claves)
 
@@ -213,13 +234,14 @@ npm run probar:bot        # 140+ pruebas contra el emulador de Firestore
 npm run probar:bot:e2e    # los api/*.js reales por HTTP, emuladores de Firestore y Auth, Meta falso
 ```
 
-## Las 7 plantillas (se crean y aprueban en Meta; no se editan después)
+## Las 8 plantillas (se crean y aprueban en Meta; no se editan después)
 
 Categoría **Utilidad**, idioma **Spanish (CHL)** (`es_CL`). Textos exactos en `src/plantillas.js`
 (`textoEnMeta`), con una prueba que valida las reglas de Meta. Nombres: `ca_reporte_recibido`,
 `ca_reporte_resuelto`, `ca_cobro_emitido`, `ca_comprobante_aprobado`, `ca_comprobante_rechazado`,
 y las dos de recordatorio, `ca_cobro_por_vencer` y `ca_cobro_vencido` (se usan solo con
-`AVISOS_RECORDATORIOS=on`; el barrido diario las manda una vez por cobro).
+`AVISOS_RECORDATORIOS=on`; el barrido diario las manda una vez por cobro), y `ca_encomienda_recibida`
+(solo con `AVISOS_ENCOMIENDAS=on`; sale cuando conserjería registra el paquete).
 Editar una plantilla aprobada reinicia su revisión y los envíos fallan (error 132005) mientras tanto.
 
 ## Avisos de cobranza

@@ -8,12 +8,14 @@ import {
   DoorOpen,
   ExternalLink,
   HandCoins,
+  Landmark,
   Home,
   LogOut,
   Megaphone,
   MoreHorizontal,
   ShieldCheck,
   Users,
+  Vote,
   Wallet,
   X,
 } from 'lucide-react'
@@ -45,10 +47,12 @@ function seccionesPara(rol) {
       { to: '/panel/area', texto: 'Reportes', icono: ClipboardList },
       { to: '/panel/gastos-comunes', texto: 'Gastos comunes', icono: Wallet },
       { to: '/panel/cobranza', texto: 'Cobranza', icono: HandCoins },
+      { to: '/panel/finanzas', texto: 'Finanzas', icono: Landmark },
       { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
       { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
       { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
       { to: '/panel/porteria', texto: 'Portería', icono: DoorOpen },
+      { to: '/panel/asambleas', texto: 'Asambleas', icono: Vote },
     ]
   }
   if (rol === 'CONSERJERIA') {
@@ -64,10 +68,12 @@ function seccionesPara(rol) {
     { to: '/panel/administracion', texto: 'Reportes', icono: ClipboardList, alerta: 'reportes' },
     { to: '/panel/gastos-comunes', texto: 'Gastos comunes', icono: Wallet, alerta: 'gastos' },
     { to: '/panel/cobranza', texto: 'Cobranza', icono: HandCoins },
+    { to: '/panel/finanzas', texto: 'Finanzas', icono: Landmark },
     { to: '/panel/cumplimiento', texto: 'Ley 21.442', icono: ShieldCheck, alerta: 'cumplimiento' },
     { to: '/panel/reservas', texto: 'Reservas', icono: CalendarDays },
     { to: '/panel/porteria', texto: 'Portería', icono: DoorOpen },
     { to: '/panel/comunicados', texto: 'Comunicados', icono: Megaphone },
+    { to: '/panel/asambleas', texto: 'Asambleas', icono: Vote },
     { to: '/panel/reglamento', texto: 'Reglamento', icono: BookOpen },
     { to: '/panel/usuarios', texto: 'Usuarios', icono: Users },
   ]

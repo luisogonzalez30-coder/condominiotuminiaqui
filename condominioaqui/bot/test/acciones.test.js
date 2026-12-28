@@ -110,7 +110,9 @@ describe('reporte por WhatsApp', () => {
     assert.deepEqual(s.ubicacion, { tipo: 'unidad', torre: 'Torre A', unidad: '402', etiqueta: 'Torre A · 402' })
     const t = (await db.collection('tickets_condominio').doc(s.numero_ticket).get()).data()
     assert.equal(t.ubicacion_publica, undefined)
-    assert.doesNotMatch(JSON.stringify(t), /402/)
+    // \b: el número de la unidad suelto, no los dígitos de una fecha o un id al azar
+    // (fecha_creacion._seconds = 1798402081 hacía fallar esta prueba según la hora).
+    assert.doesNotMatch(JSON.stringify(t), /Torre A|\b402\b/)
   })
 
   it('tocar Confirmar dos veces crea un solo reporte', async () => {

@@ -26,6 +26,7 @@ const { crearComunidad } = require('./comunidad')
 const { CATEGORIAS } = require('./catalogo')
 const { formatearFechaISO } = require('./textos')
 const C = require('./citas')
+const { crearTranscriptor, ErrorVoz } = require('./voz')
 
 const MAX_MENSAJES_POR_MINUTO = 6
 const VIDA_CONVERSACION_MS = 2 * 3_600_000
@@ -72,7 +73,8 @@ function firmaValida(cuerpoCrudo, cabecera, appSecret) {
 
 // ───────────────────────── Servicio ─────────────────────────
 
-function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvReservas, comunidad: srvComunidad = null, pagos = null, registro = console, ahora = () => Date.now() }) {
+function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvReservas, comunidad: srvComunidad = null, pagos = null, voz = null, registro = console, ahora = () => Date.now() }) {
+  const transcriptor = voz || crearTranscriptor({ config })
   const cs = conserje || crearConserje({ db, config, registro, ahora })
   const rs = srvReservas || crearReservas({ db, permitidos: [], registro, ahora })
   const reservas = () => rs
@@ -362,6 +364,26 @@ function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvRes
         if (r.visitas.length === 0) return 'La unidad no tiene visitas autorizadas.'
         return r.visitas.map((x) => `• ${x.nombre} ${formatearFechaISO(x.fecha)}${x.patente ? ` (${x.patente})` : ''}: ${x.estado}`).join('\n')
       }),
+      herramienta('mis_encomiendas', 'Dice si la unidad del vecino tiene encomiendas esperando en conserjería.', {}, async (u) => {
+        const [codigo, r] = await comunidad.acciones.mis_encomiendas({ condominio: u.condominio_id, codigo: u.codigo })
+        if (codigo !== 200) return r.error
+        if (r.encomiendas.length === 0) return 'No hay encomiendas esperando en conserjería para esta unidad.'
+        return `Hay ${r.encomiendas.length} en conserjería:\n${r.encomiendas.map((x) => `• ${x.descripcion || 'Paquete'}${x.destinatario ? ` (para ${x.destinatario})` : ''}`).join('\n')}`
+      }),
+      herramienta('mis_asambleas', 'Lista las asambleas del edificio citadas, en curso o cerradas hace poco, con la tabla, el voto de la unidad y el resultado. Por aquí no se vota: se vota en la página del edificio (Asambleas) con el código de la unidad.', {}, async (u) => {
+        const [codigo, r] = await comunidad.acciones.mis_asambleas({ condominio: u.condominio_id, codigo: u.codigo })
+        if (codigo !== 200) return r.error
+        if (r.asambleas.length === 0) return 'No hay asambleas citadas ni recientes en el edificio.'
+        const voto = { si: 'a favor', no: 'en contra', abstencion: 'abstención' }
+        return r.asambleas.map((a) => {
+          const cabeza = `• ${a.titulo} (${a.tipo}), ${formatearFechaISO(a.fecha)} a las ${a.hora_primera}: ${a.estado}`
+          const materias = a.materias.map((m, i) => {
+            const extra = m.resultado ? (m.resultado.aprobada ? ' — aprobada' : ' — no aprobada') : m.mi_voto ? ` — tu unidad votó ${voto[m.mi_voto]}` : m.abierta ? ' — votación abierta en la web' : ''
+            return `  ${i + 1}. ${m.texto}${extra}`
+          })
+          return [cabeza, ...materias].join('\n')
+        }).join('\n')
+      }),
       herramienta('preparar_cancelacion_reserva', 'Prepara la cancelación de una reserva de la unidad. No cancela hasta que el vecino confirma.', {
         reserva: { type: 'string', description: 'id de la reserva (de mis_reservas)' },
       }, async (u, e) => propuesta(await ac.proponerCancelacion(numero, u, e))),
@@ -444,6 +466,30 @@ function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvRes
     return mostrarMenu(numero)
   }
 
+  // ── Notas de voz: se pasan a texto y siguen el mismo camino que un mensaje escrito ──
+
+  async function responderAudio(para, audio) {
+    if (!transcriptor.activa) {
+      await responderTexto(para, R.TEXTO_AUDIO_APAGADO)
+      return mostrarMenu(para)
+    }
+    const cupo = await consumirCupo(db, `voz_${para}`, config.vozMaxPorDia ?? 20, 86_400, ahora())
+    if (!cupo.permitido) return responderTexto(para, R.TEXTO_AUDIO_TOPE)
+
+    let texto
+    try {
+      texto = await transcriptor.transcribir(audio?.id)
+    } catch (error) {
+      registro.warn(`[webhook] no se pudo transcribir un audio de ***${String(para).slice(-4)}: ${error.message}`)
+      return responderTexto(para, error instanceof ErrorVoz && error.motivo === 'muy_grande' ? R.TEXTO_AUDIO_LARGO : R.TEXTO_AUDIO_FALLO)
+    }
+    if (!texto) return responderTexto(para, R.TEXTO_AUDIO_VACIO)
+    registro.log(`[webhook] audio transcrito (${texto.length} caracteres).`)
+    // Se le muestra lo que se entendió: si la transcripción se equivocó, lo ve antes de la respuesta.
+    await responderTexto(para, R.textoAudioEntendido(texto))
+    return responderConsulta(para, texto)
+  }
+
   // ── Estados de entrega: lo único que avisa que un mensaje NO llegó ──
 
   async function registrarEstados(estados) {
@@ -474,8 +520,8 @@ function crearWebhook({ db, wa, ia, config, conserje, acciones, reservas: srvRes
       const opcion = mensaje.interactive?.button_reply?.id || mensaje.interactive?.list_reply?.id || ''
       return responderOpcion(para, opcion)
     }
-    // Fotos, audios, stickers: no hay nada que leer (la transcripción de audios no está
-    // portada), pero tampoco se deja sin respuesta.
+    if (mensaje.type === 'audio') return responderAudio(para, mensaje.audio)
+    // Fotos, stickers, ubicaciones: no hay nada que leer, pero tampoco se deja sin respuesta.
     if (mensaje.type !== 'text') return mostrarMenu(para)
     return responderConsulta(para, mensaje.text?.body || '')
   }

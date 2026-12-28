@@ -1,5 +1,5 @@
 import { useParams, Link } from 'react-router-dom'
-import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff, Wallet, BookOpen, CalendarDays, DoorOpen } from 'lucide-react'
+import { MapPin, Search, LogIn, ArrowRight, AlertTriangle, MapPinOff, Wallet, BookOpen, CalendarDays, DoorOpen, Vote } from 'lucide-react'
 import { useCondominio } from '../hooks/useCondominio'
 import Spinner from '../components/common/Spinner'
 import AvisosDestacados from '../components/residente/AvisosDestacados'
@@ -72,8 +72,14 @@ export default function PortadaCondominioPage() {
     {
       to: `/${condominioSlug}/visitas`,
       icono: DoorOpen,
-      titulo: 'Autorizar una visita',
-      descripcion: 'Avisa a conserjería quién viene, qué día y en qué auto. También por WhatsApp.',
+      titulo: 'Visitas y encomiendas',
+      descripcion: 'Avisa a conserjería quién viene y revisa si te llegó un paquete. También por WhatsApp.',
+    },
+    {
+      to: `/${condominioSlug}/asambleas`,
+      icono: Vote,
+      titulo: 'Asambleas',
+      descripcion: 'Revisa las citaciones y la tabla, vota desde tu celular cuando la asamblea lo permita y mira los acuerdos.',
     },
     {
       to: `/${condominioSlug}/reglamento`,

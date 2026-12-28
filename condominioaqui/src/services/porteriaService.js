@@ -2,6 +2,7 @@ import { collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc,
 import { auth, db } from '../firebase/firebase'
 import { normalizarUrlBase } from '../utils/notificar'
 import { normalizarPatente } from '../utils/patentes'
+import { notificarEncomiendaRecibida } from './notificarService'
 
 // Portería: visitas y patentes.
 //
@@ -56,6 +57,46 @@ export function anotarVisitaSinAviso(condominioId, { fecha, nombre, patente, not
   })
 }
 
+// ── Encomiendas ──────────────────────────────────────────────────────────
+
+// Solo las que esperan retiro: la lista de la portería es lo que hay en el mesón. Igualdad + igualdad: sin índice compuesto.
+export function suscribirEncomiendasPendientes(condominioId, callback, alFallar) {
+  if (!condominioId) return () => {}
+  return onSnapshot(
+    query(collection(db, 'encomiendas'), where('condominio_id', '==', condominioId), where('estado', '==', 'En conserjería')),
+    (snap) => callback(snap.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (b.recibida_en?.toMillis?.() ?? Infinity) - (a.recibida_en?.toMillis?.() ?? Infinity))),
+    (error) => alFallar?.(error),
+  )
+}
+
+// Recibe una encomienda y le avisa a la unidad por WhatsApp (si el aviso está encendido en el
+// servidor y la unidad tiene teléfono). El aviso nunca rompe el registro.
+export async function recibirEncomienda(condominioId, { unidadEtiqueta, descripcion, destinatario }) {
+  const uid = uidActual()
+  const ref = doc(collection(db, 'encomiendas'))
+  await setDoc(ref, {
+    condominio_id: condominioId,
+    unidad_etiqueta: unidadEtiqueta.trim().slice(0, 80),
+    descripcion: descripcion.trim().slice(0, 80),
+    destinatario: String(destinatario || '').trim().slice(0, 60),
+    estado: 'En conserjería',
+    recibida_en: serverTimestamp(),
+    recibida_por: uid,
+  })
+  notificarEncomiendaRecibida(ref.id)
+  return ref.id
+}
+
+export function entregarEncomienda(encomiendaId, quienRetira) {
+  const uid = uidActual()
+  return updateDoc(doc(db, 'encomiendas', encomiendaId), {
+    estado: 'Retirada',
+    retirada_en: serverTimestamp(),
+    retirada_por: uid,
+    retirada_por_nombre: quienRetira.trim().slice(0, 60),
+  })
+}
+
 // ── Patentes ─────────────────────────────────────────────────────────────
 
 export function suscribirPatentes(condominioId, callback, alFallar) {
@@ -86,7 +127,7 @@ export function eliminarPatente(id) {
 
 // ── Visitas (residente, vía servidor) ────────────────────────────────────
 
-async function llamar(cuerpo) {
+export async function llamarComunidad(cuerpo) {
   if (!URL_BOT) throw new Error('Las visitas en línea no están disponibles en este momento.')
   const abortador = new AbortController()
   const reloj = setTimeout(() => abortador.abort(), TIMEOUT_MS)
@@ -113,8 +154,10 @@ async function llamar(cuerpo) {
 }
 
 export const autorizarVisita = (condominio, codigo, { nombre, fecha, patente, nota }) =>
-  llamar({ accion: 'autorizar_visita', condominio, codigo, nombre, fecha, patente, nota })
+  llamarComunidad({ accion: 'autorizar_visita', condominio, codigo, nombre, fecha, patente, nota })
 
-export const misVisitas = (condominio, codigo) => llamar({ accion: 'mis_visitas', condominio, codigo })
+export const misVisitas = (condominio, codigo) => llamarComunidad({ accion: 'mis_visitas', condominio, codigo })
 
-export const cancelarVisita = (condominio, codigo, visita) => llamar({ accion: 'cancelar_visita', condominio, codigo, visita })
+export const cancelarVisita = (condominio, codigo, visita) => llamarComunidad({ accion: 'cancelar_visita', condominio, codigo, visita })
+
+export const misEncomiendas = (condominio, codigo) => llamarComunidad({ accion: 'mis_encomiendas', condominio, codigo })
