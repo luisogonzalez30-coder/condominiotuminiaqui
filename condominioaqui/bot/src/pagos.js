@@ -27,6 +27,11 @@
 // huella aleatoria guardada en pagos_mp/{referencia} (la colección conserva el nombre que tenía
 // cuando solo existía Mercado Pago; cada registro dice su `proveedor`).
 //
+// Mercado Pago cobra en la cuenta de CADA edificio: la administración la conecta por OAuth
+// (mp-oauth.js) y sus tokens, cifrados, los guarda mp-conexiones.js. Edificia no recauda ese
+// dinero. El aviso de Mercado Pago llega con ?cid=<edificio> para saber con qué token consultar
+// el pago. Khipu, en cambio, sigue siendo UNA cuenta (la del cobrador de Edificia).
+//
 // Cada proveedor está apagado mientras falten sus claves (ver config.js): ese proveedor responde
 // 503 y la app no muestra su botón (VITE_PAGOS_EN_LINEA). Y aun encendido, solo cobra en los
 // edificios con condominios/{id}.pagos_en_linea == true: hay UNA cuenta por proveedor, y el
@@ -42,6 +47,7 @@ const { hoyEnChile } = require('./textos')
 const RE_CODIGO = /^[2-9A-HJKMNP-Z]{12}$/
 const RE_PERIODO = /^\d{4}-(0[1-9]|1[0-2])$/
 const RE_PAGO_ID = /^[0-9]{1,20}$/
+const RE_CONDOMINIO = /^[a-z0-9][a-z0-9-]{1,63}$/
 const RE_PAGO_KHIPU = /^[a-z0-9]{6,40}$/i
 const LLAMADAS_POR_HORA_POR_IP = 60
 const TIMEOUT_MS = 10_000
@@ -64,7 +70,7 @@ function etiquetaPeriodo(periodo) {
 // conserje de WhatsApp): Mercado Pago primero, porque es el que ya estaba.
 function proveedoresConfigurados(config) {
   const listos = []
-  if (config.urlBot && config.mpAccessToken && config.mpWebhookSecret) listos.push('mercadopago')
+  if (config.urlBot && config.mpClientId && config.mpClientSecret && config.mpTokenKey && config.mpWebhookSecret) listos.push('mercadopago')
   if (config.urlBot && config.khipuApiKey && config.khipuSecret) listos.push('khipu')
   return listos
 }
@@ -137,13 +143,26 @@ function pagoKhipuSaldaCobro(pago, registro) {
 //   pendiente  el pago existe pero todavía no se acredita
 //   aprobado   acreditado
 //   rechazado  rechazado o cancelado
-// Una devolución o un contracargo NO se refleja solo: un cobro Pagado no se reabre sin que una
-// persona lo decida. Queda anotado en pagos_mp para revisarlo.
+//   devuelto    Mercado Pago: refunded (reembolso total)
+//   contracargo Mercado Pago: charged_back (el titular desconoció el cargo)
+// Un reembolso o contracargo de Mercado Pago reabre el cobro que ese pago había saldado (ver
+// aplicar). Un reembolso PARCIAL deja el pago en approved: no reabre, queda anotado en pagos_mp.
 function estadoPagoEnLinea(statusMp) {
   if (statusMp === 'approved') return 'aprobado'
+  if (statusMp === 'refunded') return 'devuelto'
+  if (statusMp === 'charged_back') return 'contracargo'
   if (statusMp === 'rejected' || statusMp === 'cancelled') return 'rechazado'
   if (['pending', 'in_process', 'in_mediation', 'authorized'].includes(statusMp)) return 'pendiente'
   return null
+}
+
+// ¿Este pago de Mercado Pago es la devolución (total) o el contracargo de lo que se cobró?
+function pagoDevuelto(pago, registro) {
+  if (!pago || !registro) return { ok: false, motivo: 'sin datos' }
+  if (pago.status !== 'refunded' && pago.status !== 'charged_back') return { ok: false, motivo: `estado ${pago.status}` }
+  if (pago.external_reference !== registro.referencia) return { ok: false, motivo: 'otra referencia' }
+  if (pago.currency_id !== 'CLP') return { ok: false, motivo: `moneda ${pago.currency_id}` }
+  return { ok: true }
 }
 
 function estadoPagoKhipu(pago) {
@@ -154,12 +173,13 @@ function estadoPagoKhipu(pago) {
   return null
 }
 
-function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.now(), registro = console }) {
+function crearPagos({ db, config, permitidos, conexiones, http = fetch, ahora = () => Date.now(), registro = console }) {
   const baseMp = String(config.mpApiBase || 'https://api.mercadopago.com').replace(/\/+$/, '')
   const baseKhipu = String(config.khipuApiBase || 'https://payment-api.khipu.com').replace(/\/+$/, '')
   const urlBot = String(config.urlBot || '').replace(/\/+$/, '')
   const urlApp = String(config.urlBase || '').replace(/\/+$/, '')
-  const listos = proveedoresConfigurados(config)
+  // Sin el módulo de conexiones no hay con qué cobrar en Mercado Pago, aunque estén las variables.
+  const listos = proveedoresConfigurados(config).filter((p) => p !== 'mercadopago' || Boolean(conexiones))
 
   async function llamar(url, { method = 'GET', cuerpo, cabeceras = {}, nombre }) {
     const abortador = new AbortController()
@@ -179,12 +199,13 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
     }
   }
 
-  const mp = (ruta, { method, cuerpo, idempotencia } = {}) => llamar(`${baseMp}${ruta}`, {
+  // `token` es el access_token del EDIFICIO (su propia cuenta), nunca uno de Edificia.
+  const mp = (ruta, { token, method, cuerpo, idempotencia } = {}) => llamar(`${baseMp}${ruta}`, {
     method,
     cuerpo,
     nombre: 'Mercado Pago',
     cabeceras: {
-      Authorization: `Bearer ${config.mpAccessToken}`,
+      Authorization: `Bearer ${token}`,
       ...(idempotencia ? { 'X-Idempotency-Key': idempotencia } : {}),
     },
   })
@@ -228,6 +249,13 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
     // edificios que lo acordaron (condominios/{id}.pagos_en_linea == true).
     if (condominio.pagos_en_linea !== true) return json(403, { error: 'Este edificio todavía no recibe pagos en línea' }, cabeceras)
 
+    // Mercado Pago cobra en la cuenta del edificio: sin cuenta conectada (o revocada) no hay cobro.
+    let cuentaMp = null
+    if (proveedor === 'mercadopago') {
+      cuentaMp = await conexiones.tokenDe(cobro.condominio_id)
+      if (!cuentaMp) return json(403, { error: 'Este edificio todavía no recibe pagos en línea' }, cabeceras)
+    }
+
     // Una referencia nueva por intento: si el residente cierra la pestaña y vuelve, no se
     // reutiliza un pago de otro monto (por ejemplo, si la administración lo corrigió).
     const referencia = `${cobro.condominio_id}-${crypto.randomBytes(12).toString('hex')}`
@@ -263,12 +291,13 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
       await db.collection('pagos_mp').doc(referencia).update({ pago_id: String(pago.payment_id || '') })
     } else {
       const preferencia = await mp('/checkout/preferences', {
+        token: cuentaMp.accessToken,
         method: 'POST',
         idempotencia: referencia,
         cuerpo: {
           items: [{ id: periodo, title: titulo, quantity: 1, currency_id: 'CLP', unit_price: cobro.monto }],
           external_reference: referencia,
-          notification_url: `${urlBot}/api/pagos?evento=mp`,
+          notification_url: `${urlBot}/api/pagos?evento=mp&cid=${encodeURIComponent(cobro.condominio_id)}`,
           back_urls: { success: volver('ok'), pending: volver('pendiente'), failure: volver('error') },
           auto_return: 'approved',
           statement_descriptor: 'EDIFICIA',
@@ -283,7 +312,7 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
 
   // Aplica al cobro lo que dijo el proveedor. Una transacción: el registro del pago y el cobro
   // cambian juntos o no cambia nada.
-  async function aplicar({ proveedor, pagoId, referencia, veredicto, estadoPago, extra = {} }) {
+  async function aplicar({ proveedor, pagoId, referencia, veredicto, estadoPago, extra = {}, cid, devolucion, reembolsoParcial = false }) {
     const refPago = db.collection('pagos_mp').doc(referencia)
     return db.runTransaction(async (tx) => {
       const reg = (await tx.get(refPago)).data()
@@ -291,8 +320,36 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
       // Un aviso de Khipu no puede saldar un pago creado con Mercado Pago, ni al revés. Los
       // registros anteriores a Khipu no tienen proveedor: eran todos de Mercado Pago.
       if ((reg.proveedor || 'mercadopago') !== proveedor) return 'otro_proveedor'
+      // El aviso llegó por la cuenta de un edificio: el pago tiene que ser de ESE edificio.
+      if (cid !== undefined && reg.condominio_id !== cid) return 'sin_registro'
       const refCobro = db.collection('gastos_comunes').doc(reg.cobro_id)
       const cobro = (await tx.get(refCobro)).data()
+      if (reg.estado === 'devuelto') return 'ya_devuelto' // un aviso viejo no revive un pago devuelto
+
+      const dev = devolucion ? devolucion(reg) : { ok: false }
+      if (dev.ok) {
+        tx.update(refPago, { ultimo_estado: String(estadoPago.crudo || ''), ultimo_pago_id: pagoId, ...extra })
+        // Solo cuenta lo que ESTE pago había saldado: si la administración ya había registrado
+        // otra forma de pago, o el cobro nunca se aplicó, no se toca nada.
+        if (reg.estado !== 'aprobado' || reg.pago_id !== pagoId) return 'devolucion_sin_efecto'
+        tx.update(refPago, { estado: 'devuelto', devuelto_en: FieldValue.serverTimestamp(), motivo_devolucion: String(estadoPago.crudo || '') })
+        const salda = cobro && cobro.condominio_id === reg.condominio_id && cobro.estado === 'Pagado' &&
+          cobro.pago_en_linea?.pago_id === pagoId && cobro.pago_en_linea?.estado === 'aprobado'
+        if (!salda) return 'devuelto_cobro_ajeno'
+        tx.update(refCobro, {
+          estado: 'Pendiente',
+          pagado_el: FieldValue.delete(),
+          pago_en_linea: { proveedor, pago_id: pagoId, estado: estadoPago.reducido }, // devuelto | contracargo
+          actualizado_en: FieldValue.serverTimestamp(),
+          actualizado_por: proveedor,
+        })
+        return 'reabierto'
+      }
+
+      // Un reembolso parcial deja el pago en approved con transaction_amount_refunded > 0: no
+      // reabre el cobro (sigue pagado por la mayor parte), pero alguien debe saberlo.
+      if (reembolsoParcial) tx.update(refPago, { revisar: 'reembolso parcial: revisar si el cobro sigue saldado' })
+
       const v = veredicto(reg)
       if (!v.ok) {
         tx.update(refPago, { ultimo_estado: String(estadoPago.crudo || ''), ultimo_pago_id: pagoId, ...extra })
@@ -327,7 +384,7 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
   async function notificacionMp(peticion) {
     const tipo = peticion.query.type || peticion.query.topic || peticion.body?.type
     const dataId = String(peticion.query['data.id'] || peticion.body?.data?.id || '')
-    // Mercado Pago avisa de otras cosas (órdenes, contracargos): se acusan y no se tocan.
+    // Mercado Pago avisa de otras cosas (órdenes, reclamos): se acusan y no se tocan.
     if (tipo !== 'payment') return json(200, { ok: true, ignorado: true })
     if (!RE_PAGO_ID.test(dataId)) return json(400, { error: 'Notificación inválida' })
     if (!firmaValida({
@@ -341,14 +398,31 @@ function crearPagos({ db, config, permitidos, http = fetch, ahora = () => Date.n
       return json(401, { error: 'Firma inválida' })
     }
 
-    const pago = await mp(`/v1/payments/${dataId}`)
+    const cid = String(peticion.query.cid || '')
+    if (!RE_CONDOMINIO.test(cid)) return json(200, { ok: true, ignorado: true })
+    const cuenta = await conexiones.tokenDe(cid)
+    if (!cuenta) {
+      // Cuenta desconectada o revocada: no hay con qué consultar el pago. Se acusa recibo (si no,
+      // Mercado Pago reintenta por días) y queda en el registro.
+      registro.warn(`[pagos] aviso para ${cid} sin cuenta de Mercado Pago conectada: ignorado`)
+      return json(200, { ok: true, ignorado: true })
+    }
+    const pago = await mp(`/v1/payments/${dataId}`, { token: cuenta.accessToken })
+    // El pago tiene que ser de la cuenta de ESTE edificio (collector_id), no de otra.
+    if (cuenta.userId && pago.collector_id !== undefined && String(pago.collector_id) !== String(cuenta.userId)) {
+      registro.warn(`[pagos] pago ${dataId}: otra cuenta cobradora: descartado`)
+      return json(200, { ok: true, ignorado: true })
+    }
     const referencia = String(pago.external_reference || '')
     if (!referencia) return json(200, { ok: true, ignorado: true })
     const resultado = await aplicar({
       proveedor: 'mercadopago',
       pagoId: dataId,
       referencia,
+      cid,
       veredicto: (reg) => pagoSaldaCobro(pago, reg),
+      devolucion: (reg) => pagoDevuelto(pago, reg),
+      reembolsoParcial: pago.status === 'approved' && Number(pago.transaction_amount_refunded) > 0,
       estadoPago: { crudo: pago.status, reducido: estadoPagoEnLinea(pago.status) },
       extra: { ultimo_estado_mp: String(pago.status || '') },
     })
@@ -419,6 +493,7 @@ module.exports = {
   estadoPagoKhipu,
   firmaValida,
   firmaKhipuValida,
+  pagoDevuelto,
   pagoSaldaCobro,
   pagoKhipuSaldaCobro,
   proveedoresConfigurados,

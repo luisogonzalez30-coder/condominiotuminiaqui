@@ -13,6 +13,8 @@ const { crearNotificador } = require('./notificar')
 const { crearAltaCondominio } = require('./condominios')
 const { crearBarrido } = require('./barrido')
 const { crearPagos } = require('./pagos')
+const { crearConexiones } = require('./mp-conexiones')
+const { crearMpOauth } = require('./mp-oauth')
 const { crearReservas } = require('./reservas')
 const { crearComunidad } = require('./comunidad')
 const { diagnostico } = require('./salud')
@@ -28,6 +30,7 @@ const REQUISITOS = {
   condominios: [...REQUERIDAS.base],
   barrido: [...REQUERIDAS.base, ...REQUERIDAS.envio],
   pagos: [...REQUERIDAS.base, ...REQUERIDAS.pagos],
+  mpOauth: [...REQUERIDAS.base, ...REQUERIDAS.pagos, ...REQUERIDAS.mercadopago],
   reservas: [...REQUERIDAS.base],
   comunidad: [...REQUERIDAS.base],
 }
@@ -61,8 +64,10 @@ function construir(env = process.env) {
     },
   }
   const avisos = crearManejadores({ db, wa, config, leer })
+  // Cada edificio cobra en SU cuenta de Mercado Pago: sus tokens (cifrados) los guarda este módulo.
+  const conexiones = crearConexiones({ db, config })
   const permitidos = origenesPermitidos(config.urlBase, config.origenesExtra)
-  const pagos = crearPagos({ db, config, permitidos })
+  const pagos = crearPagos({ db, config, permitidos, conexiones })
   const reservas = crearReservas({ db, permitidos })
   const comunidad = crearComunidad({ db, permitidos })
   // El conserje ofrece links de pago solo si hay al menos un proveedor con sus claves.
@@ -75,8 +80,9 @@ function construir(env = process.env) {
       ia: crearManejadorIa({ db, ia, permitidos }),
       notificar: crearNotificador({ db, auth, avisos, permitidos }),
       condominios: crearAltaCondominio({ db, auth, permitidos }),
-      barrido: crearBarrido({ db, avisos, config }).manejar,
+      barrido: crearBarrido({ db, avisos, config, conexiones: config.mpClientId && config.mpTokenKey ? conexiones : null }).manejar,
       pagos,
+      mpOauth: crearMpOauth({ db, auth, config, conexiones, permitidos }),
       reservas,
       comunidad,
       salud: async () => {

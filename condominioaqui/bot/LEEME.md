@@ -171,16 +171,14 @@ Pagado. El monto sale de Firestore, el código de la unidad no viaja al proveedo
 con su firma y consultando el pago a la API del proveedor. Cada proveedor se enciende **por separado**,
 solo con sus claves: se puede tener uno, el otro o los dos.
 
-| Proveedor | Para qué | Variables (Vercel) | Aviso (webhook) |
-|---|---|---|---|
-| Mercado Pago (Checkout Pro) | Tarjetas, débito, saldo MP | `MP_ACCESS_TOKEN`, `MP_WEBHOOK_SECRET` | `URL_BOT/api/pagos?evento=mp` |
-| Khipu (API v3) | Transferencia bancaria simplificada | `KHIPU_API_KEY`, `KHIPU_SECRET` | `URL_BOT/api/pagos?evento=khipu` (lo manda el propio pago: `notify_url`) |
+| Proveedor | Para qué | Variables (Vercel) | Aviso (webhook) | Cuenta que cobra |
+|---|---|---|---|---|
+| Mercado Pago (Checkout Pro) | Tarjetas, débito, saldo MP | `MP_CLIENT_ID`, `MP_CLIENT_SECRET`, `MP_TOKEN_KEY`, `MP_WEBHOOK_SECRET` | `URL_BOT/api/pagos?evento=mp` (cada pago lleva `&cid=<edificio>`) | La de cada edificio (OAuth) |
+| Khipu (API v3) | Transferencia bancaria simplificada | `KHIPU_API_KEY`, `KHIPU_SECRET` | `URL_BOT/api/pagos?evento=khipu` (lo manda el propio pago: `notify_url`) | Una sola, la de Edificia |
 
 | Variable (Vercel) | Qué es |
 |---|---|
 | `URL_BOT` | La URL pública de este bot, sin barra final. Obligatoria para los dos |
-| `MP_ACCESS_TOKEN` | Access Token de la aplicación en Mercado Pago Developers (primero el de prueba, después el de producción) |
-| `MP_WEBHOOK_SECRET` | La clave secreta que muestra Mercado Pago al configurar el webhook |
 | `KHIPU_API_KEY` | La llave de la API v3 de la cuenta de cobro (Khipu → Opciones de la cuenta → Desarrolladores) |
 | `KHIPU_SECRET` | La **llave secreta** de la misma cuenta de cobro: con ella Khipu firma sus avisos (`x-khipu-signature`) |
 
@@ -190,9 +188,46 @@ Y en GitHub, la **variable** `VITE_PAGOS_EN_LINEA` con los que estén encendidos
 Khipu da por pagado un cobro solo con `status=done` y `status_detail=normal`. Un pago "marcado como pagado"
 a mano dentro de Khipu no salda el cobro (esa plata no pasó por Khipu): se registra en Edificia.
 
-**Cada edificio se activa a mano:** `condominios/{id}.pagos_en_linea = true` en la consola de Firebase. Sin eso
-ese edificio no cobra en línea, porque el dinero entra a la cuenta del proveedor. Para que cada
-administración cobre en su propia cuenta falta conectar la cuenta de cada una.
+**Khipu cobra en una sola cuenta** (la de Edificia): solo cobra en los edificios con
+`condominios/{id}.pagos_en_linea = true`, y ese dinero entra a esa cuenta. Mercado Pago no: ahí cada
+edificio conecta la suya y esa marca la activa la propia conexión.
+
+### Mercado Pago: cada edificio cobra en SU cuenta (OAuth)
+
+Cada administración conecta **su** cuenta de Mercado Pago desde el panel (Gastos comunes → *Pagos en línea* →
+*Conectar Mercado Pago*). El dinero de los vecinos cae directo en esa cuenta: Edificia no recauda, no custodia
+fondos y no cobra comisión de marketplace.
+
+**Flujo (OAuth, Authorization Code + PKCE S256):** `POST /api/mp-oauth {accion:'iniciar'}` (solo ADMINISTRADOR del
+edificio, con su token de Firebase) devuelve la URL de consentimiento; Mercado Pago vuelve a
+`GET /api/mp-oauth?code&state`, el servidor canjea el código y redirige a
+`/panel/gastos-comunes?mp=conectado|error|cancelado`. El `state` es de un solo uso y vence a los 10 minutos.
+
+**Tokens:** `mp_conexiones/{condominioId}` guarda `access_token` y `refresh_token` cifrados (AES-256-GCM, con el
+edificio y el campo como dato autenticado: un texto cifrado no se puede mover a otro edificio). La colección
+no la lee ni escribe ningún navegador (`firestore.rules`); solo el servidor, con la clave `MP_TOKEN_KEY`.
+
+**Renovación:** el access token dura 180 días. Se renueva cuando faltan menos de 30 (al usarlo, y de forma
+proactiva en el barrido diario), con un candado de 60 s para que dos renovaciones no gasten el mismo refresh
+token. Si Mercado Pago responde 400/401 la conexión queda `revocada` y el panel pide reconectar.
+
+**Reembolsos:** el webhook trata `refunded` y `charged_back`: el cobro que ese pago había saldado vuelve a
+*Pendiente* (`pago_en_linea.estado` = `devuelto` | `contracargo`). Un reembolso parcial solo deja una marca
+`revisar`. Un cobro pagado por otro medio no se toca.
+
+| Variable (Vercel) | Qué es |
+|---|---|
+| `MP_CLIENT_ID` | App ID de la aplicación en Mercado Pago Developers |
+| `MP_CLIENT_SECRET` | Client Secret de esa aplicación |
+| `MP_TOKEN_KEY` | Clave de cifrado de 32 bytes (`openssl rand -base64 32`). **Si se pierde, hay que reconectar todas las cuentas** |
+| `MP_WEBHOOK_SECRET` | Clave secreta del webhook de la aplicación |
+| `URL_BOT` | URL pública de este bot, sin barra final |
+| `MP_TEST_TOKEN` | Opcional, solo pruebas: `on` pide credenciales de prueba al canjear el código |
+
+`MP_ACCESS_TOKEN` ya no se usa. En Mercado Pago Developers: **Redirect URI** = `URL_BOT/api/mp-oauth` (exacta),
+PKCE activado, y webhook `URL_BOT/api/pagos?evento=mp` con el tema *Pagos*.
+
+Conectar la cuenta deja `condominios/{id}.pagos_en_linea = true`; desconectarla lo deja en `false`.
 
 ```bash
 npm run probar:bot        # 140+ pruebas contra el emulador de Firestore

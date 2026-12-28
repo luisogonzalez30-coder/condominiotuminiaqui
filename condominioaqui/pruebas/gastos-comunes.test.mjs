@@ -424,6 +424,18 @@ describe('Gastos comunes: el administrador', () => {
     await assertFails(setDoc(doc(comoResidente(), 'pagos_mp/x'), { cobro_id: 'y' }))
   })
 
+  test('los tokens de Mercado Pago de cada edificio no se leen ni se escriben desde ningún navegador, ni el del administrador del edificio', async () => {
+    await entorno.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), 'mp_conexiones/edificio-a'), { estado: 'activa', access_token_cifrado: 'v1.x.y.z' }))
+    for (const cliente of [como('admin'), comoResidente(), entorno.unauthenticatedContext().firestore()]) {
+      await assertFails(getDoc(doc(cliente, 'mp_conexiones/edificio-a')))
+      await assertFails(setDoc(doc(cliente, 'mp_conexiones/edificio-a'), { estado: 'activa' }))
+      await assertFails(updateDoc(doc(cliente, 'mp_conexiones/edificio-a'), { estado: 'revocada' }))
+      await assertFails(getDoc(doc(cliente, 'mp_oauth_estados/abc')))
+      await assertFails(setDoc(doc(cliente, 'mp_oauth_estados/abc'), { condominio_id: 'edificio-a', uid: 'x' }))
+    }
+  })
+
   test('NO marca un cobro como pagado sin decir cuándo', async () => {
     await assertFails(updateDoc(refCobro(como('admin'), A, '2026-11'), { estado: 'Pagado', ...auditoria() }))
     await assertFails(updateDoc(refCobro(como('admin'), A, '2026-11'), { estado: 'Pagado', pagado_el: 'ayer', ...auditoria() }))

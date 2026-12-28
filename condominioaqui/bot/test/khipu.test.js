@@ -11,7 +11,9 @@ const AHORA = Date.parse('2026-12-27T15:00:00Z')
 const SECRETO = 'llave-secreta-cobrador'
 const COD = 'K7M2XQ9P4R3T'
 const soloKhipu = { khipuApiKey: 'kp-api', khipuSecret: SECRETO, khipuApiBase: 'https://khipu.falso', urlBot: 'https://bot.example', urlBase: 'https://edificia.web.app' }
-const ambos = { ...soloKhipu, mpAccessToken: 'TEST-token', mpWebhookSecret: 'x', mpApiBase: 'https://mp.falso' }
+const ambos = { ...soloKhipu, mpClientId: 'app', mpClientSecret: 'sec', mpTokenKey: 'k', mpWebhookSecret: 'x', mpApiBase: 'https://mp.falso' }
+// Mercado Pago cobra con el token de la cuenta de cada edificio: aquí, una cuenta falsa conectada.
+const conexiones = { tokenDe: async () => ({ accessToken: 'TOKEN-EDIFICIO', userId: '9001' }) }
 const permitidos = ['https://edificia.web.app']
 
 // Khipu falso: anota lo que se le pide y responde lo que diga `pagos`.
@@ -51,7 +53,7 @@ function aviso({ paymentId = 'gqzdy6chjne9', firma, crudo } = {}) {
   }
 }
 
-const montar = (config = soloKhipu, kp = khipuFalso()) => ({ kp, manejar: crearPagos({ db, config, permitidos, http: kp.http, ahora: () => AHORA, registro: silencio }) })
+const montar = (config = soloKhipu, kp = khipuFalso()) => ({ kp, manejar: crearPagos({ db, config, permitidos, conexiones, http: kp.http, ahora: () => AHORA, registro: silencio }) })
 
 beforeEach(async () => {
   await limpiar(projectId)

@@ -12,7 +12,9 @@ const REQUERIDAS = {
   // El pago en línea. /api/pagos necesita la URL pública del bot (los proveedores avisan ahí) y
   // las claves de AL MENOS un proveedor: cada uno se enciende solo con las suyas.
   pagos: ['URL_BOT'],
-  mercadopago: ['MP_ACCESS_TOKEN', 'MP_WEBHOOK_SECRET'],
+  // Mercado Pago: la APLICACIÓN de Edificia (cada edificio cobra en SU cuenta, conectada por
+  // OAuth). Sin estas cuatro, el cobro con Mercado Pago y /api/mp-oauth responden 503.
+  mercadopago: ['MP_CLIENT_ID', 'MP_CLIENT_SECRET', 'MP_WEBHOOK_SECRET', 'MP_TOKEN_KEY'],
   khipu: ['KHIPU_API_KEY', 'KHIPU_SECRET'],
 }
 
@@ -59,7 +61,13 @@ function leerConfig(env = process.env) {
     // El valor por defecto NO es 0: un tope olvidado es un gasto sin techo. 0 = sin tope.
     iaTopeUsd: tope > 0 ? tope : 0,
     iaMaxTurnos: numero(env.IA_MAX_TURNOS, 6),
-    mpAccessToken: env.MP_ACCESS_TOKEN,
+    // Credenciales de la APLICACIÓN de Edificia en Mercado Pago (no de un edificio).
+    mpClientId: env.MP_CLIENT_ID,
+    mpClientSecret: env.MP_CLIENT_SECRET,
+    // 32 bytes (64 hex o base64): cifra los tokens de cada edificio en Firestore.
+    mpTokenKey: env.MP_TOKEN_KEY,
+    // 'on' pide tokens de sandbox (test_token) al conectar: solo para la Fase 1 de pruebas.
+    mpTestToken: String(env.MP_TEST_TOKEN || '').trim().toLowerCase() === 'on',
     mpWebhookSecret: env.MP_WEBHOOK_SECRET,
     mpApiBase: env.MP_API_BASE || 'https://api.mercadopago.com',
     // Khipu (transferencia bancaria): la llave de la API v3 y la llave secreta del cobrador, con la

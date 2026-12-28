@@ -15,7 +15,7 @@ const { db, projectId } = iniciarDb('acciones')
 const SECRETO = 'secreto-de-meta'
 const config = {
   urlBase: 'https://edificia.web.app', verifyToken: 'v', appSecret: SECRETO,
-  mpAccessToken: 'TEST', mpWebhookSecret: 'x', urlBot: 'https://bot.example', mpApiBase: 'https://mp.falso',
+  mpWebhookSecret: 'x', mpClientId: 'app', mpClientSecret: 'sec', mpTokenKey: 'k', urlBot: 'https://bot.example', mpApiBase: 'https://mp.falso',
 }
 const VECINO = '56911112222'
 const OTRO = '56933334444'
@@ -37,6 +37,9 @@ beforeEach(async () => {
   })
 })
 
+// Cada edificio cobra con el token de SU cuenta de Mercado Pago: aquí, una cuenta falsa conectada.
+const conexiones = { tokenDe: async () => ({ accessToken: 'TOKEN-EDIFICIO', userId: '9001' }) }
+
 function montar(guion, { conPagos = true } = {}) {
   const wa = waFalso()
   const preferencias = []
@@ -45,7 +48,7 @@ function montar(guion, { conPagos = true } = {}) {
     return { ok: true, status: 201, json: async () => ({ id: 'pref-1', init_point: 'https://www.mercadopago.cl/checkout/v1/redirect?pref_id=pref-1' }) }
   }
   const reservas = crearReservas({ db, permitidos: [], registro: silencio, ahora: () => ahoraMs })
-  const pagos = conPagos ? crearPagos({ db, config, permitidos: [], http, registro: silencio, ahora: () => ahoraMs }) : null
+  const pagos = conPagos ? crearPagos({ db, config, permitidos: [], conexiones, http, registro: silencio, ahora: () => ahoraMs }) : null
   const acciones = crearAcciones({ db, config, pagos, reservas, registro: silencio, ahora: () => ahoraMs })
   const conserje = crearConserje({ db, config, http: async () => ({ ok: false }), ahora: () => ahoraMs, registro: silencio })
   const ia = { maxTurnos: 6, responderConversacion: guion || (async () => 'hola') }
