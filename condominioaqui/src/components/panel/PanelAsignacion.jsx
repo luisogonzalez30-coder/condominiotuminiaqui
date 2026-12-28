@@ -102,7 +102,7 @@ export default function PanelAsignacion({ solicitud, equipos = [], onCerrar }) {
         <label className="mb-1 block text-sm font-medium text-gray-700">Equipo asignada</label>
         {equipos.length === 0 ? (
           <p className="text-sm text-gray-400">
-            Tu condominio todavía no tiene equipos configuradas. Contacta al administrador.
+            Tu condominio todavía no tiene equipos configurados. Contacta al administrador.
           </p>
        ) : (
           <select
